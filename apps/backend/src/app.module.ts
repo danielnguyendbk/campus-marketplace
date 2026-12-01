@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import * as path from 'path';
 import { DatabaseModule } from './database/database.module';
 import { StorageModule } from './common/storage/storage.module';
+import { AdminUsersModule } from './modules/admin/admin-users.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { CategoriesModule } from './modules/categories/categories.module';
 import { ChatModule } from './modules/chat/chat.module';
@@ -33,6 +34,7 @@ import { VerificationModule } from './modules/verification/verification.module';
     ChatModule,
     UserModule,
     FeedModule,
+    AdminUsersModule,
   ],
 })
 export class AppModule {}

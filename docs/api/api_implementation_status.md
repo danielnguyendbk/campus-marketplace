@@ -49,8 +49,8 @@ Tài liệu này theo dõi trạng thái triển khai thực tế của toàn b�
 | 28 | `GET` | `/me/reports` | Reports & Reputation | Lịch sử các báo cáo do mình gửi | Contract Defined | `TASK-BE-REP-02` |
 | 29 | `POST` | `/reports/{reportId}/seller-response` | Reports & Reputation | Người bán giải trình trong 24h | Contract Defined | `TASK-BE-REP-03` |
 | 30 | `PATCH` | `/admin/reports/{reportId}` | Admin Reports | Quyết định xử lý tố cáo (RESOLVED/DISMISSED) | Contract Defined | `TASK-BE-ADMREP-01` |
-| 31 | `GET` | `/admin/users` | Admin Users & Audit | Danh sách người dùng hệ thống | Contract Defined | `TASK-BE-ADMUSR-01` |
-| 32 | `PATCH` | `/admin/users/{userId}/status` | Admin Users & Audit | Khóa/Mở khóa tài khoản (SUSPENDED) | Contract Defined | `TASK-BE-ADMUSR-02` |
+| 31 | `GET` | `/admin/users` | Admin Users & Audit | Danh sách người dùng hệ thống | **Implemented & Tested (CMP-18)** | `CMP-18` |
+| 32 | `PATCH` | `/admin/users/{userId}/status` | Admin Users & Audit | Khóa/Mở khóa tài khoản (SUSPENDED) | **Implemented & Tested (CMP-18)** | `CMP-18` |
 | 33 | `GET` | `/admin/audit-logs` | Admin Users & Audit | Xem nhật ký thao tác quản trị | Contract Defined | `TASK-BE-AUDIT-01` |
 | 34 | `GET` | `/admin/reputation-events` | Admin Users & Audit | Lịch sử biến động điểm uy tín | Contract Defined | `TASK-BE-AUDIT-02` |
 | 35 | `GET` | `/admin/reports/{reportId}` | Admin Reports | Chi tiết hồ sơ tố cáo kèm bằng chứng | Contract Defined | `TASK-BE-ADMREP-02` |
