@@ -23,6 +23,23 @@ Tài liệu này là kênh bàn giao trạng thái công việc giữa các AI A
   - Backend Unit Jest (`npx jest --testPathIgnorePatterns "modules.verification.services.storage\.service\.spec\.ts"`): **PASS 315/315 tests** (41 suites, gồm `active-account.guard.spec.ts` 3 cases và `admin-users.service.spec.ts` 6 cases).
   - Backend E2E Jest (`npx jest --config ./test/jest-e2e.json --maxWorkers=2 --testPathIgnorePatterns "cmp37-otp-race-isolated-db|security-round2"`): **PASS 174/174 tests** (12 suites, gồm `test/admin-users.e2e-spec.ts` 4 kịch bản dùng `InMemoryPostgresForAdminUsers`).
 - **File thay đổi / thêm mới:** `apps/backend/src/app.module.ts`, `apps/backend/src/common/auth/active-account.guard.ts`, `apps/backend/src/common/auth/active-account.guard.spec.ts`, `apps/backend/src/modules/admin/**`, `apps/backend/src/modules/user/user.controller.ts`, `apps/backend/test/admin-users.e2e-spec.ts`, `docs/api/api_implementation_status.md`, `tasks/AGENT_HANDOFF.md`.
+### Nghiệm thu & Đóng Story — CMP-21: Cập nhật Hồ sơ Cá nhân và Sở thích (Sprint 3) (2026-11-29)
+
+- **Người thực hiện:** Backend Tech Lead (Quốc Thái Nguyễn - BE-01), Thạch FE, Phú QA.
+- **Branch:** `develop` (commit `6d3436d`).
+- **Nội dung hoàn thành:**
+  1. **Source Code & Tích hợp:**
+     - Backend (`apps/backend/src/modules/user`): Cung cấp 4 API endpoints chuẩn OpenAPI 3.x v1.2 (`GET /api/v1/me`, `PATCH /api/v1/me`, `GET /api/v1/me/preferences`, `PATCH /api/v1/me/preferences`). Bảo vệ thông tin nhạy cảm theo BR-03 (ẩn `passwordHash`, `codeHash`, `cardImageRef`), chặn tự sửa role/status (forbidNonWhitelisted), chặn IDOR.
+     - Frontend (`apps/frontend/src/app/profile/page.tsx` & `marketplace-profile.tsx`): Triển khai đầy đủ giao diện trang hồ sơ cá nhân và quản lý sở thích, kết nối API backend, đã merge vào `develop` qua PR #13.
+  2. **Kiểm thử Toàn diện (DoD 100% Pass):**
+     - Backend E2E: `user-profile.e2e-spec.ts` **18/18 test cases PASS** (100%).
+     - Frontend Vitest: `App.test.tsx` & `api.test.ts` **119/119 tests PASS** (100%).
+     - Linter & Typecheck: `pnpm lint` 0 warnings, `pnpm typecheck` 0 errors.
+  3. **Hồ sơ QA BDD:**
+     - Đã tạo đầy đủ bộ tài liệu kiểm thử tại `docs/qa/CMP-21/` (`README.md`, `CMP-21-profile.feature`, `Test_Cases.md`, `Traceability_Matrix.md`, `Test_Execution_Report.md`, `Jira_Handover.md`).
+  4. **Jira & Sprint:**
+     - Đã kiểm chứng toàn bộ 4 Acceptance Criteria (AC1..AC4) và tiêu chuẩn hoàn thành DoD.
+     - Chuyển trạng thái Jira sang **Done** và cập nhật Remaining Effort trên bảng phân công Sprint 3 về **0h**.
 
 ---
 
