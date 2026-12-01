@@ -7,6 +7,7 @@ import {
   Patch,
   UseGuards,
 } from '@nestjs/common';
+import { ActiveAccountGuard } from '../../common/auth/active-account.guard';
 import { AuthenticatedUser } from '../../common/auth/authenticated-user.interface';
 import { JwtAuthGuard } from '../../common/auth/jwt-auth.guard';
 import { VerificationGuard } from '../../common/auth/verification.guard';
@@ -22,7 +23,7 @@ export class UserController {
 
   @Get()
   @HttpCode(HttpStatus.OK)
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, ActiveAccountGuard)
   async getMyProfile(
     @CurrentUser() user: AuthenticatedUser,
   ): Promise<MeProfileDto> {
