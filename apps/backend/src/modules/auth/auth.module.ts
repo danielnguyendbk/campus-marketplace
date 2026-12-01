@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { JwtAuthGuard } from '../../common/auth/jwt-auth.guard';
+import { ThrottleGuard } from '../../common/guards/throttle.guard';
 import {
   AuthConfig,
   getAuthConfig,
@@ -66,12 +67,14 @@ import { UserRepository } from './repositories/user.repository';
     OtpService,
     AuthService,
     JwtAuthGuard,
+    ThrottleGuard,
   ],
   exports: [
     AuthService,
     OtpService,
     UserRepository,
     JwtAuthGuard,
+    ThrottleGuard,
     ACCESS_TOKEN_JWT,
     AUTH_CONFIG,
   ],

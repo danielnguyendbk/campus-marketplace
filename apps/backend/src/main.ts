@@ -5,12 +5,18 @@ import * as path from 'path';
 import { AppModule } from './app.module';
 import { AllExceptionsFilter } from './common/filters/http-exception.filter';
 import { TransformInterceptor } from './common/interceptors/transform.interceptor';
+import { SanitizedLoggerService } from './common/logging/sanitized-logger.service';
 import { createValidationPipe } from './common/pipes/validation.pipe';
 import { getAppConfig } from './config/env.config';
 
 async function bootstrap() {
+  const sanitizedLogger = new SanitizedLoggerService();
   const logger = new Logger('Bootstrap');
-  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    bufferLogs: true,
+  });
+  app.useLogger(sanitizedLogger);
+  app.set('trust proxy', 1);
   const config = getAppConfig();
 
   // Serve locally uploaded post images in dev/demo mode

@@ -12,6 +12,7 @@ import { HealthModule } from './modules/health/health.module';
 import { PostsModule } from './modules/posts/posts.module';
 import { UserModule } from './modules/user/user.module';
 import { VerificationModule } from './modules/verification/verification.module';
+import { JobsModule } from './jobs/jobs.module';
 
 @Module({
   imports: [
@@ -35,6 +36,7 @@ import { VerificationModule } from './modules/verification/verification.module';
     UserModule,
     FeedModule,
     AdminUsersModule,
+    JobsModule,
   ],
 })
 export class AppModule {}

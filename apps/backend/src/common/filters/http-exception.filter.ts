@@ -7,30 +7,14 @@ import {
   Logger,
 } from '@nestjs/common';
 import { Request, Response } from 'express';
+import { sanitizeLogMessage } from '../logging/log-sanitizer.util';
 import {
   ApiErrorDetail,
   ApiErrorPayload,
   ErrorEnvelope,
 } from '../interfaces/api-response.interface';
 
-/**
- * Sanitizes log messages by masking passwords, database credentials, secret keys, and auth tokens.
- */
-export function sanitizeLogMessage(input: string): string {
-  if (!input) return '';
-  return input
-    // Mask PostgreSQL / database URLs credentials: protocol://user:password@host
-    .replace(/((?:postgres|postgresql|mysql|mongodb):\/\/[^:]+:)([^@\s]+)(@)/gi, '$1****$3')
-    // Mask password in query parameters: ?password=secret or &password=secret
-    .replace(/([?&](?:password|passwd|pwd|secret)=)[^&\s]+/gi, '$1****')
-    // Mask common sensitive key-values: password="xyz", "secret": "xyz", token: xyz
-    .replace(
-      /(["']?(?:password|passwd|pwd|secret|api_?key|token|authorization)["']?\s*[:=]\s*["']?)([^"',\s&]+)(["']?)/gi,
-      '$1****$3',
-    )
-    // Mask Bearer tokens
-    .replace(/(Bearer\s+)[A-Za-z0-9\-._~+/]+=*/gi, '$1****');
-}
+export { sanitizeLogMessage };
 
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {

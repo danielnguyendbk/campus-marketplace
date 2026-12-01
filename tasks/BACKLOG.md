@@ -254,7 +254,7 @@ _Tổng Story Points: 89 SP (Phân bổ đồng đều ~11 SP / người / sprin
 
 #### BE-01 (Backend Tech Lead)
 
-- [ ] **BE-01-T10: System Hardening — Rate Limiting, Log Sanitizer & Chat Retention Jobs (DB06)** (P1, 3 SP)
+- [x] **BE-01-T10: System Hardening — Rate Limiting, Log Sanitizer & Chat Retention Jobs (DB06)** (P1, 3 SP)
   - **API:** Global Security Middlewares & Background Scheduled Jobs.
   - **Database:** `attachments`, `messages`, `otp_verifications`.
   - **Files:** `src/common/guards/throttle.guard.ts`, `src/jobs/cleanup-retention.job.ts`.

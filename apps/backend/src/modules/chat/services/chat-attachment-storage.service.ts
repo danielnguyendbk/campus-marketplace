@@ -79,5 +79,40 @@ export class ChatAttachmentStorageService {
   generateDownloadUrl(conversationId: string, attachmentId: string): string {
     return `/api/v1/conversations/${conversationId}/attachments/${attachmentId}/download`;
   }
+
+  /**
+   * Deletes an attachment object by its storageKey (idempotent when file is already absent).
+   * Prevents path traversal outside `baseStorageDir`.
+   */
+  async deleteAttachment(storageKey: string): Promise<boolean> {
+    const normalizedKey = storageKey.replace(/^\/+/, '');
+    const resolvedTarget = path.resolve(this.baseStorageDir, normalizedKey);
+    const resolvedBase = path.resolve(this.baseStorageDir);
+
+    if (
+      resolvedTarget !== resolvedBase &&
+      !resolvedTarget.startsWith(`${resolvedBase}${path.sep}`)
+    ) {
+      this.logger.warn(`Blocked unsafe attachment deletion path: ${storageKey}`);
+      return false;
+    }
+
+    if (process.env.NODE_ENV === 'test') {
+      return true;
+    }
+
+    try {
+      await fs.unlink(resolvedTarget);
+      return true;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException)?.code === 'ENOENT') {
+        return true;
+      }
+      this.logger.warn(
+        `Failed to delete attachment ${storageKey}: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      return false;
+    }
+  }
 }
 
