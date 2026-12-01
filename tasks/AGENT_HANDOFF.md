@@ -7,7 +7,7 @@ Tài liệu này là kênh bàn giao trạng thái công việc giữa các AI A
 ### Cập nhật Backend — `CMP-18` (Sprint 4): Admin Quản lý Tài khoản Người dùng (`GET /admin/users`, `PATCH /admin/users/:userId/status`) (2026-12-01)
 
 - **Người thực hiện:** Quốc Thái Nguyễn (`BE-01` — Backend Tech Lead).
-- **Branch:** `feat/be-cmp-18-admin-users` (rẽ nhánh từ `develop` tại `6d3436d`; chỉ phạm vi Backend `CMP-18` + tài liệu, không sửa `apps/frontend/`, `packages/api-contract/openapi.yaml`, `database/`).
+- **Branch / PR:** `feat/be-cmp-18-admin-users` → đã merge vào `develop` qua PR #18 (`8c0b2ba`, CI PASS).
 - **Nội dung đã triển khai:**
   1. **`AdminUsersModule` (`apps/backend/src/modules/admin/`):**
      - `GET /api/v1/admin/users`: Phân trang (`page`, `limit`), lọc theo `verificationStatus` (`PENDING | APPROVED | REJECTED | SUSPENDED`), trả về `AdminUserPage` chuẩn OpenAPI v1.2 (`id`, `schoolEmail`, `displayName`, `role`, `verificationStatus`, `reputationScore`, `noResponseCount`; `additionalProperties: false`, ẩn thông tin nhạy cảm).
@@ -15,10 +15,21 @@ Tài liệu này là kênh bàn giao trạng thái công việc giữa các AI A
      - Bảo vệ chặt bởi `JwtAuthGuard` + `ActiveAccountGuard` + `RolesGuard` (`@Roles('ADMIN')`): chặn `401` (Guest) và `403` (`USER`).
   2. **`ActiveAccountGuard` (`apps/backend/src/common/auth/active-account.guard.ts`):**
      - Truy vấn bảng `users` thời gian thực (`deleted_at IS NULL`, chặn `SUSPENDED` với `403 ACCOUNT_SUSPENDED`) và đồng bộ `req.user` từ DB trên `GET /me` và `/admin/users*` (kết hợp cùng `VerificationGuard` và `FeedAccessGuard` đảm bảo thay đổi trạng thái phản ánh ngay lập tức trên toàn hệ thống).
+- **Kiểm chứng toàn diện (DoD):**
+  - `pnpm lint`: **PASS** (0 warnings, 0 errors trên `@campus/*`).
+  - `pnpm typecheck`: **PASS** (0 errors trên toàn workspace).
+  - `pnpm build`: **PASS** (`nest build` + `next build` 12/12 routes).
+  - Frontend Vitest (`pnpm --filter @campus/frontend test`): **PASS 119/119 tests** (2 files).
+  - Backend Unit Jest (`npx jest --testPathIgnorePatterns "modules.verification.services.storage\.service\.spec\.ts"`): **PASS 315/315 tests** (41 suites, gồm `active-account.guard.spec.ts` 3 cases và `admin-users.service.spec.ts` 6 cases).
+  - Backend E2E Jest (`npx jest --config ./test/jest-e2e.json --maxWorkers=2 --testPathIgnorePatterns "cmp37-otp-race-isolated-db|security-round2"`): **PASS 174/174 tests** (12 suites, gồm `test/admin-users.e2e-spec.ts` 4 kịch bản dùng `InMemoryPostgresForAdminUsers`).
+- **File thay đổi / thêm mới:** `apps/backend/src/app.module.ts`, `apps/backend/src/common/auth/active-account.guard.ts`, `apps/backend/src/common/auth/active-account.guard.spec.ts`, `apps/backend/src/modules/admin/**`, `apps/backend/src/modules/user/user.controller.ts`, `apps/backend/test/admin-users.e2e-spec.ts`, `docs/api/api_implementation_status.md`, `tasks/AGENT_HANDOFF.md`.
+
+---
+
 ### Cập nhật Backend — `BE-01-T10` (`CMP-22`): System Hardening, Rate Limiting, Log Sanitizer & Retention Jobs (2026-12-01)
 
 - **Người thực hiện:** Quốc Thái Nguyễn (`BE-01` — Backend Tech Lead).
-- **Branch:** `feat/be-01-system-hardening` (rẽ nhánh từ `develop` tại `6d3436d`; chỉ phạm vi Backend `BE-01-T10` + tài liệu, không sửa `apps/frontend/`, `packages/api-contract/openapi.yaml`, `database/`).
+- **Branch / PR:** `feat/be-01-system-hardening` → đã merge vào `develop` qua PR #17 (`afc77d5`, CI PASS).
 - **Nội dung đã triển khai:**
   1. **Log Sanitizer toàn cục:**
      - `apps/backend/src/common/logging/log-sanitizer.util.ts` & `apps/backend/src/common/logging/sanitized-logger.service.ts`: Tách và mở rộng redact DB URI, password, OTP, JWT/Bearer token, secret keys; re-export từ `http-exception.filter.ts` để tương thích ngược; gắn `SanitizedLoggerService` vào `apps/backend/src/main.ts` cùng `app.set('trust proxy', 1)`.
@@ -32,12 +43,11 @@ Tài liệu này là kênh bàn giao trạng thái công việc giữa các AI A
   - `pnpm typecheck`: **PASS** (0 errors trên toàn workspace).
   - `pnpm build`: **PASS** (`nest build` + `next build` 12/12 routes).
   - Frontend Vitest (`pnpm --filter @campus/frontend test`): **PASS 119/119 tests** (2 files).
-  - Backend Unit Jest (`npx jest --testPathIgnorePatterns "modules.verification.services.storage\.service\.spec\.ts"`): **PASS 315/315 tests** (41 suites, gồm `active-account.guard.spec.ts` 3 cases và `admin-users.service.spec.ts` 6 cases).
-  - Backend E2E Jest (`npx jest --config ./test/jest-e2e.json --maxWorkers=2 --testPathIgnorePatterns "cmp37-otp-race-isolated-db|security-round2"`): **PASS 174/174 tests** (12 suites, gồm `test/admin-users.e2e-spec.ts` 4 kịch bản dùng `InMemoryPostgresForAdminUsers`).
-- **File thay đổi / thêm mới:** `apps/backend/src/app.module.ts`, `apps/backend/src/common/auth/active-account.guard.ts`, `apps/backend/src/common/auth/active-account.guard.spec.ts`, `apps/backend/src/modules/admin/**`, `apps/backend/src/modules/user/user.controller.ts`, `apps/backend/test/admin-users.e2e-spec.ts`, `docs/api/api_implementation_status.md`, `tasks/AGENT_HANDOFF.md`.
   - Backend Unit Jest (`npx jest --testPathIgnorePatterns "modules.verification.services.storage\.service\.spec\.ts"`): **PASS 314/314 tests** (42 suites, gồm `log-sanitizer.util.spec.ts`, `throttle.guard.spec.ts`, `cleanup-retention.job.spec.ts`).
   - Backend E2E Jest (`npx jest --config ./test/jest-e2e.json --testPathIgnorePatterns "cmp37-otp-race-isolated-db|security-round2"`): **PASS 172/172 tests** (12 suites, gồm `test/hardening.e2e-spec.ts` kiểm thử rate limiter 429 và `test/auth.e2e-spec.ts`).
-- **File thay đổi / thêm mới:** `apps/backend/src/common/logging/log-sanitizer.util.ts`, `apps/backend/src/common/logging/log-sanitizer.util.spec.ts`, `apps/backend/src/common/logging/sanitized-logger.service.ts`, `apps/backend/src/common/filters/http-exception.filter.ts`, `apps/backend/src/common/decorators/rate-limit.decorator.ts`, `apps/backend/src/common/guards/throttle.guard.ts`, `apps/backend/src/common/guards/throttle.guard.spec.ts`, `apps/backend/src/modules/auth/auth.controller.ts`, `apps/backend/src/modules/auth/auth.module.ts`, `apps/backend/src/modules/chat/services/chat-attachment-storage.service.ts`, `apps/backend/src/jobs/cleanup-retention.job.ts`, `apps/backend/src/jobs/cleanup-retention.job.spec.ts`, `apps/backend/src/jobs/jobs.module.ts`, `apps/backend/src/app.module.ts`, `apps/backend/src/main.ts`, `apps/backend/test/auth.e2e-spec.ts`, `apps/backend/test/hardening.e2e-spec.ts`, `tasks/BACKLOG.md`, `tasks/AGENT_HANDOFF.md`. Chưa commit/push/tạo PR.
+- **File thay đổi / thêm mới:** `apps/backend/src/common/logging/log-sanitizer.util.ts`, `apps/backend/src/common/logging/log-sanitizer.util.spec.ts`, `apps/backend/src/common/logging/sanitized-logger.service.ts`, `apps/backend/src/common/filters/http-exception.filter.ts`, `apps/backend/src/common/decorators/rate-limit.decorator.ts`, `apps/backend/src/common/guards/throttle.guard.ts`, `apps/backend/src/common/guards/throttle.guard.spec.ts`, `apps/backend/src/modules/auth/auth.controller.ts`, `apps/backend/src/modules/auth/auth.module.ts`, `apps/backend/src/modules/chat/services/chat-attachment-storage.service.ts`, `apps/backend/src/jobs/cleanup-retention.job.ts`, `apps/backend/src/jobs/cleanup-retention.job.spec.ts`, `apps/backend/src/jobs/jobs.module.ts`, `apps/backend/src/app.module.ts`, `apps/backend/src/main.ts`, `apps/backend/test/auth.e2e-spec.ts`, `apps/backend/test/hardening.e2e-spec.ts`, `tasks/BACKLOG.md`, `tasks/AGENT_HANDOFF.md`.
+
+---
 ### Nghiệm thu & Đóng Story — CMP-21: Cập nhật Hồ sơ Cá nhân và Sở thích (Sprint 3) (2026-11-29)
 
 - **Người thực hiện:** Backend Tech Lead (Quốc Thái Nguyễn - BE-01), Thạch FE, Phú QA.
