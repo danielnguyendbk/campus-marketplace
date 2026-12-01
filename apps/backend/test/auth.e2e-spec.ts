@@ -12,6 +12,7 @@ import {
   AuthenticatedRequest,
   JwtAuthGuard,
 } from '../src/common/auth/jwt-auth.guard';
+import { ThrottleGuard } from '../src/common/guards/throttle.guard';
 import { AllExceptionsFilter } from '../src/common/filters/http-exception.filter';
 import { TransformInterceptor } from '../src/common/interceptors/transform.interceptor';
 import { createValidationPipe } from '../src/common/pipes/validation.pipe';
@@ -273,6 +274,7 @@ describe('Auth Flow (e2e) — CMP-6 / OpenAPI v1.2 Contract', () => {
     otpRepo.reset();
     userRepo.reset();
     fakeMail.reset();
+    app.get(ThrottleGuard).reset();
   });
 
   afterAll(async () => {
@@ -563,6 +565,7 @@ describe('Auth Flow (e2e) — CMP-6 / OpenAPI v1.2 Contract', () => {
       await requestOtpFor(email).expect(429);
 
       lastRowFor(email).created_at = new Date(Date.now() - 60_000);
+      app.get(ThrottleGuard).reset();
       await requestOtpFor(email).expect(200);
       const secondCode = lastCodeFor(email);
       expect(secondCode).not.toBe(firstCode);
@@ -579,11 +582,13 @@ describe('Auth Flow (e2e) — CMP-6 / OpenAPI v1.2 Contract', () => {
 
       for (let i = 1; i < 5; i++) {
         lastRowFor(email).created_at = new Date(Date.now() - 61_000);
+        app.get(ThrottleGuard).reset();
         await requestOtpFor(email).expect(200);
       }
       expect(rowsFor(email)).toHaveLength(5);
 
       lastRowFor(email).created_at = new Date(Date.now() - 61_000);
+      app.get(ThrottleGuard).reset();
       const sixth = await requestOtpFor(email).expect(429);
       expect(sixth.body.error.code).toBe(AUTH_ERROR_CODES.OTP_RATE_LIMITED);
       expect(fakeMail.sent.filter((m) => m.to === email)).toHaveLength(5);
@@ -591,6 +596,7 @@ describe('Auth Flow (e2e) — CMP-6 / OpenAPI v1.2 Contract', () => {
       for (const row of rowsFor(email)) {
         row.created_at = new Date(Date.now() - 3_700_000);
       }
+      app.get(ThrottleGuard).reset();
       await requestOtpFor(email).expect(200);
     });
 

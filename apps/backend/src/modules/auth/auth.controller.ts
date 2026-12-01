@@ -1,4 +1,13 @@
-import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  HttpCode,
+  HttpStatus,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
+import { RateLimit } from '../../common/decorators/rate-limit.decorator';
+import { ThrottleGuard } from '../../common/guards/throttle.guard';
 import { AuthService } from './auth.service';
 import { AuthSession, SimpleMessage, VerifyOtpResult } from './auth.types';
 import { LoginDto } from './dto/login.dto';
@@ -16,6 +25,14 @@ export class AuthController {
 
   @Post('request-otp')
   @HttpCode(HttpStatus.OK)
+  @UseGuards(ThrottleGuard)
+  @RateLimit({
+    limit: 3,
+    windowSeconds: 600,
+    code: 'OTP_RATE_LIMITED',
+    message: 'Bạn đã yêu cầu mã OTP quá số lần cho phép từ địa chỉ này. Vui lòng thử lại sau 10 phút.',
+    keyPrefix: 'auth:request-otp',
+  })
   requestOtp(@Body() dto: RequestOtpDto): Promise<SimpleMessage> {
     return this.otpService.requestOtp(dto.email);
   }
@@ -34,6 +51,14 @@ export class AuthController {
 
   @Post('login')
   @HttpCode(HttpStatus.OK)
+  @UseGuards(ThrottleGuard)
+  @RateLimit({
+    limit: 10,
+    windowSeconds: 300,
+    code: 'TOO_MANY_REQUESTS',
+    message: 'Bạn đã đăng nhập quá số lần cho phép. Vui lòng thử lại sau 5 phút.',
+    keyPrefix: 'auth:login',
+  })
   login(@Body() dto: LoginDto): Promise<AuthSession> {
     return this.authService.login(dto.email, dto.password);
   }

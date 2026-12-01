@@ -4,6 +4,26 @@ Tài liệu này là kênh bàn giao trạng thái công việc giữa các AI A
 
 ---
 
+### Cập nhật Backend — `BE-01-T10` (`CMP-22`): System Hardening, Rate Limiting, Log Sanitizer & Retention Jobs (2026-12-01)
+
+- **Người thực hiện:** Quốc Thái Nguyễn (`BE-01` — Backend Tech Lead).
+- **Branch:** `feat/be-01-system-hardening` (rẽ nhánh từ `develop` tại `6d3436d`; chỉ phạm vi Backend `BE-01-T10` + tài liệu, không sửa `apps/frontend/`, `packages/api-contract/openapi.yaml`, `database/`).
+- **Nội dung đã triển khai:**
+  1. **Log Sanitizer toàn cục:**
+     - `apps/backend/src/common/logging/log-sanitizer.util.ts` & `apps/backend/src/common/logging/sanitized-logger.service.ts`: Tách và mở rộng redact DB URI, password, OTP, JWT/Bearer token, secret keys; re-export từ `http-exception.filter.ts` để tương thích ngược; gắn `SanitizedLoggerService` vào `apps/backend/src/main.ts` cùng `app.set('trust proxy', 1)`.
+  2. **IP Rate Limiting:**
+     - `apps/backend/src/common/decorators/rate-limit.decorator.ts` & `apps/backend/src/common/guards/throttle.guard.ts`: Bảo vệ `POST /api/v1/auth/request-otp` (tối đa 3 req / 10 phút / IP, code `OTP_RATE_LIMITED`) và `POST /api/v1/auth/login` (tối đa 10 req / 5 phút / IP, code `TOO_MANY_REQUESTS`), trả HTTP `429` theo chuẩn `ErrorEnvelope` kèm header `Retry-After`.
+  3. **Chat Retention & OTP Cleanup Job (`DB06`, `FR-12`):**
+     - `apps/backend/src/modules/chat/services/chat-attachment-storage.service.ts`: Bổ sung `deleteAttachment(storageKey)` có chống path traversal và idempotent với `ENOENT`.
+     - `apps/backend/src/jobs/cleanup-retention.job.ts` & `apps/backend/src/jobs/jobs.module.ts` (đăng ký vào `AppModule`): Cronjob 0h UTC hàng ngày có `pg_try_advisory_lock`: chuyển `attachments` quá 30 ngày sang `EXPIRED` -> xóa object -> `DELETED`, scrub `messages.content = NULL` cho tin `TEXT` quá 90 ngày, dọn `otp_verifications` quá hạn > 1 ngày.
+- **Kiểm chứng toàn diện (DoD):**
+  - `pnpm lint`: **PASS** (0 warnings, 0 errors trên `@campus/*`).
+  - `pnpm typecheck`: **PASS** (0 errors trên toàn workspace).
+  - `pnpm build`: **PASS** (`nest build` + `next build` 12/12 routes).
+  - Frontend Vitest (`pnpm --filter @campus/frontend test`): **PASS 119/119 tests** (2 files).
+  - Backend Unit Jest (`npx jest --testPathIgnorePatterns "modules.verification.services.storage\.service\.spec\.ts"`): **PASS 314/314 tests** (42 suites, gồm `log-sanitizer.util.spec.ts`, `throttle.guard.spec.ts`, `cleanup-retention.job.spec.ts`).
+  - Backend E2E Jest (`npx jest --config ./test/jest-e2e.json --testPathIgnorePatterns "cmp37-otp-race-isolated-db|security-round2"`): **PASS 172/172 tests** (12 suites, gồm `test/hardening.e2e-spec.ts` kiểm thử rate limiter 429 và `test/auth.e2e-spec.ts`).
+- **File thay đổi / thêm mới:** `apps/backend/src/common/logging/log-sanitizer.util.ts`, `apps/backend/src/common/logging/log-sanitizer.util.spec.ts`, `apps/backend/src/common/logging/sanitized-logger.service.ts`, `apps/backend/src/common/filters/http-exception.filter.ts`, `apps/backend/src/common/decorators/rate-limit.decorator.ts`, `apps/backend/src/common/guards/throttle.guard.ts`, `apps/backend/src/common/guards/throttle.guard.spec.ts`, `apps/backend/src/modules/auth/auth.controller.ts`, `apps/backend/src/modules/auth/auth.module.ts`, `apps/backend/src/modules/chat/services/chat-attachment-storage.service.ts`, `apps/backend/src/jobs/cleanup-retention.job.ts`, `apps/backend/src/jobs/cleanup-retention.job.spec.ts`, `apps/backend/src/jobs/jobs.module.ts`, `apps/backend/src/app.module.ts`, `apps/backend/src/main.ts`, `apps/backend/test/auth.e2e-spec.ts`, `apps/backend/test/hardening.e2e-spec.ts`, `tasks/BACKLOG.md`, `tasks/AGENT_HANDOFF.md`. Chưa commit/push/tạo PR.
 ### Nghiệm thu & Đóng Story — CMP-21: Cập nhật Hồ sơ Cá nhân và Sở thích (Sprint 3) (2026-11-29)
 
 - **Người thực hiện:** Backend Tech Lead (Quốc Thái Nguyễn - BE-01), Thạch FE, Phú QA.
