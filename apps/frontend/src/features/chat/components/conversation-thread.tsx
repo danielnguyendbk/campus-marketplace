@@ -31,7 +31,12 @@ function AttachmentCard({
   onRemove?: () => void;
 }) {
   const { fileName, sizeBytes } = attachment;
-  const blob = attachment.status === 'ACTIVE' ? attachment.blob : undefined;
+  const isExpiredOrDeleted =
+    attachment.status === 'EXPIRED' ||
+    attachment.status === 'DELETED' ||
+    (attachment.expiresAt ? new Date(attachment.expiresAt) <= new Date() : false);
+  const blob =
+    attachment.status === 'ACTIVE' && !isExpiredOrDeleted ? attachment.blob : undefined;
   const [preview, setPreview] = useState<{ blob: Blob; url: string }>();
   const url = preview?.blob === blob ? preview?.url : undefined;
   const canView =
@@ -60,8 +65,8 @@ function AttachmentCard({
       <div className={styles.attachmentInfo}>
         <strong>{fileName}</strong>
         <span>{attachmentSize(sizeBytes)}</span>
-        {attachment.status === 'EXPIRED' && (
-          <span className={styles.expiredFile}>Tệp đã hết hạn</span>
+        {isExpiredOrDeleted && (
+          <span className={styles.expiredFile}>Tệp đã hết hạn lưu trữ</span>
         )}
       </div>
       {(url || onRemove) && (
@@ -215,7 +220,16 @@ export function ConversationThread({
             {messages.map((message) => (
               <li key={message.id} className={styles.bubble} data-own={message.sender === 'self'}>
                 {message.type === 'TEXT' ? (
-                  <p>{message.text}</p>
+                  message.text === null ||
+                  (message.expiresAt
+                    ? new Date(message.expiresAt) <= new Date()
+                    : false) ? (
+                    <p className={styles.expiredMessage}>
+                      Tin nhắn đã hết hạn lưu trữ
+                    </p>
+                  ) : (
+                    <p>{message.text}</p>
+                  )
                 ) : (
                   <AttachmentCard attachment={message.attachment} />
                 )}

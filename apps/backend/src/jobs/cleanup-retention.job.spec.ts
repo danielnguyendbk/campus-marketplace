@@ -16,6 +16,10 @@ describe('CleanupRetentionJob', () => {
     );
   });
 
+  function executedSql(): string[] {
+    return queryMock.mock.calls.map(([sql]) => String(sql));
+  }
+
   it('skips execution when advisory lock is held by another instance', async () => {
     queryMock.mockResolvedValueOnce({ rows: [{ acquired: false }] });
 
@@ -78,6 +82,54 @@ describe('CleanupRetentionJob', () => {
       expect.stringContaining('pg_advisory_unlock'),
       expect.any(Array),
     );
+
+    // AC5: retention only ever touches `attachments` and `messages`.
+    const sql = executedSql();
+    expect(sql[1]).toContain(`"storage_key" LIKE 'attachments/%'`);
+    expect(sql[2]).toContain(`"storage_key" LIKE 'attachments/%'`);
+    expect(sql.some((statement) => statement.includes('"post_images"'))).toBe(false);
+    expect(sql.some((statement) => statement.includes('"student_evidences"'))).toBe(false);
+    expect(sql.some((statement) => statement.includes('"ended_at"'))).toBe(false);
+  });
+
+  it('loops through bounded batches and excludes failed rows from later batches', async () => {
+    const batchRows = Array.from({ length: 200 }, (_, index) => ({
+      id: `att-${index}`,
+      storage_key: `attachments/conv-1/${index}.pdf`,
+    }));
+
+    queryMock
+      .mockResolvedValueOnce({ rows: [{ acquired: true }] })
+      .mockResolvedValueOnce({ rows: [] }) // mark
+      .mockResolvedValueOnce({ rows: batchRows }) // first batch (full)
+      .mockResolvedValueOnce({ rows: [] }) // update DELETED
+      .mockResolvedValueOnce({ rows: [] }) // second batch select -> empty after exclusions
+      .mockResolvedValueOnce({ rows: [] }) // scrub
+      .mockResolvedValueOnce({ rows: [] }) // otp
+      .mockResolvedValueOnce({ rows: [] }); // unlock
+
+    deleteAttachmentMock.mockImplementation((storageKey: string) =>
+      Promise.resolve(!storageKey.endsWith('/0.pdf')),
+    );
+
+    const summary = await job.runCleanupCycle();
+
+    expect(summary.attachmentsDeleted).toBe(199);
+    expect(deleteAttachmentMock).toHaveBeenCalledTimes(200);
+    // First full batch triggers a second bounded query that excludes the failed id.
+    expect(queryMock).toHaveBeenNthCalledWith(
+      5,
+      expect.stringContaining('AND NOT ("id" = ANY($2::uuid[]))'),
+      [200, ['att-0']],
+    );
+  });
+
+  it('never queries post_images or student_evidences during cleanup', async () => {
+    queryMock.mockResolvedValue({ rows: [] });
+
+    await job.runCleanupCycle();
+
+    expect(executedSql().some((statement) => statement.includes('"post_images"'))).toBe(false);
+    expect(executedSql().some((statement) => statement.includes('"student_evidences"'))).toBe(false);
   });
 });
-

@@ -14,10 +14,13 @@ export const chatAttachmentMimeTypes = [
 export type MockAttachment = {
   fileName: string;
   sizeBytes: number;
-} & ({ status: 'ACTIVE'; blob: Blob } | { status: 'EXPIRED' });
+  expiresAt?: string;
+  downloadUrl?: string | null;
+} & ({ status: 'ACTIVE'; blob: Blob } | { status: 'EXPIRED' | 'DELETED' });
 
 type MessageBody =
-  { type: 'TEXT'; text: string } | { type: 'ATTACHMENT'; attachment: MockAttachment };
+  | { type: 'TEXT'; text: string | null; expiresAt?: string }
+  | { type: 'ATTACHMENT'; attachment: MockAttachment };
 
 type MockChatMessage = MessageBody & {
   id: string;

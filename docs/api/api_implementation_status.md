@@ -45,9 +45,9 @@ Tài liệu này theo dõi trạng thái triển khai thực tế của toàn b�
 | 24 | `GET` | `/conversations/{conversationId}/messages` | Conversations & Chat | Lịch sử tin nhắn trong hội thoại | Contract Defined | `TASK-BE-CHAT-03` |
 | 25 | `POST` | `/conversations/{conversationId}/messages` | Conversations & Chat | Gửi tin nhắn văn bản | Contract Defined | `TASK-BE-CHAT-04` |
 | 26 | `POST` | `/conversations/{conversationId}/attachments` | Conversations & Chat | Tải ảnh đính kèm trong tin nhắn | Contract Defined | `TASK-BE-CHAT-05` |
-| 27 | `POST` | `/reports` | Reports & Reputation | Gửi tố cáo vi phạm bài đăng | Contract Defined | `TASK-BE-REP-01` |
-| 28 | `GET` | `/me/reports` | Reports & Reputation | Lịch sử các báo cáo do mình gửi | Contract Defined | `TASK-BE-REP-02` |
-| 29 | `POST` | `/reports/{reportId}/seller-response` | Reports & Reputation | Người bán giải trình trong 24h | Contract Defined | `TASK-BE-REP-03` |
+| 27 | `POST` | `/reports` | Reports & Reputation | Gửi tố cáo vi phạm bài đăng | **Implemented & Tested (CMP-19)** | `BE-02-T08` |
+| 28 | `GET` | `/me/reports` | Reports & Reputation | Lịch sử các báo cáo do mình gửi | **Implemented & Tested (CMP-19)** | `BE-02-T08` |
+| 29 | `POST` | `/reports/{reportId}/seller-response` | Reports & Reputation | Người bán giải trình trước hạn chót | **Implemented & Tested (CMP-19)** | `BE-02-T08` |
 | 30 | `PATCH` | `/admin/reports/{reportId}` | Admin Reports | Quyết định xử lý tố cáo (RESOLVED/DISMISSED) | Contract Defined | `TASK-BE-ADMREP-01` |
 | 31 | `GET` | `/admin/users` | Admin Users & Audit | Danh sách người dùng hệ thống | **Implemented & Tested (CMP-18)** | `CMP-18` |
 | 32 | `PATCH` | `/admin/users/{userId}/status` | Admin Users & Audit | Khóa/Mở khóa tài khoản (SUSPENDED) | **Implemented & Tested (CMP-18)** | `CMP-18` |
@@ -69,7 +69,7 @@ Tài liệu này theo dõi trạng thái triển khai thực tế của toàn b�
 | 6 | `POST` | `/posts/{id}/images` | Posts & Search | Thêm ảnh vào bài đăng đã tạo | Chờ duyệt nhóm |
 | 7 | `DELETE` | `/posts/{id}/images/{imageId}` | Posts & Search | Xóa bớt ảnh trong bài đăng | Chờ duyệt nhóm |
 | 8 | `GET` | `/conversations/{conversationId}/attachments/{attachmentId}/download` | Conversations & Chat | Lấy Signed URL tải file đính kèm bảo mật | Chờ duyệt nhóm |
-| 9 | `GET` | `/reports/{reportId}` | Reports & Reputation | Xem chi tiết báo cáo và phản hồi của người bán | Chờ duyệt nhóm |
+| 9 | `GET` | `/reports/{reportId}` | Reports & Reputation | Xem chi tiết báo cáo và phản hồi của người bán | **Implemented & Tested (CMP-19)** |
 | 10 | `GET` | `/admin/reports` | Admin Reports | Danh sách báo cáo vi phạm phân trang cho Admin | Chờ duyệt nhóm |
 | 11 | `GET` | `/admin/configs` | Admin Users & Audit | Xem danh sách cấu hình hệ thống (điểm phạt, timeout) | Chờ duyệt nhóm |
 | 12 | `PATCH` | `/admin/configs/{configKey}` | Admin Users & Audit | Điều chỉnh tham số hệ thống runtime | Chờ duyệt nhóm |

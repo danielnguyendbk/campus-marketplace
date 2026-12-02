@@ -4,6 +4,71 @@ Tài liệu này là kênh bàn giao trạng thái công việc giữa các AI A
 
 ---
 
+### Cập nhật Backend + Frontend — `FR-12` / `BR-11` / `AT-09`: Chính sách Lưu trữ & Dọn dẹp Dữ liệu Chat (TTL theo ngày `90/30`) (2026-12-02)
+
+- **Người thực hiện:** AI Agent (theo kế hoạch đã duyệt `chat_retention_fr12_plan.md`).
+- **Quyết định nghiệp vụ đã chốt:** Dùng **số ngày cố định tính từ `message.created_at`**:
+  - Tin nhắn văn bản (`TEXT`): **90 ngày** (`chat_text_retention_days`, fallback `90`, biên an toàn `1..365`).
+  - Tệp đính kèm chat (`ATTACHMENT`): **30 ngày** (`chat_attachment_retention_days`, fallback `30`, biên an toàn `1..365`).
+  - Giữ nguyên `409 ATTACHMENT_EXPIRED`. Không chỉnh sửa `packages/api-contract/openapi.yaml`, `database/`, không truy vấn `posts.ended_at`.
+- **Branch:** `feat/cmp-19-20` (working tree đang chứa thay đổi CMP-19 chưa commit; FR-12 chỉ thêm/sửa file trong `apps/backend/`, `apps/frontend/` và `tasks/AGENT_HANDOFF.md`).
+- **Nội dung đã triển khai:**
+  1. **Cấu hình TTL theo ngày (`apps/backend/src/modules/chat/repositories/message.repository.ts`):**
+     - Bổ sung hằng số `DEFAULT_CHAT_TEXT_RETENTION_DAYS = 90`, `DEFAULT_CHAT_ATTACHMENT_RETENTION_DAYS = 30`, `CHAT_TEXT_RETENTION_CONFIG_KEY`, `CHAT_ATTACHMENT_RETENTION_CONFIG_KEY`, biên `1..365`.
+     - Helper `getRetentionDays(configKey, fallbackDays, client)` đọc `system_configs.config_value` với parse nghiêm ngặt `/^\d+$/`, fallback an toàn khi thiếu/sai định dạng/ngoài biên/lỗi truy vấn.
+     - `insertTextMessage` và `insertAttachmentMessage` dùng `clock_timestamp() + ($N::int * INTERVAL '1 day')` cho cả `messages.expires_at` và `attachments.expires_at` (cùng một biến `attachmentDays` cho tin đính kèm), tuyệt đối không dựa vào `posts.ended_at`.
+  2. **Vá bug guard thời gian thực (`apps/backend/src/modules/chat/chat.service.ts`):**
+     - `listMessages`: tính `isUnavailable` gồm quá hạn thời gian, `EXPIRED`, `DELETED`; giữ nguyên `status: 'DELETED'` khi job đã xóa vật lý (không ghi đè thành `EXPIRED`), chỉ trả `downloadUrl` khi `ACTIVE`; tin `TEXT` quá hạn trả `content: null` dù job chưa scrub.
+     - `getAttachmentDownload`: từ chối `409 ATTACHMENT_EXPIRED` khi `status !== 'ACTIVE'` hoặc `expires_at <= now()`.
+  3. **Cô lập prefix storage (`apps/backend/src/modules/chat/services/chat-attachment-storage.service.ts`):**
+     - `deleteAttachment` chuẩn hóa `\` → `/`, bắt buộc prefix `attachments/`, chặn path traversal ra ngoài `storage/private/attachments/`; từ chối `posts/...`, `evidences/...`, `student-cards/...`.
+  4. **Cleanup job theo lô có giới hạn (`apps/backend/src/jobs/cleanup-retention.job.ts`):**
+     - Thêm `AND "storage_key" LIKE 'attachments/%'` cho cả `UPDATE ... SET status = 'EXPIRED'` và `SELECT ...`.
+     - Vòng lặp tối đa `MAX_BATCHES_PER_RUN = 50` x `200` bản ghi, loại trừ `failedIds` qua `AND NOT ("id" = ANY($2::uuid[]))` để không lặp vô hạn khi lỗi I/O. Không đụng `post_images`, `student_evidences`, `posts.ended_at`.
+  5. **Frontend (`apps/frontend/src/features/chat/`):**
+     - `mock-conversations.ts`: `MockAttachment.status` mở rộng `ACTIVE | EXPIRED | DELETED`, thêm `expiresAt?`, `downloadUrl?`; tin `TEXT` cho phép `text: string | null` và `expiresAt?`.
+     - `conversation-thread.tsx`: `AttachmentCard` nhận diện `EXPIRED | DELETED | expiresAt <= now` → ẩn preview/link, hiện nhãn `"Tệp đã hết hạn lưu trữ"`; tin `TEXT` hết hạn (`text === null` hoặc quá `expiresAt`) hiện `"Tin nhắn đã hết hạn lưu trữ"`.
+     - `chat-page.tsx` & `conversation-picker.tsx`: snippet hội thoại hiển thị placeholder hết hạn thay vì rỗng/`undefined`.
+     - `chat.module.css`: bổ sung `.expiredMessage`.
+- **Kiểm chứng toàn diện (DoD):**
+  - `npx -y pnpm@10.14.0 lint`: **PASS** (0 warnings, 0 errors trên `@campus/*`).
+  - `npx -y pnpm@10.14.0 typecheck`: **PASS** (0 errors toàn workspace).
+  - Frontend Vitest (`pnpm --filter @campus/frontend test`): **PASS 120/120 tests** (2 files, gồm test placeholder retention).
+  - Backend Unit Jest (`npx jest --maxWorkers=2 --testPathIgnorePatterns "modules.verification.services.storage\.service\.spec\.ts"`): **PASS 366/366 tests** (49 suites, gồm `chat-attachment-storage.service.spec.ts` mới và các case TTL/fallback/EXPIRED/DELETED).
+  - Backend E2E Jest (`npx jest --config ./test/jest-e2e.json --maxWorkers=2 --testPathIgnorePatterns "cmp37-otp-race-isolated-db|security-round2"`): **PASS 186/186 tests** (15 suites, gồm `test/chat-retention.e2e-spec.ts` phủ AC1–AC5 với `InMemoryPostgresForRetention`, không kết nối Supabase thật, không `DROP SCHEMA`, không xóa file thật).
+  - `npx -y pnpm@10.14.0 build`: **PASS** (`nest build` + `next build` 12/12 routes).
+- **File thay đổi / thêm mới:**
+  - Backend: `apps/backend/src/modules/chat/repositories/message.repository.ts`, `apps/backend/src/modules/chat/repositories/message.repository.spec.ts`, `apps/backend/src/modules/chat/chat.service.ts`, `apps/backend/src/modules/chat/chat.service.spec.ts`, `apps/backend/src/modules/chat/services/chat-attachment-storage.service.ts`, `apps/backend/src/modules/chat/services/chat-attachment-storage.service.spec.ts` (mới), `apps/backend/src/jobs/cleanup-retention.job.ts`, `apps/backend/src/jobs/cleanup-retention.job.spec.ts`, `apps/backend/test/chat-retention.e2e-spec.ts` (mới).
+  - Frontend: `apps/frontend/src/features/chat/mock-conversations.ts`, `apps/frontend/src/features/chat/components/conversation-thread.tsx`, `apps/frontend/src/features/chat/components/chat-page.tsx`, `apps/frontend/src/features/chat/components/conversation-picker.tsx`, `apps/frontend/src/features/chat/components/chat.module.css`, `apps/frontend/src/test/App.test.tsx`.
+  - Tài liệu: `tasks/AGENT_HANDOFF.md`.
+- **Lưu ý cho Agent kế tiếp:** Thay đổi CMP-19 (`reports`) trong working tree vẫn chưa commit và **không** thuộc phạm vi FR-12; cần tách commit/PR riêng khi bàn giao.
+
+---
+
+- **Người thực hiện:** Backend Agent (theo kế hoạch đã duyệt `cmp_19_violation_report_plan.md`).
+- **Branch:** `feat/cmp-19-20` (nền `129c52c`; tuân thủ nghiêm ngặt Code Ownership Backend-only, không chỉnh sửa `apps/frontend/`, `packages/api-contract/openapi.yaml`, `database/`).
+- **Nội dung đã triển khai:**
+  1. **`ReportsModule` (`apps/backend/src/modules/reports/`, đăng ký vào `AppModule`):**
+     - `reports.types.ts` & `dto/*` (`CreateReportDto`, `ListMyReportsDto`, `SellerResponseDto`): Validate chuẩn `CreateReportBody` (`postId` UUID v4, `reasonCode`: `STALE_SOLD_POST | MISLEADING_INFO | INAPPROPRIATE_CONTENT | OTHER`, `description` `1..5000` ký tự sau `.trim()`), `SellerResponseBody` (`response` `1..10000` ký tự), và ánh xạ `ReportDto` chuẩn OpenAPI v1.2 `additionalProperties: false` (omit `resolvedAt` khi chưa xử lý).
+     - `ReportStateMachine` (`state/report-state-machine.ts`): Thực thi máy trạng thái 6 trạng thái (`SUBMITTED → WAITING_SELLER_RESPONSE → UNDER_REVIEW / NO_RESPONSE → RESOLVED / DISMISSED`) và kiểm tra trạng thái hợp lệ cho giải trình của người bán.
+     - `ReportsRepository` (`repositories/reports.repository.ts`): SQL-first tham số hóa:
+       - Kiểm tra điều kiện tương tác server-side (`checkInteractionEligibility`): có hội thoại gắn đúng `(post_id, member_low_id, member_high_id)` đã phát sinh ít nhất 1 tin nhắn (`last_message_at IS NOT NULL` hoặc `EXISTS (messages)`) **HOẶC** có bản ghi `phone_reveal_events`.
+       - Đọc cấu hình thời hạn giải trình `report_response_deadline_hours` từ `system_configs` (`1..168h`, fallback mặc định **48 giờ**).
+       - Chặn trùng lặp báo cáo đang mở (`SUBMITTED`, `WAITING_SELLER_RESPONSE`, `UNDER_REVIEW`) qua pre-check lẫn catch lỗi PostgreSQL `23505` (`uq_active_report_per_buyer` → `409 DUPLICATE_ACTIVE_REPORT`).
+     - `ReportsService` (`reports.service.ts`) & `ReportsController` (`reports.controller.ts`):
+       - Tất cả 4 routes gắn `JwtAuthGuard` + `VerificationGuard`: `POST /api/v1/reports` (`201 Created`, lưu `reports` trong `withTransaction`, tạo `notifications` `REPORT_CREATED` cho seller và `audit_logs`), `GET /api/v1/me/reports` (`200 OK` phân trang của buyer), `GET /api/v1/reports/:reportId` (`200 OK` giới hạn chỉ `buyer` / `seller` của báo cáo), `POST /api/v1/reports/:reportId/seller-response` (`200 OK`, chuyển `WAITING_SELLER_RESPONSE → UNDER_REVIEW` trong hạn, thông báo tới các `ADMIN` đang hoạt động và ghi `audit_logs`).
+       - Chặn nghiêm ngặt: Guest (`401`), `PENDING`/`REJECTED` (`403 ACCOUNT_NOT_VERIFIED`), `SUSPENDED` (`403 ACCOUNT_SUSPENDED`), `ADMIN` đóng vai buyer/seller (`403`), chưa có tương tác / phòng chat rỗng (`422 INTERACTION_REQUIRED`), bài `HIDDEN` chưa từng tương tác (`404 POST_NOT_FOUND`), tự báo cáo (`422 SELF_REPORT_NOT_ALLOWED`), bài `BUY_REQUEST` (`422 INVALID_POST_TYPE`), quá hạn giải trình (`422 SELLER_RESPONSE_DEADLINE_EXCEEDED`).
+- **Kiểm chứng toàn diện (DoD):**
+  - `npx -y pnpm@10.14.0 lint`: **PASS** (0 warnings, 0 errors trên `@campus/*`).
+  - `npx -y pnpm@10.14.0 typecheck`: **PASS** (0 errors trên `@campus/*`).
+  - Frontend Vitest (`npx -y pnpm@10.14.0 --filter @campus/frontend test`): **PASS 119/119 tests** (2 files).
+  - Backend Unit Jest (`npx jest --maxWorkers=2 --testPathIgnorePatterns "modules.verification.services.storage\.service\.spec\.ts"`): **PASS 342/342 tests** (48 suites, gồm 4 suite mới của CMP-19: `report-state-machine.spec.ts`, `reports.repository.spec.ts`, `reports.service.spec.ts`, `reports.controller.spec.ts`).
+  - Backend E2E Jest (`npx jest --config ./test/jest-e2e.json --maxWorkers=2 --testPathIgnorePatterns "cmp37-otp-race-isolated-db|security-round2"`): **PASS 181/181 tests** (14 suites, gồm `test/reports.e2e-spec.ts` dùng `InMemoryPostgresForReports`, không kết nối Supabase thật và không chạy `DROP SCHEMA`).
+  - `npx -y pnpm@10.14.0 build`: **PASS** (`nest build` + `next build` 12/12 routes).
+- **File thay đổi / thêm mới:** `apps/backend/src/modules/reports/**`, `apps/backend/src/app.module.ts`, `apps/backend/test/reports.e2e-spec.ts`, `docs/api/api_implementation_status.md`, `tasks/AGENT_HANDOFF.md`.
+
+---
+
 ### Cập nhật Backend — `CMP-18` (Sprint 4): Admin Quản lý Tài khoản Người dùng (`GET /admin/users`, `PATCH /admin/users/:userId/status`) (2026-12-01)
 
 - **Người thực hiện:** Quốc Thái Nguyễn (`BE-01` — Backend Tech Lead).

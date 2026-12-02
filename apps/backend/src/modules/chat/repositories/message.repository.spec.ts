@@ -50,11 +50,12 @@ describe('MessageRepository', () => {
   });
 
   describe('insertTextMessage', () => {
-    it('executes in transaction and updates last_message_at', async () => {
+    it('reads retention days from system_configs and computes expires_at from created_at', async () => {
       const clientMock = {
         query: jest.fn(),
       };
       clientMock.query
+        .mockResolvedValueOnce({ rows: [{ config_value: '30' }] })
         .mockResolvedValueOnce({
           rows: [
             {
@@ -76,18 +77,68 @@ describe('MessageRepository', () => {
 
       expect(res.id).toBe('msg-1');
       expect(res.content).toBe('hello');
-      expect(clientMock.query).toHaveBeenCalledTimes(2);
-      expect(clientMock.query.mock.calls[0][0]).toContain('INSERT INTO "messages"');
-      expect(clientMock.query.mock.calls[1][0]).toContain('UPDATE "conversations"');
+      expect(clientMock.query).toHaveBeenCalledTimes(3);
+      expect(clientMock.query.mock.calls[0][0]).toContain('FROM "system_configs"');
+      expect(clientMock.query.mock.calls[0][1]).toEqual(['chat_text_retention_days']);
+      expect(clientMock.query.mock.calls[1][0]).toContain('INSERT INTO "messages"');
+      expect(clientMock.query.mock.calls[1][0]).toContain("INTERVAL '1 day'");
+      expect(clientMock.query.mock.calls[1][1]).toEqual(['conv-1', 'user-1', 'hello', 30]);
+      expect(clientMock.query.mock.calls[2][0]).toContain('UPDATE "conversations"');
+    });
+
+    it('falls back to 90 days when chat_text_retention_days is missing', async () => {
+      const clientMock = { query: jest.fn() };
+      clientMock.query
+        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({ rows: [{ id: 'msg-1' }] })
+        .mockResolvedValueOnce({ rows: [] });
+
+      withTransactionMock.mockImplementationOnce(async (cb) => cb(clientMock));
+
+      await repo.insertTextMessage('conv-1', 'user-1', 'hello');
+
+      expect(clientMock.query.mock.calls[1][1]).toEqual(['conv-1', 'user-1', 'hello', 90]);
+    });
+
+    it.each(['abc', '0', '366', '-5', '90.5'])(
+      'falls back to 90 days when chat_text_retention_days is malformed (%s)',
+      async (configValue) => {
+        const clientMock = { query: jest.fn() };
+        clientMock.query
+          .mockResolvedValueOnce({ rows: [{ config_value: configValue }] })
+          .mockResolvedValueOnce({ rows: [{ id: 'msg-1' }] })
+          .mockResolvedValueOnce({ rows: [] });
+
+        withTransactionMock.mockImplementationOnce(async (cb) => cb(clientMock));
+
+        await repo.insertTextMessage('conv-1', 'user-1', 'hello');
+
+        expect(clientMock.query.mock.calls[1][1]).toEqual(['conv-1', 'user-1', 'hello', 90]);
+      },
+    );
+
+    it('falls back to 90 days when the system_configs lookup throws', async () => {
+      const clientMock = { query: jest.fn() };
+      clientMock.query
+        .mockRejectedValueOnce(new Error('relation "system_configs" does not exist'))
+        .mockResolvedValueOnce({ rows: [{ id: 'msg-1' }] })
+        .mockResolvedValueOnce({ rows: [] });
+
+      withTransactionMock.mockImplementationOnce(async (cb) => cb(clientMock));
+
+      await repo.insertTextMessage('conv-1', 'user-1', 'hello');
+
+      expect(clientMock.query.mock.calls[1][1]).toEqual(['conv-1', 'user-1', 'hello', 90]);
     });
   });
 
   describe('insertAttachmentMessage', () => {
-    it('inserts message and attachment in single transaction', async () => {
+    it('inserts message and attachment in single transaction using attachment retention days', async () => {
       const clientMock = {
         query: jest.fn(),
       };
       clientMock.query
+        .mockResolvedValueOnce({ rows: [{ config_value: '45' }] })
         .mockResolvedValueOnce({
           rows: [
             {
@@ -128,7 +179,48 @@ describe('MessageRepository', () => {
 
       expect(res.message.id).toBe('msg-1');
       expect(res.attachment.id).toBe('att-1');
-      expect(clientMock.query).toHaveBeenCalledTimes(3);
+      expect(clientMock.query).toHaveBeenCalledTimes(4);
+      expect(clientMock.query.mock.calls[0][1]).toEqual([
+        'chat_attachment_retention_days',
+      ]);
+      expect(clientMock.query.mock.calls[1][0]).toContain("INTERVAL '1 day'");
+      expect(clientMock.query.mock.calls[1][1]).toEqual(['conv-1', 'user-1', 45]);
+      expect(clientMock.query.mock.calls[2][0]).toContain("INTERVAL '1 day'");
+      expect(clientMock.query.mock.calls[2][1]).toEqual([
+        'msg-1',
+        'attachments/conv-1/key.pdf',
+        'application/pdf',
+        1024,
+        45,
+      ]);
+    });
+
+    it('falls back to 30 days when chat_attachment_retention_days is missing', async () => {
+      const clientMock = { query: jest.fn() };
+      clientMock.query
+        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({ rows: [{ id: 'msg-1' }] })
+        .mockResolvedValueOnce({ rows: [{ id: 'att-1' }] })
+        .mockResolvedValueOnce({ rows: [] });
+
+      withTransactionMock.mockImplementationOnce(async (cb) => cb(clientMock));
+
+      await repo.insertAttachmentMessage(
+        'conv-1',
+        'user-1',
+        'attachments/conv-1/key.pdf',
+        'application/pdf',
+        1024,
+      );
+
+      expect(clientMock.query.mock.calls[1][1]).toEqual(['conv-1', 'user-1', 30]);
+      expect(clientMock.query.mock.calls[2][1]).toEqual([
+        'msg-1',
+        'attachments/conv-1/key.pdf',
+        'application/pdf',
+        1024,
+        30,
+      ]);
     });
   });
 

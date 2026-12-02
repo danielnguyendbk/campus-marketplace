@@ -462,6 +462,12 @@
   white-space: pre-wrap;
 }
 
+.bubble .expiredMessage {
+  color: var(--market-warning-text);
+  font-style: italic;
+  font-weight: 650;
+}
+
 .empty {
   margin: 24px auto;
   color: var(--market-muted);
