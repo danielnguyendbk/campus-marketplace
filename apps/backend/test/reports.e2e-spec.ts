@@ -1064,4 +1064,90 @@ describe('CMP-19 — Violation Reporting & User Report Lifecycle (e2e)', () => {
       .expect(422);
     expect(expiredRes.body.error.code).toBe('SELLER_RESPONSE_DEADLINE_EXCEEDED');
   });
+
+  it('AC6: allows re-reporting once the previous report is closed (DISMISSED / RESOLVED / NO_RESPONSE)', async () => {
+    let previous = fakeDb.reports.find(
+      (r) => r.buyer_id === buyerPhone.id && r.post_id === sellPostId,
+    );
+    expect(previous).toBeDefined();
+
+    for (const closedStatus of ['DISMISSED', 'RESOLVED', 'NO_RESPONSE'] as const) {
+      // Only active statuses are blocked by the partial unique index and the
+      // service pre-check; a closed report must not block a brand new one.
+      previous!.status = closedStatus;
+      previous!.resolved_at = closedStatus === 'RESOLVED' ? new Date() : null;
+
+      const createRes = await request(app.getHttpServer())
+        .post('/api/v1/reports')
+        .set('Authorization', `Bearer ${buyerPhoneToken}`)
+        .send({
+          postId: sellPostId,
+          reasonCode: 'STALE_SOLD_POST',
+          description: `Báo cáo lại sau khi báo cáo cũ đã ${closedStatus}.`,
+        })
+        .expect(201);
+
+      expect(createRes.body.data.status).toBe('WAITING_SELLER_RESPONSE');
+      expect(createRes.body.data.buyerId).toBe(buyerPhone.id);
+      expect(createRes.body.data.postId).toBe(sellPostId);
+
+      previous = fakeDb.reports.find(
+        (r) => r.id === (createRes.body.data.id as string),
+      );
+      expect(previous).toBeDefined();
+    }
+  });
+
+  it('AC6: accepts reports on SOLD / HIDDEN SELL posts when the buyer had prior interaction', async () => {
+    // Close the currently active report so the duplicate guard does not fire.
+    const active = fakeDb.reports.find(
+      (r) =>
+        r.buyer_id === buyerPhone.id &&
+        r.post_id === sellPostId &&
+        ReportStateMachine.isActiveStatus(r.status),
+    );
+    expect(active).toBeDefined();
+    active!.status = 'DISMISSED';
+    active!.resolved_at = null;
+
+    // The seller marks the post as sold after the deal: the buyer already
+    // revealed the phone number, so the report must still be accepted.
+    fakeDb.posts.get(sellPostId)!.status = 'SOLD';
+
+    const soldRes = await request(app.getHttpServer())
+      .post('/api/v1/reports')
+      .set('Authorization', `Bearer ${buyerPhoneToken}`)
+      .send({
+        postId: sellPostId,
+        reasonCode: 'STALE_SOLD_POST',
+        description: 'Người bán đã đánh dấu bán sau khi tôi chuyển khoản.',
+      })
+      .expect(201);
+    expect(soldRes.body.data.status).toBe('WAITING_SELLER_RESPONSE');
+    expect(soldRes.body.data.postId).toBe(sellPostId);
+
+    // A HIDDEN post is only a 404 when the buyer never interacted; here the
+    // buyer already revealed the seller phone number on this very post.
+    fakeDb.phoneRevealEvents.push({
+      id: randomUUID(),
+      viewer_id: buyerPhone.id,
+      post_id: hiddenSellPostId,
+      seller_id: sellerAlice.id,
+      revealed_at: new Date(),
+    });
+
+    const hiddenRes = await request(app.getHttpServer())
+      .post('/api/v1/reports')
+      .set('Authorization', `Bearer ${buyerPhoneToken}`)
+      .send({
+        postId: hiddenSellPostId,
+        reasonCode: 'OTHER',
+        description: 'Bài bị ẩn sau khi tôi đã xem số điện thoại người bán.',
+      })
+      .expect(201);
+    expect(hiddenRes.body.data.status).toBe('WAITING_SELLER_RESPONSE');
+    expect(hiddenRes.body.data.postId).toBe(hiddenSellPostId);
+
+    fakeDb.posts.get(sellPostId)!.status = 'ACTIVE';
+  });
 });

@@ -6,13 +6,16 @@ import request from 'supertest';
 import { AllExceptionsFilter } from '../src/common/filters/http-exception.filter';
 import { TransformInterceptor } from '../src/common/interceptors/transform.interceptor';
 import { createValidationPipe } from '../src/common/pipes/validation.pipe';
+import { StorageModule } from '../src/common/storage/storage.module';
 import { DatabaseModule } from '../src/database/database.module';
 import { PostgresService } from '../src/database/postgres.service';
 import { CleanupRetentionJob } from '../src/jobs/cleanup-retention.job';
 import { JobsModule } from '../src/jobs/jobs.module';
 import { ACCESS_TOKEN_JWT, UserRole, VerificationStatus } from '../src/modules/auth/auth.types';
+import { CategoriesModule } from '../src/modules/categories/categories.module';
 import { ChatModule } from '../src/modules/chat/chat.module';
 import { ChatAttachmentStorageService } from '../src/modules/chat/services/chat-attachment-storage.service';
+import { PostsModule } from '../src/modules/posts/posts.module';
 
 interface FakeUserRecord {
   id: string;
@@ -29,8 +32,14 @@ interface FakePostRecord {
   owner_id: string;
   post_type: 'SELL' | 'BUY_REQUEST';
   title: string;
+  description: string;
+  category_id: string;
+  province: string;
   status: 'ACTIVE' | 'HIDDEN' | 'SOLD' | 'CLOSED';
+  close_reason: string | null;
   ended_at: Date | null;
+  created_at: Date;
+  updated_at: Date;
 }
 
 interface FakeConversationRecord {
@@ -67,6 +76,8 @@ interface FakeProtectedImageRecord {
   id: string;
   storage_key: string;
   created_at: Date;
+  post_id?: string;
+  sort_order?: number;
 }
 
 /**
@@ -100,7 +111,17 @@ class InMemoryPostgresForRetention {
   async query(sql: string, params: unknown[] = []): Promise<{ rows: unknown[] }> {
     const normalized = sql.replace(/\s+/g, ' ').trim();
 
-    if (normalized.includes('"post_images"') || normalized.includes('"student_evidences"')) {
+    // Reading post images for the owner's post detail is a legitimate lifecycle
+    // query; the canary below only trips when a cleanup query touches the
+    // protected media tables (AC5).
+    const isPostLifecycleImageRead = normalized.startsWith(
+      'SELECT "id", "post_id", "storage_key", "sort_order" FROM "post_images"',
+    );
+
+    if (
+      !isPostLifecycleImageRead &&
+      (normalized.includes('"post_images"') || normalized.includes('"student_evidences"'))
+    ) {
       // Retention must never query protected media tables (AC5).
       this.protectedTablesQueried = true;
     }
@@ -142,6 +163,89 @@ class InMemoryPostgresForRetention {
           },
         ],
       };
+    }
+
+    // PostLifecycleService.findPostDetailById (posts + owner + optional details).
+    if (
+      normalized.includes('FROM "posts" p') &&
+      normalized.includes('u."display_name" AS "owner_display_name"')
+    ) {
+      const post = this.posts.get(String(params[0]));
+      if (!post) return { rows: [] };
+      const owner = this.users.get(post.owner_id);
+      if (!owner) return { rows: [] };
+      return {
+        rows: [
+          {
+            id: post.id,
+            owner_id: post.owner_id,
+            post_type: post.post_type,
+            title: post.title,
+            description: post.description,
+            category_id: post.category_id,
+            province: post.province,
+            status: post.status,
+            close_reason: post.close_reason,
+            ended_at: post.ended_at,
+            created_at: post.created_at,
+            updated_at: post.updated_at,
+            owner_display_name: owner.display_name,
+            owner_verification_status: owner.verification_status,
+            owner_reputation_score: owner.reputation_score,
+            owner_province: owner.province,
+            price: null,
+            condition: null,
+            allow_phone_reveal: null,
+            budget_min: null,
+            budget_max: null,
+          },
+        ],
+      };
+    }
+
+    // PostLifecycleService.findPostDetailById image listing.
+    if (isPostLifecycleImageRead) {
+      const postId = String(params[0]);
+      const rows = this.postImages
+        .filter((img) => img.post_id === postId)
+        .slice()
+        .sort(
+          (a, b) =>
+            Number(a.sort_order ?? 0) - Number(b.sort_order ?? 0) ||
+            a.id.localeCompare(b.id),
+        )
+        .map((img) => ({
+          id: img.id,
+          post_id: img.post_id,
+          storage_key: img.storage_key,
+          sort_order: Number(img.sort_order ?? 0),
+        }));
+      return { rows };
+    }
+
+    // PostLifecycleService.updatePostStatus (hide / activate / sold / close).
+    if (
+      normalized.startsWith('UPDATE "posts" p') &&
+      normalized.includes('p."status" = $1')
+    ) {
+      const post = this.posts.get(String(params[1]));
+      if (!post) return { rows: [] };
+
+      post.status = String(params[0]) as FakePostRecord['status'];
+      post.updated_at = new Date();
+
+      const endedAtMatch = normalized.match(/p\."ended_at" = \$(\d+)/);
+      if (endedAtMatch) {
+        const value = params[Number(endedAtMatch[1]) - 1];
+        post.ended_at = value ? new Date(String(value)) : null;
+      }
+
+      const closeReasonMatch = normalized.match(/p\."close_reason" = \$(\d+)/);
+      if (closeReasonMatch) {
+        post.close_reason = (params[Number(closeReasonMatch[1]) - 1] as string) ?? null;
+      }
+
+      return { rows: [post] };
     }
 
     if (normalized.startsWith('INSERT INTO "conversations"')) {
@@ -494,11 +598,18 @@ describe('FR-12 / BR-11 Chat retention & cleanup (e2e)', () => {
     owner_id: sellerUser.id,
     post_type: 'SELL',
     title: 'Giáo trình Giải tích 2 (Retention)',
+    description: 'Sách còn mới, không ghi chú.',
+    category_id: 'TEXTBOOK',
+    province: 'Hà Nội',
     status: 'ACTIVE',
+    close_reason: null,
     ended_at: null,
+    created_at: new Date('2026-12-01T08:00:00Z'),
+    updated_at: new Date('2026-12-01T08:00:00Z'),
   };
 
   let buyerToken: string;
+  let sellerToken: string;
   let conversationId: string;
 
   beforeAll(async () => {
@@ -515,7 +626,14 @@ describe('FR-12 / BR-11 Chat retention & cleanup (e2e)', () => {
     });
 
     const moduleFixture: TestingModule = await Test.createTestingModule({
-      imports: [DatabaseModule, ChatModule, JobsModule],
+      imports: [
+        DatabaseModule,
+        StorageModule,
+        CategoriesModule,
+        PostsModule,
+        ChatModule,
+        JobsModule,
+      ],
     })
       .overrideProvider(PostgresService)
       .useValue(fakeDb)
@@ -535,6 +653,13 @@ describe('FR-12 / BR-11 Chat retention & cleanup (e2e)', () => {
       email: buyerUser.school_email,
       role: buyerUser.role,
       verificationStatus: buyerUser.verification_status,
+      typ: 'access',
+    });
+    sellerToken = jwtService.sign({
+      sub: sellerUser.id,
+      email: sellerUser.school_email,
+      role: sellerUser.role,
+      verificationStatus: sellerUser.verification_status,
       typ: 'access',
     });
 
@@ -666,7 +791,7 @@ describe('FR-12 / BR-11 Chat retention & cleanup (e2e)', () => {
   });
 
   describe('AC4: Post lifecycle changes never alter message/attachment expiry', () => {
-    it('keeps expires_at computed from created_at when the post becomes SOLD/HIDDEN/CLOSED', async () => {
+    it('keeps expires_at computed from created_at across real hide/activate/sold endpoints', async () => {
       const textRes = await request(app.getHttpServer())
         .post(`/api/v1/conversations/${conversationId}/messages`)
         .set('Authorization', `Bearer ${buyerToken}`)
@@ -683,13 +808,10 @@ describe('FR-12 / BR-11 Chat retention & cleanup (e2e)', () => {
 
       const textExpiresAt = textRes.body.data.expiresAt as string;
       const attachmentExpiresAt = uploadRes.body.data.expiresAt as string;
+      const attachmentFileExpiresAt = uploadRes.body.data.attachment.expiresAt as string;
 
-      for (const status of ['SOLD', 'HIDDEN', 'CLOSED'] as const) {
-        fakeDb.posts.set(sellPost.id, {
-          ...sellPost,
-          status,
-          ended_at: new Date(),
-        });
+      const assertRetentionUnchanged = async (expectedStatus: string) => {
+        expect(fakeDb.posts.get(sellPost.id)?.status).toBe(expectedStatus);
 
         const listRes = await request(app.getHttpServer())
           .get(`/api/v1/conversations/${conversationId}/messages?page=1&limit=100`)
@@ -706,11 +828,35 @@ describe('FR-12 / BR-11 Chat retention & cleanup (e2e)', () => {
         expect(textMessage.expiresAt).toBe(textExpiresAt);
         expect(textMessage.content).toBe('Tin nhắn còn hạn sau khi bài đăng kết thúc');
         expect(activeAttachment.expiresAt).toBe(attachmentExpiresAt);
+        expect(activeAttachment.attachment.expiresAt).toBe(attachmentFileExpiresAt);
         expect(activeAttachment.attachment.status).toBe('ACTIVE');
         expect(activeAttachment.attachment.downloadUrl).not.toBeNull();
-      }
+      };
 
-      fakeDb.posts.set(sellPost.id, { ...sellPost, status: 'ACTIVE', ended_at: null });
+      await assertRetentionUnchanged('ACTIVE');
+
+      const hideRes = await request(app.getHttpServer())
+        .post(`/api/v1/posts/${sellPost.id}/hide`)
+        .set('Authorization', `Bearer ${sellerToken}`)
+        .expect(200);
+      expect(hideRes.body.data.status).toBe('HIDDEN');
+      expect(hideRes.body.data.endedAt).toBeUndefined();
+      await assertRetentionUnchanged('HIDDEN');
+
+      const activateRes = await request(app.getHttpServer())
+        .post(`/api/v1/posts/${sellPost.id}/activate`)
+        .set('Authorization', `Bearer ${sellerToken}`)
+        .expect(200);
+      expect(activateRes.body.data.status).toBe('ACTIVE');
+      await assertRetentionUnchanged('ACTIVE');
+
+      const soldRes = await request(app.getHttpServer())
+        .post(`/api/v1/posts/${sellPost.id}/sold`)
+        .set('Authorization', `Bearer ${sellerToken}`)
+        .expect(200);
+      expect(soldRes.body.data.status).toBe('SOLD');
+      expect(typeof soldRes.body.data.endedAt).toBe('string');
+      await assertRetentionUnchanged('SOLD');
     });
   });
 

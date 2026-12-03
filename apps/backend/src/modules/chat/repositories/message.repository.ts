@@ -1,5 +1,4 @@
 import { Injectable } from '@nestjs/common';
-import { PoolClient } from 'pg';
 import { PostgresService } from '../../../database/postgres.service';
 import {
   ConversationParticipantContext,
@@ -49,14 +48,16 @@ export class MessageRepository {
    * Reads a chat retention window (in days) from `system_configs`, accepting only
    * strict positive integers inside the safe bounds (1..365) and falling back to
    * `fallbackDays` when the config is missing or malformed.
+   *
+   * Runs on the shared pool (outside any transaction) so a failing lookup can
+   * never abort the surrounding write transaction (PostgreSQL `25P02`).
    */
   private async getRetentionDays(
     configKey: string,
     fallbackDays: number,
-    client: PoolClient,
   ): Promise<number> {
     try {
-      const res = await client.query<{ config_value: string }>(
+      const res = await this.pg.query<{ config_value: string }>(
         `SELECT "config_value" FROM "system_configs" WHERE "config_key" = $1 LIMIT 1;`,
         [configKey],
       );
@@ -129,13 +130,12 @@ export class MessageRepository {
     senderId: string,
     content: string,
   ): Promise<RawMessageRow> {
-    return this.pg.withTransaction(async (client) => {
-      const textRetentionDays = await this.getRetentionDays(
-        CHAT_TEXT_RETENTION_CONFIG_KEY,
-        DEFAULT_CHAT_TEXT_RETENTION_DAYS,
-        client,
-      );
+    const textRetentionDays = await this.getRetentionDays(
+      CHAT_TEXT_RETENTION_CONFIG_KEY,
+      DEFAULT_CHAT_TEXT_RETENTION_DAYS,
+    );
 
+    return this.pg.withTransaction(async (client) => {
       const msgQuery = `
         INSERT INTO "messages" (
           "id", "conversation_id", "sender_id", "type", "content", "created_at", "expires_at"
@@ -167,13 +167,12 @@ export class MessageRepository {
     mimeType: string,
     sizeBytes: number,
   ): Promise<{ message: RawMessageRow; attachment: RawAttachmentRow }> {
-    return this.pg.withTransaction(async (client) => {
-      const attachmentRetentionDays = await this.getRetentionDays(
-        CHAT_ATTACHMENT_RETENTION_CONFIG_KEY,
-        DEFAULT_CHAT_ATTACHMENT_RETENTION_DAYS,
-        client,
-      );
+    const attachmentRetentionDays = await this.getRetentionDays(
+      CHAT_ATTACHMENT_RETENTION_CONFIG_KEY,
+      DEFAULT_CHAT_ATTACHMENT_RETENTION_DAYS,
+    );
 
+    return this.pg.withTransaction(async (client) => {
       const msgQuery = `
         INSERT INTO "messages" (
           "id", "conversation_id", "sender_id", "type", "content", "created_at", "expires_at"

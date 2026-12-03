@@ -45,6 +45,8 @@ Tài liệu này là kênh bàn giao trạng thái công việc giữa các AI A
 
 ---
 
+### Cập nhật Backend — `CMP-19` (`BE-02-T08`, Sprint 3): Gửi Báo cáo Vi phạm & Vòng đời Báo cáo Người dùng (`POST /reports`, `GET /me/reports`, `GET /reports/:reportId`, `POST /reports/:reportId/seller-response`) (2026-12-02)
+
 - **Người thực hiện:** Backend Agent (theo kế hoạch đã duyệt `cmp_19_violation_report_plan.md`).
 - **Branch:** `feat/cmp-19-20` (nền `129c52c`; tuân thủ nghiêm ngặt Code Ownership Backend-only, không chỉnh sửa `apps/frontend/`, `packages/api-contract/openapi.yaml`, `database/`).
 - **Nội dung đã triển khai:**
