@@ -275,9 +275,18 @@ export class ChatService {
       let attachmentDto: AttachmentDto | undefined;
 
       if (r.type === 'ATTACHMENT' && r.attachment_id) {
-        const isAttExpired =
+        const isTimeExpired =
           isMsgExpired ||
           (r.attachment_expires_at ? new Date(r.attachment_expires_at) <= now : false);
+        const isDeleted = r.attachment_status === 'DELETED';
+        const isUnavailable =
+          isTimeExpired || isDeleted || r.attachment_status === 'EXPIRED';
+
+        const effectiveStatus = isDeleted
+          ? 'DELETED'
+          : isUnavailable
+            ? 'EXPIRED'
+            : 'ACTIVE';
 
         const fileName = r.attachment_storage_key
           ? this.chatAttachmentStorageService.extractFileName(r.attachment_storage_key)
@@ -288,8 +297,8 @@ export class ChatService {
           fileName,
           mimeType: r.attachment_mime_type ?? 'application/octet-stream',
           sizeBytes: Number(r.attachment_size_bytes ?? 0),
-          status: isAttExpired ? 'EXPIRED' : (r.attachment_status ?? 'ACTIVE'),
-          downloadUrl: isAttExpired
+          status: effectiveStatus,
+          downloadUrl: isUnavailable
             ? null
             : this.chatAttachmentStorageService.generateDownloadUrl(
               conversationId,
@@ -461,12 +470,12 @@ export class ChatService {
       });
     }
 
-    const isExpired =
-      new Date(att.expires_at) <= new Date() || att.status === 'EXPIRED';
-    if (isExpired) {
+    const isUnavailable =
+      att.status !== 'ACTIVE' || new Date(att.expires_at) <= new Date();
+    if (isUnavailable) {
       throw new ConflictException({
         code: 'ATTACHMENT_EXPIRED',
-        message: 'Tệp đính kèm đã hết hạn lưu trữ (1 tháng).',
+        message: 'Tệp đính kèm đã hết hạn lưu trữ.',
       });
     }
 

@@ -8,6 +8,8 @@ import { RegisterForm } from '../features/auth/components/register-form';
 import { LoginForm } from '../features/auth/components/login-form';
 import { ChatOverlayProvider } from '../features/chat/components/chat-overlay';
 import { ChatPage } from '../features/chat/components/chat-page';
+import { ConversationThread } from '../features/chat/components/conversation-thread';
+import type { MockConversation } from '../features/chat/mock-conversations';
 import { createAuthApi, type AuthApi } from '../features/auth/api';
 import { MarketplaceHome } from '../features/marketplace/components/marketplace-home';
 import { MarketplaceProfile } from '../features/marketplace/components/marketplace-profile';
@@ -1160,7 +1162,7 @@ describe('Post-authentication home and student verification', () => {
     const { rerender } = render(<ChatPage client={client} conversationId="demo-laptop" />);
     const history = within(screen.getByRole('log'));
     expect(history.getByText('anh-ban-phim-cu.jpg')).toBeInTheDocument();
-    expect(history.getByText('Tệp đã hết hạn')).toBeInTheDocument();
+    expect(history.getByText('Tệp đã hết hạn lưu trữ')).toBeInTheDocument();
     expect(history.queryByRole('link', { name: /anh-ban-phim-cu.jpg/ })).not.toBeInTheDocument();
 
     const input = screen.getByLabelText('Chọn tệp đính kèm');
@@ -1185,6 +1187,69 @@ describe('Post-authentication home and student verification', () => {
     expect(screen.getByRole('button', { name: 'Đính kèm tệp' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Gửi' })).toBeDisabled();
   });
+  it('FR-12 shows retention placeholders for expired text and expired/deleted attachments', () => {
+    const conversation: MockConversation = {
+      id: 'demo-retention',
+      participant: 'Bảo Lâm',
+      listing: { title: 'Sách bài tập Giải tích', price: 50000, condition: 'Còn tốt' },
+      status: 'OPEN',
+      messages: [
+        { id: 'expired-null', sender: 'other', type: 'TEXT', text: null, time: '08:00' },
+        {
+          id: 'expired-past',
+          sender: 'self',
+          type: 'TEXT',
+          text: 'Nội dung cũ',
+          expiresAt: '2026-01-01T00:00:00Z',
+          time: '08:01',
+        },
+        {
+          id: 'deleted-file',
+          sender: 'other',
+          type: 'ATTACHMENT',
+          attachment: { status: 'DELETED', fileName: 'bai-giai.pdf', sizeBytes: 2048 },
+          time: '08:02',
+        },
+        {
+          id: 'expired-file',
+          sender: 'self',
+          type: 'ATTACHMENT',
+          attachment: { status: 'EXPIRED', fileName: 'anh-cu.png', sizeBytes: 4096 },
+          time: '08:03',
+        },
+        {
+          id: 'expired-by-date',
+          sender: 'other',
+          type: 'ATTACHMENT',
+          attachment: {
+            status: 'ACTIVE',
+            fileName: 'tai-lieu.pdf',
+            sizeBytes: 1024,
+            blob: new Blob(['mẫu']),
+            expiresAt: '2026-01-01T00:00:00Z',
+          },
+          time: '08:04',
+        },
+      ],
+    };
+
+    render(
+      <ConversationThread
+        userId="user-retention"
+        conversation={conversation}
+        onSend={() => {}}
+      />,
+    );
+
+    const history = within(screen.getByRole('log'));
+    expect(history.getAllByText('Tin nhắn đã hết hạn lưu trữ')).toHaveLength(2);
+    expect(history.getAllByText('Tệp đã hết hạn lưu trữ')).toHaveLength(3);
+    expect(history.queryByText('Nội dung cũ')).not.toBeInTheDocument();
+    expect(history.queryByRole('link', { name: /bai-giai.pdf/ })).not.toBeInTheDocument();
+    expect(history.queryByRole('link', { name: /anh-cu.png/ })).not.toBeInTheDocument();
+    expect(history.queryByRole('link', { name: /tai-lieu.pdf/ })).not.toBeInTheDocument();
+  });
+
   it.each([
     {
       source: '6',

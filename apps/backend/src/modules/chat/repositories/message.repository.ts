@@ -6,6 +6,13 @@ import {
   AttachmentStatus,
 } from '../chat.types';
 
+export const DEFAULT_CHAT_TEXT_RETENTION_DAYS = 90;
+export const DEFAULT_CHAT_ATTACHMENT_RETENTION_DAYS = 30;
+export const CHAT_TEXT_RETENTION_CONFIG_KEY = 'chat_text_retention_days';
+export const CHAT_ATTACHMENT_RETENTION_CONFIG_KEY = 'chat_attachment_retention_days';
+const MIN_RETENTION_DAYS = 1;
+const MAX_RETENTION_DAYS = 365;
+
 export interface RawMessageRow {
   id: string;
   conversation_id: string;
@@ -36,6 +43,44 @@ export interface RawAttachmentRow {
 @Injectable()
 export class MessageRepository {
   constructor(private readonly pg: PostgresService) { }
+
+  /**
+   * Reads a chat retention window (in days) from `system_configs`, accepting only
+   * strict positive integers inside the safe bounds (1..365) and falling back to
+   * `fallbackDays` when the config is missing or malformed.
+   *
+   * Runs on the shared pool (outside any transaction) so a failing lookup can
+   * never abort the surrounding write transaction (PostgreSQL `25P02`).
+   */
+  private async getRetentionDays(
+    configKey: string,
+    fallbackDays: number,
+  ): Promise<number> {
+    try {
+      const res = await this.pg.query<{ config_value: string }>(
+        `SELECT "config_value" FROM "system_configs" WHERE "config_key" = $1 LIMIT 1;`,
+        [configKey],
+      );
+
+      const raw = res.rows[0]?.config_value?.trim();
+      if (!raw || !/^\d+$/.test(raw)) {
+        return fallbackDays;
+      }
+
+      const parsed = Number.parseInt(raw, 10);
+      if (
+        !Number.isInteger(parsed) ||
+        parsed < MIN_RETENTION_DAYS ||
+        parsed > MAX_RETENTION_DAYS
+      ) {
+        return fallbackDays;
+      }
+
+      return parsed;
+    } catch {
+      return fallbackDays;
+    }
+  }
 
   async findConversationContext(
     conversationId: string,
@@ -85,16 +130,26 @@ export class MessageRepository {
     senderId: string,
     content: string,
   ): Promise<RawMessageRow> {
+    const textRetentionDays = await this.getRetentionDays(
+      CHAT_TEXT_RETENTION_CONFIG_KEY,
+      DEFAULT_CHAT_TEXT_RETENTION_DAYS,
+    );
+
     return this.pg.withTransaction(async (client) => {
       const msgQuery = `
         INSERT INTO "messages" (
           "id", "conversation_id", "sender_id", "type", "content", "created_at", "expires_at"
         ) VALUES (
-          gen_random_uuid(), $1, $2, 'TEXT', $3, clock_timestamp(), clock_timestamp() + INTERVAL '3 months'
+          gen_random_uuid(), $1, $2, 'TEXT', $3, clock_timestamp(), clock_timestamp() + ($4::int * INTERVAL '1 day')
         )
         RETURNING "id", "conversation_id", "sender_id", "type", "content", "created_at", "expires_at"
       `;
-      const res = await client.query(msgQuery, [conversationId, senderId, content]);
+      const res = await client.query(msgQuery, [
+        conversationId,
+        senderId,
+        content,
+        textRetentionDays,
+      ]);
 
       await client.query(
         `UPDATE "conversations" SET "last_message_at" = clock_timestamp() WHERE "id" = $1`,
@@ -112,27 +167,42 @@ export class MessageRepository {
     mimeType: string,
     sizeBytes: number,
   ): Promise<{ message: RawMessageRow; attachment: RawAttachmentRow }> {
+    const attachmentRetentionDays = await this.getRetentionDays(
+      CHAT_ATTACHMENT_RETENTION_CONFIG_KEY,
+      DEFAULT_CHAT_ATTACHMENT_RETENTION_DAYS,
+    );
+
     return this.pg.withTransaction(async (client) => {
       const msgQuery = `
         INSERT INTO "messages" (
           "id", "conversation_id", "sender_id", "type", "content", "created_at", "expires_at"
         ) VALUES (
-          gen_random_uuid(), $1, $2, 'ATTACHMENT', NULL, clock_timestamp(), clock_timestamp() + INTERVAL '1 month'
+          gen_random_uuid(), $1, $2, 'ATTACHMENT', NULL, clock_timestamp(), clock_timestamp() + ($3::int * INTERVAL '1 day')
         )
         RETURNING "id", "conversation_id", "sender_id", "type", "content", "created_at", "expires_at"
       `;
-      const msgRes = await client.query(msgQuery, [conversationId, senderId]);
+      const msgRes = await client.query(msgQuery, [
+        conversationId,
+        senderId,
+        attachmentRetentionDays,
+      ]);
       const message = msgRes.rows[0] as unknown as RawMessageRow;
 
       const attQuery = `
         INSERT INTO "attachments" (
           "id", "message_id", "storage_key", "mime_type", "size_bytes", "expires_at", "status"
         ) VALUES (
-          gen_random_uuid(), $1, $2, $3, $4, clock_timestamp() + INTERVAL '1 month', 'ACTIVE'
+          gen_random_uuid(), $1, $2, $3, $4, clock_timestamp() + ($5::int * INTERVAL '1 day'), 'ACTIVE'
         )
         RETURNING "id", "message_id", "storage_key", "mime_type", "size_bytes", "expires_at", "status"
       `;
-      const attRes = await client.query(attQuery, [message.id, storageKey, mimeType, sizeBytes]);
+      const attRes = await client.query(attQuery, [
+        message.id,
+        storageKey,
+        mimeType,
+        sizeBytes,
+        attachmentRetentionDays,
+      ]);
       const attachment = {
         ...(attRes.rows[0] as unknown as RawAttachmentRow),
         conversation_id: conversationId,

@@ -82,17 +82,20 @@ export class ChatAttachmentStorageService {
 
   /**
    * Deletes an attachment object by its storageKey (idempotent when file is already absent).
-   * Prevents path traversal outside `baseStorageDir`.
+   * Only keys under the `attachments/` prefix are ever deleted so that post images
+   * (`posts/...`) and student evidences (`evidences/...`, `student-cards/...`) can never
+   * be removed by chat retention.
    */
   async deleteAttachment(storageKey: string): Promise<boolean> {
-    const normalizedKey = storageKey.replace(/^\/+/, '');
-    const resolvedTarget = path.resolve(this.baseStorageDir, normalizedKey);
-    const resolvedBase = path.resolve(this.baseStorageDir);
+    const normalizedKey = storageKey.replace(/\\/g, '/').replace(/^\/+/, '');
+    if (!normalizedKey.startsWith('attachments/')) {
+      this.logger.warn(`Blocked non-chat attachment deletion key: ${storageKey}`);
+      return false;
+    }
 
-    if (
-      resolvedTarget !== resolvedBase &&
-      !resolvedTarget.startsWith(`${resolvedBase}${path.sep}`)
-    ) {
+    const attachmentsRoot = path.resolve(this.baseStorageDir, 'attachments');
+    const resolvedTarget = path.resolve(this.baseStorageDir, normalizedKey);
+    if (!resolvedTarget.startsWith(`${attachmentsRoot}${path.sep}`)) {
       this.logger.warn(`Blocked unsafe attachment deletion path: ${storageKey}`);
       return false;
     }

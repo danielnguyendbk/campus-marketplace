@@ -394,6 +394,53 @@ describe('ChatService', () => {
       expect(res.data[0].attachment?.fileName).toBe('hoso.pdf');
     });
 
+    it('keeps DELETED attachment status and hides downloadUrl', async () => {
+      msgRepoMock.findConversationContext.mockResolvedValueOnce(validConvContext);
+      msgRepoMock.findMessagesByConversationId.mockResolvedValueOnce([
+        {
+          id: 'msg-att-deleted',
+          conversation_id: 'conv-1',
+          sender_id: 'user-seller-2',
+          type: 'ATTACHMENT',
+          content: null,
+          created_at: new Date('2026-01-01T10:00:00Z'),
+          expires_at: new Date('2026-02-01T10:00:00Z'),
+          attachment_id: 'att-deleted',
+          attachment_storage_key: 'attachments/conv-1/uuid_hoso.pdf',
+          attachment_mime_type: 'application/pdf',
+          attachment_size_bytes: 102400,
+          attachment_expires_at: new Date('2026-02-01T10:00:00Z'),
+          attachment_status: 'DELETED',
+        },
+      ]);
+      msgRepoMock.countMessagesByConversationId.mockResolvedValueOnce(1);
+
+      const res = await service.listMessages(buyerUser, 'conv-1', {});
+
+      expect(res.data[0].attachment?.status).toBe('DELETED');
+      expect(res.data[0].attachment?.downloadUrl).toBeNull();
+    });
+
+    it('masks expired TEXT content even when the cleanup job has not scrubbed it yet', async () => {
+      msgRepoMock.findConversationContext.mockResolvedValueOnce(validConvContext);
+      msgRepoMock.findMessagesByConversationId.mockResolvedValueOnce([
+        {
+          id: 'msg-unscrubbed',
+          conversation_id: 'conv-1',
+          sender_id: 'user-seller-2',
+          type: 'TEXT',
+          content: 'Nội dung chưa bị job xóa',
+          created_at: new Date('2026-01-01T10:00:00Z'),
+          expires_at: new Date('2026-04-01T10:00:00Z'),
+        },
+      ]);
+      msgRepoMock.countMessagesByConversationId.mockResolvedValueOnce(1);
+
+      const res = await service.listMessages(buyerUser, 'conv-1', {});
+
+      expect(res.data[0].content).toBeNull();
+    });
+
     it('throws ForbiddenException when outsider tries to view messages', async () => {
       msgRepoMock.findConversationContext.mockResolvedValueOnce(validConvContext);
 
@@ -584,5 +631,29 @@ describe('ChatService', () => {
         service.getAttachmentDownload(outsiderUser, 'conv-1', 'att-1'),
       ).rejects.toThrow(ForbiddenException);
     });
+
+    it.each(['EXPIRED', 'DELETED'] as const)(
+      'rejects download with 409 ATTACHMENT_EXPIRED when attachment status is %s',
+      async (status) => {
+        msgRepoMock.findConversationContext.mockResolvedValueOnce(validConvContext);
+        msgRepoMock.findAttachmentById.mockResolvedValueOnce({
+          id: 'att-1',
+          message_id: 'msg-1',
+          storage_key: 'attachments/conv-1/uuid_tailieu.pdf',
+          mime_type: 'application/pdf',
+          size_bytes: 102400,
+          expires_at: new Date(Date.now() + 86400000),
+          status,
+          conversation_id: 'conv-1',
+        });
+
+        const promise = service.getAttachmentDownload(buyerUser, 'conv-1', 'att-1');
+
+        await expect(promise).rejects.toBeInstanceOf(ConflictException);
+        await expect(promise).rejects.toMatchObject({
+          response: { code: 'ATTACHMENT_EXPIRED' },
+        });
+      },
+    );
   });
 });

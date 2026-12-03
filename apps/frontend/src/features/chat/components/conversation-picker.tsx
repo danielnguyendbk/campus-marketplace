@@ -74,8 +74,25 @@ export function ConversationPicker({ userId, icon }: { userId: string; icon: Rea
               <ul>
                 {recent.map(({ id, participant, listing, messages }) => {
                   const latest = messages.at(-1);
+                  const latestIsExpiredText =
+                    latest?.type === 'TEXT' &&
+                    (latest.text === null ||
+                      (latest.expiresAt ? new Date(latest.expiresAt) <= new Date() : false));
+                  const latestIsExpiredAttachment =
+                    latest?.type === 'ATTACHMENT' &&
+                    (latest.attachment.status === 'EXPIRED' ||
+                      latest.attachment.status === 'DELETED' ||
+                      (latest.attachment.expiresAt
+                        ? new Date(latest.attachment.expiresAt) <= new Date()
+                        : false));
                   const preview =
-                    latest?.type === 'ATTACHMENT' ? latest.attachment.fileName : latest?.text;
+                    latest?.type === 'ATTACHMENT'
+                      ? latestIsExpiredAttachment
+                        ? 'Tệp đã hết hạn lưu trữ'
+                        : latest.attachment.fileName
+                      : latestIsExpiredText
+                        ? 'Tin nhắn đã hết hạn lưu trữ'
+                        : latest?.text;
                   const initials = participant
                     .trim()
                     .split(/\s+/)

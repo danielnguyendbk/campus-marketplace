@@ -17,6 +17,7 @@ interface ExpiredAttachmentRow {
 
 const RETENTION_ADVISORY_LOCK_KEY = 420261201;
 const ATTACHMENT_BATCH_SIZE = 200;
+const MAX_BATCHES_PER_RUN = 50;
 
 /**
  * Daily retention & cleanup job (DB06, FR-12):
@@ -83,6 +84,61 @@ export class CleanupRetentionJob implements OnModuleInit, OnModuleDestroy {
     }
   }
 
+  /**
+   * Deletes EXPIRED chat attachment objects in bounded batches (max `MAX_BATCHES_PER_RUN`
+   * batches of `ATTACHMENT_BATCH_SIZE` rows) so a single I/O failure can never loop forever.
+   * Failed rows are excluded from subsequent batches within the same run and stay EXPIRED
+   * for the next scheduled run.
+   */
+  private async deleteExpiredAttachmentsInBatches(): Promise<number> {
+    let deletedCount = 0;
+    const failedIds: string[] = [];
+
+    for (let batch = 0; batch < MAX_BATCHES_PER_RUN; batch += 1) {
+      const toDeleteRes = await this.postgresService.query<ExpiredAttachmentRow>(
+        `SELECT "id", "storage_key"
+         FROM "attachments"
+         WHERE "expires_at" <= clock_timestamp()
+           AND "status" = 'EXPIRED'
+           AND "storage_key" LIKE 'attachments/%'
+           ${failedIds.length > 0 ? 'AND NOT ("id" = ANY($2::uuid[]))' : ''}
+         ORDER BY "expires_at" ASC
+         LIMIT $1;`,
+        failedIds.length > 0 ? [ATTACHMENT_BATCH_SIZE, failedIds] : [ATTACHMENT_BATCH_SIZE],
+      );
+
+      if (toDeleteRes.rows.length === 0) {
+        break;
+      }
+
+      const deletedIds: string[] = [];
+      for (const row of toDeleteRes.rows) {
+        const deleted = await this.attachmentStorage.deleteAttachment(row.storage_key);
+        if (deleted) {
+          deletedIds.push(row.id);
+        } else if (!failedIds.includes(row.id)) {
+          failedIds.push(row.id);
+        }
+      }
+
+      if (deletedIds.length > 0) {
+        await this.postgresService.query(
+          `UPDATE "attachments"
+           SET "status" = 'DELETED'
+           WHERE "id" = ANY($1::uuid[]);`,
+          [deletedIds],
+        );
+        deletedCount += deletedIds.length;
+      }
+
+      if (toDeleteRes.rows.length < ATTACHMENT_BATCH_SIZE) {
+        break;
+      }
+    }
+
+    return deletedCount;
+  }
+
   async runCleanupCycle(): Promise<RetentionCleanupSummary> {
     const lockResult = await this.postgresService.query<{ acquired: boolean }>(
       `SELECT pg_try_advisory_lock($1) AS "acquired";`,
@@ -101,42 +157,19 @@ export class CleanupRetentionJob implements OnModuleInit, OnModuleDestroy {
     }
 
     try {
-      // 1. Mark overdue ACTIVE attachments as EXPIRED (30-day TTL via expires_at)
+      // 1. Mark overdue ACTIVE attachments as EXPIRED (attachment TTL via expires_at).
+      //    Only chat attachments (`attachments/...`) are touched — never post images or evidences.
       const markExpiredRes = await this.postgresService.query<{ id: string }>(
         `UPDATE "attachments"
          SET "status" = 'EXPIRED'
          WHERE "expires_at" <= clock_timestamp()
            AND "status" = 'ACTIVE'
+           AND "storage_key" LIKE 'attachments/%'
          RETURNING "id";`,
       );
 
-      // 2. Delete physical objects for EXPIRED attachments and mark them DELETED
-      const toDeleteRes = await this.postgresService.query<ExpiredAttachmentRow>(
-        `SELECT "id", "storage_key"
-         FROM "attachments"
-         WHERE "expires_at" <= clock_timestamp()
-           AND "status" = 'EXPIRED'
-         ORDER BY "expires_at" ASC
-         LIMIT $1;`,
-        [ATTACHMENT_BATCH_SIZE],
-      );
-
-      const deletedIds: string[] = [];
-      for (const row of toDeleteRes.rows) {
-        const deleted = await this.attachmentStorage.deleteAttachment(row.storage_key);
-        if (deleted) {
-          deletedIds.push(row.id);
-        }
-      }
-
-      if (deletedIds.length > 0) {
-        await this.postgresService.query(
-          `UPDATE "attachments"
-           SET "status" = 'DELETED'
-           WHERE "id" = ANY($1::uuid[]);`,
-          [deletedIds],
-        );
-      }
+      // 2. Delete physical objects for EXPIRED attachments and mark them DELETED.
+      const attachmentsDeleted = await this.deleteExpiredAttachmentsInBatches();
 
       // 3. Scrub text message contents past 90-day retention (DB06 / FR-12)
       const messagesRes = await this.postgresService.query<{ id: string }>(
@@ -158,7 +191,7 @@ export class CleanupRetentionJob implements OnModuleInit, OnModuleDestroy {
       return {
         skippedDueToLock: false,
         expiredAttachmentsMarked: markExpiredRes.rows.length,
-        attachmentsDeleted: deletedIds.length,
+        attachmentsDeleted,
         expiredMessagesScrubbed: messagesRes.rows.length,
         expiredOtpsDeleted: otpRes.rows.length,
       };
