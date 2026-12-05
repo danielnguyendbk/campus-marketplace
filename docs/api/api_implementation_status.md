@@ -48,12 +48,12 @@ Tài liệu này theo dõi trạng thái triển khai thực tế của toàn b�
 | 27 | `POST` | `/reports` | Reports & Reputation | Gửi tố cáo vi phạm bài đăng | **Implemented & Tested (CMP-19)** | `BE-02-T08` |
 | 28 | `GET` | `/me/reports` | Reports & Reputation | Lịch sử các báo cáo do mình gửi | **Implemented & Tested (CMP-19)** | `BE-02-T08` |
 | 29 | `POST` | `/reports/{reportId}/seller-response` | Reports & Reputation | Người bán giải trình trước hạn chót | **Implemented & Tested (CMP-19)** | `BE-02-T08` |
-| 30 | `PATCH` | `/admin/reports/{reportId}` | Admin Reports | Quyết định xử lý tố cáo (RESOLVED/DISMISSED) | Contract Defined | `TASK-BE-ADMREP-01` |
+| 30 | `PATCH` | `/admin/reports/{reportId}` | Admin Reports | Quyết định xử lý tố cáo (RESOLVED/DISMISSED) | **Implemented & Tested (CMP-20)** | `CMP-20` |
 | 31 | `GET` | `/admin/users` | Admin Users & Audit | Danh sách người dùng hệ thống | **Implemented & Tested (CMP-18)** | `CMP-18` |
 | 32 | `PATCH` | `/admin/users/{userId}/status` | Admin Users & Audit | Khóa/Mở khóa tài khoản (SUSPENDED) | **Implemented & Tested (CMP-18)** | `CMP-18` |
 | 33 | `GET` | `/admin/audit-logs` | Admin Users & Audit | Xem nhật ký thao tác quản trị | Contract Defined | `TASK-BE-AUDIT-01` |
 | 34 | `GET` | `/admin/reputation-events` | Admin Users & Audit | Lịch sử biến động điểm uy tín | Contract Defined | `TASK-BE-AUDIT-02` |
-| 35 | `GET` | `/admin/reports/{reportId}` | Admin Reports | Chi tiết hồ sơ tố cáo kèm bằng chứng | Contract Defined | `TASK-BE-ADMREP-02` |
+| 35 | `GET` | `/admin/reports/{reportId}` | Admin Reports | Chi tiết hồ sơ tố cáo kèm bằng chứng | **Implemented & Tested (CMP-20)** | `CMP-20` |
 
 ---
 
@@ -70,7 +70,7 @@ Tài liệu này theo dõi trạng thái triển khai thực tế của toàn b�
 | 7 | `DELETE` | `/posts/{id}/images/{imageId}` | Posts & Search | Xóa bớt ảnh trong bài đăng | Chờ duyệt nhóm |
 | 8 | `GET` | `/conversations/{conversationId}/attachments/{attachmentId}/download` | Conversations & Chat | Lấy Signed URL tải file đính kèm bảo mật | Chờ duyệt nhóm |
 | 9 | `GET` | `/reports/{reportId}` | Reports & Reputation | Xem chi tiết báo cáo và phản hồi của người bán | **Implemented & Tested (CMP-19)** |
-| 10 | `GET` | `/admin/reports` | Admin Reports | Danh sách báo cáo vi phạm phân trang cho Admin | Chờ duyệt nhóm |
+| 10 | `GET` | `/admin/reports` | Admin Reports | Danh sách báo cáo vi phạm phân trang cho Admin | **Implemented & Tested (CMP-20)** |
 | 11 | `GET` | `/admin/configs` | Admin Users & Audit | Xem danh sách cấu hình hệ thống (điểm phạt, timeout) | Chờ duyệt nhóm |
 | 12 | `PATCH` | `/admin/configs/{configKey}` | Admin Users & Audit | Điều chỉnh tham số hệ thống runtime | Chờ duyệt nhóm |
 | 13 | `GET` | `/me/notifications` | Notifications | Danh sách thông báo (bị tố cáo, kết quả duyệt thẻ) | Chờ duyệt nhóm |
