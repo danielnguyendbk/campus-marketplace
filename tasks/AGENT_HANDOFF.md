@@ -4,6 +4,18 @@ Tài liệu này là kênh bàn giao trạng thái công việc giữa các AI A
 
 ---
 
+### Cập nhật Frontend — Tích hợp Marketplace và Admin (2026-12-06)
+
+- **Nhánh** `feat/fe-marketplace-api-integration`, trên nền `develop` tại `4f1e3bd`.
+- **Marketplace** đã nối xem số điện thoại khi được chia sẻ (CMP-17), hội thoại REST và gửi tệp chat (CMP-15/CMP-16), hiển thị tin nhắn và tệp hết hạn (CMP-22), tải thêm bảng tin và hiển thị lý do gợi ý (CMP-12), cập nhật hồ sơ và quản lý trạng thái tin của mình (CMP-11).
+- **Báo cáo và Admin** đã nối quản lý tài khoản (CMP-18), người mua gửi và tra cứu báo cáo (CMP-19), người bán gửi giải trình kèm tệp (CMP-23), Admin xử lý báo cáo (CMP-20), lịch sử uy tín (CMP-24) và số liệu Tổng quan. Danh sách xác thực gộp theo tài khoản và hiển thị ngày nộp của hồ sơ mới nhất (CMP-38).
+- **Phần chờ BE** gồm tìm kiếm tin qua `GET /posts`, lưu sửa nội dung tin qua `PATCH /posts/{id}`, tải nội dung tệp chat và chứng cứ giải trình, thông báo và đánh dấu đã đọc, tra cứu audit, cập nhật chat realtime và ràng buộc số điện thoại duy nhất. Việc gộp hồ sơ ở Admin được xử lý tại FE. BE vẫn lưu các lần nộp.
+- **Hợp đồng CMP-23** hiện mô tả giải trình dạng JSON. FE gửi JSON khi chỉ có văn bản và dùng `multipart/form-data` với trường `evidences` khi kèm tệp, theo BE hiện tại. Cần đồng bộ OpenAPI trước khi đánh dấu hợp đồng hoàn tất.
+- **Kiểm chứng cục bộ** đạt lint FE và BE, typecheck FE, BE và package hợp đồng, Vitest FE 131 bài, Jest BE 416 unit test và 206 E2E mô phỏng. Lượt E2E chạy lại với quyền kết nối localhost sau khi lượt đầu bị chặn tại `127.0.0.1`. Suite storage có thao tác xóa tệp thật và suite CMP-37 dùng DB thật được loại khỏi lượt chạy. Build đầy đủ sẽ chạy trong CI khi mở PR vào `develop`.
+- **Nghiệm thu với API thật** dùng FE ở cổng `5173`, BE ở cổng `4000` và cấu hình FE trỏ đến `http://localhost:4000/api/v1`. Kiểm tra `/health` cho trạng thái DB `connected`, sau đó đối chiếu luồng gửi báo cáo, giải trình, lưu quyết định và số liệu Admin bằng tài khoản dev/test. Cấu hình môi trường và tệp tải lên giữ tại máy.
+
+---
+
 ### Cập nhật Backend — Sửa lỗi Review `CMP-23` & `CMP-24` (Hạng mục `#1`–`#6`) (2026-12-06)
 
 - **Người thực hiện:** Backend Agent (theo kế hoạch đã duyệt `cmp_23_24_review_fixes_plan.md`).
