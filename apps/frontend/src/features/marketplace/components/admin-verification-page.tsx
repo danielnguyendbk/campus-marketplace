@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ApiError, type PaginatedResult } from '../../../services/api';
+import { ApiError } from '../../../services/api';
 import { authApi, type AuthApi } from '../../auth/api';
 import type { VerificationStatus } from '../../auth/types';
 import { useSession } from '../../auth/use-session';
@@ -30,8 +30,7 @@ const filters: { value: VerificationFilter; label: string }[] = [
   ...summaryStatuses.map((value) => ({ value, label: statusLabels[value] })),
   { value: 'ALL', label: 'Tất cả hồ sơ' },
 ];
-type CountSeed = { revision: number; filter: VerificationFilter };
-type VerificationCounts = Partial<Record<VerificationStatus, number>>;
+const pageSize = 20;
 const dateTime = new Intl.DateTimeFormat('vi-VN', {
   dateStyle: 'short',
   timeStyle: 'short',
@@ -468,15 +467,11 @@ function ReviewQueue({ client }: { client: AuthApi }) {
   const [filter, setFilter] = useState<VerificationFilter>('PENDING');
   const [page, setPage] = useState(1);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [queue, setQueue] = useState<Load<PaginatedResult<AdminVerification>>>({ kind: 'loading' });
+  const [queue, setQueue] = useState<Load<AdminVerification[]>>({ kind: 'loading' });
   const [revision, setRevision] = useState(0);
   const [notice, setNotice] = useState('');
   const [forbidden, setForbidden] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [countSeed, setCountSeed] = useState<CountSeed | null>(null);
-  const [counts, setCounts] = useState<VerificationCounts>({});
-  const [countError, setCountError] = useState(false);
-  const [retryCountStatuses, setRetryCountStatuses] = useState<VerificationStatus[] | null>(null);
   const queueHeading = useRef<HTMLHeadingElement>(null);
   const focusQueue = useRef(false);
 
@@ -500,22 +495,10 @@ function ReviewQueue({ client }: { client: AuthApi }) {
   useEffect(() => {
     if (forbidden) return;
     const controller = new AbortController();
-    void client.listAdminVerifications(filter, page, controller.signal).then(
+    void client.listLatestAdminVerifications('ALL', controller.signal).then(
       (data) => {
         if (controller.signal.aborted) return;
-        const lastPage = Math.max(1, data.meta.totalPages);
-        if (page > lastPage) {
-          setQueue({ kind: 'loading' });
-          setPage(lastPage);
-          return;
-        }
         setQueue({ kind: 'ready', data });
-        if (filter !== 'ALL') {
-          setCounts((current) => ({ ...current, [filter]: data.meta.total }));
-        }
-        setCountSeed((current) =>
-          current?.revision === revision ? current : { revision, filter },
-        );
       },
       (error: unknown) => {
         if (!controller.signal.aborted && !onAccessError(error))
@@ -523,33 +506,7 @@ function ReviewQueue({ client }: { client: AuthApi }) {
       },
     );
     return () => controller.abort();
-  }, [client, filter, page, revision, forbidden, onAccessError]);
-
-  useEffect(() => {
-    if (!countSeed || forbidden) return;
-    const controller = new AbortController();
-    const { signal } = controller;
-    setCountError(false);
-
-    for (const status of retryCountStatuses ?? summaryStatuses) {
-      if (status === countSeed.filter) continue;
-      void client.listAdminVerifications(status, 1, signal, 1).then(
-        ({ meta }) => {
-          if (!signal.aborted) {
-            setCounts((current) =>
-              current[status] === undefined ? { ...current, [status]: meta.total } : current,
-            );
-          }
-        },
-        (failure: unknown) => {
-          if (signal.aborted) return;
-          if (onAccessError(failure)) controller.abort();
-          else setCountError(true);
-        },
-      );
-    }
-    return () => controller.abort();
-  }, [client, countSeed, retryCountStatuses, forbidden, onAccessError]);
+  }, [client, revision, forbidden, onAccessError]);
 
   useEffect(() => {
     if (selectedId === null && focusQueue.current) {
@@ -560,10 +517,6 @@ function ReviewQueue({ client }: { client: AuthApi }) {
 
   function reloadQueue() {
     setQueue({ kind: 'loading' });
-    setCountSeed(null);
-    setCounts({});
-    setCountError(false);
-    setRetryCountStatuses(null);
     setRevision((value) => value + 1);
   }
 
@@ -578,7 +531,6 @@ function ReviewQueue({ client }: { client: AuthApi }) {
     setPage(1);
     setSelectedId(null);
     setNotice('');
-    setQueue({ kind: 'loading' });
   }
 
   if (forbidden)
@@ -587,8 +539,13 @@ function ReviewQueue({ client }: { client: AuthApi }) {
         Bạn không có quyền xét duyệt hồ sơ.
       </p>
     );
-  const result = queue.kind === 'ready' ? queue.data : null;
-  const missingCounts = summaryStatuses.filter((status) => counts[status] === undefined);
+  const records = queue.kind === 'ready' ? queue.data : undefined;
+  const counts: Record<VerificationStatus, number> = { PENDING: 0, APPROVED: 0, REJECTED: 0, SUSPENDED: 0 };
+  for (const record of records ?? []) counts[record.status] += 1;
+  const filtered = records?.filter((record) => filter === 'ALL' || record.status === filter) ?? [];
+  const totalPages = Math.ceil(filtered.length / pageSize);
+  const currentPage = Math.min(page, Math.max(1, totalPages));
+  const visible = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
   return (
     <>
       <p className={notice ? styles.notice : styles.visuallyHidden} role="status">
@@ -601,22 +558,10 @@ function ReviewQueue({ client }: { client: AuthApi }) {
               {summaryStatuses.map((status) => (
                 <div className={styles.statCard} data-status={status} key={status}>
                   <dt>{statusLabels[status]}</dt>
-                  <dd>{counts[status] ?? '—'}</dd>
+                  <dd>{records ? counts[status] : '—'}</dd>
                 </div>
               ))}
             </dl>
-            {countError && missingCounts.length > 0 && (
-              <div className={styles.summaryError}>
-                <p role="status">Chưa tải được đầy đủ số liệu.</p>
-                <button
-                  type="button"
-                  className={styles.secondaryButton}
-                  onClick={() => setRetryCountStatuses(missingCounts)}
-                >
-                  Tải lại số liệu
-                </button>
-              </div>
-            )}
           </div>
         )}
         <section
@@ -670,12 +615,12 @@ function ReviewQueue({ client }: { client: AuthApi }) {
               </button>
             </div>
           )}
-          {result && result.data.length === 0 && (
+          {records && filtered.length === 0 && (
             <p className={styles.state}>
               {filter === 'PENDING' ? 'Không có hồ sơ chờ xét duyệt.' : 'Không có hồ sơ phù hợp.'}
             </p>
           )}
-          {result && result.data.length > 0 && !selectedId && (
+          {visible.length > 0 && !selectedId && (
             <table className={styles.queue} aria-labelledby="verification-queue-title">
               <thead>
                 <tr>
@@ -700,7 +645,7 @@ function ReviewQueue({ client }: { client: AuthApi }) {
                 </tr>
               </thead>
               <tbody>
-                {result.data.map((record) => {
+                {visible.map((record) => {
                   const submittedAt = dateTime.format(new Date(record.submittedAt));
                   return (
                     <tr key={record.id}>
@@ -747,35 +692,27 @@ function ReviewQueue({ client }: { client: AuthApi }) {
               </tbody>
             </table>
           )}
-          {result && (
+          {records && (
             <div className={styles.pagination} aria-label="Phân trang hồ sơ">
               <span role="status">
-                {result.meta.total} hồ sơ
-                {result.meta.totalPages > 0
-                  ? ' · Trang ' + page + '/' + result.meta.totalPages
-                  : ''}
+                {filtered.length} hồ sơ
+                {totalPages > 0 ? ' · Trang ' + currentPage + '/' + totalPages : ''}
               </span>
-              {result.meta.totalPages > 1 && (
+              {totalPages > 1 && (
                 <div className={styles.actions}>
                   <button
                     type="button"
                     className={styles.secondaryButton}
-                    disabled={saving || page === 1}
-                    onClick={() => {
-                      setQueue({ kind: 'loading' });
-                      setPage(page - 1);
-                    }}
+                    disabled={saving || currentPage === 1}
+                    onClick={() => setPage(currentPage - 1)}
                   >
                     Trang trước
                   </button>
                   <button
                     type="button"
                     className={styles.secondaryButton}
-                    disabled={saving || page >= result.meta.totalPages}
-                    onClick={() => {
-                      setQueue({ kind: 'loading' });
-                      setPage(page + 1);
-                    }}
+                    disabled={saving || currentPage >= totalPages}
+                    onClick={() => setPage(currentPage + 1)}
                   >
                     Trang sau
                   </button>

@@ -1,7 +1,10 @@
 import { api, ApiClient, ApiError, API_BASE_URL, type ApiTransport } from '../../services/api';
 import { createAuthMockAdapter } from './mock-adapter';
+import { createChatApi } from '../chat/api';
+import type { ChatConversation } from '../chat/types';
 import { createMarketplaceApi } from '../marketplace/api';
 import { createPostsApi } from '../posts/api';
+import { createReportsApi } from '../reports/api';
 import {
   canPublishMarketplacePosts,
   canReadMarketplacePosts,
@@ -26,21 +29,56 @@ export function createAuthApi(mode: AuthMode = 'live', transport?: ApiTransport)
       : api;
   let currentSession: AuthSession | null = null;
   let expiration: ReturnType<typeof setTimeout> | undefined;
+  let sessionVersion = 0;
   const listeners = new Set<() => void>();
+  const conversationPosts = new Map<string, string>();
+  const reportInteractions = new Set<string>();
+  const chat = createChatApi(client);
   const marketplace = createMarketplaceApi(client);
   const posts = createPostsApi(client);
+  const reports = createReportsApi(client);
   const notify = () => listeners.forEach((listener) => listener());
   function clearSession() {
     clearTimeout(expiration);
+    sessionVersion += 1;
     currentSession = null;
+    conversationPosts.clear();
+    reportInteractions.clear();
     client.setToken(null);
     notify();
+  }
+  function isCurrentRequest(version: number, signal?: AbortSignal) {
+    return version === sessionVersion && !signal?.aborted;
+  }
+  function rememberReportInteraction(postId: string) {
+    const key = postId.toLowerCase();
+    if (reportInteractions.has(key)) return;
+    reportInteractions.add(key);
+    notify();
+  }
+  function rememberConversations(conversations: readonly ChatConversation[]) {
+    const before = reportInteractions.size;
+    for (const conversation of conversations) {
+      const postId = conversation.postId.toLowerCase();
+      conversationPosts.set(conversation.id.toLowerCase(), postId);
+      if (conversation.lastMessageAt) reportInteractions.add(postId);
+    }
+    if (reportInteractions.size !== before) notify();
+  }
+  function rememberMessage(conversationId: string, version: number, signal?: AbortSignal) {
+    const postId = conversationPosts.get(conversationId.toLowerCase());
+    if (postId && isCurrentRequest(version, signal)) rememberReportInteraction(postId);
   }
   function requireSessionUser() {
     if (!currentSession) {
       throw new ApiError('Authentication required', 401, 'UNAUTHORIZED');
     }
     return currentSession.user;
+  }
+  function requireAdminSession() {
+    if (requireSessionUser().role !== 'ADMIN') {
+      throw new ApiError('Admin role required', 403, 'FORBIDDEN');
+    }
   }
   function requirePublishingSession() {
     const user = requireSessionUser();
@@ -134,9 +172,21 @@ export function createAuthApi(mode: AuthMode = 'live', transport?: ApiTransport)
       requireMarketplaceSession();
       return posts.listPostCategories(...args);
     },
-    listAdminVerifications: marketplace.listAdminVerifications,
+    listLatestAdminVerifications: marketplace.listLatestAdminVerifications,
     getAdminVerification: marketplace.getAdminVerification,
     reviewAdminVerification: marketplace.reviewAdminVerification,
+    async listReputationEvents(...args: Parameters<typeof marketplace.listReputationEvents>) {
+      requireAdminSession();
+      return marketplace.listReputationEvents(...args);
+    },
+    async listAdminUsers(...args: Parameters<typeof marketplace.listAdminUsers>) {
+      requireAdminSession();
+      return marketplace.listAdminUsers(...args);
+    },
+    async updateAdminUserStatus(...args: Parameters<typeof marketplace.updateAdminUserStatus>) {
+      requireAdminSession();
+      return marketplace.updateAdminUserStatus(...args);
+    },
     async getAdminEvidenceImage(url: string, signal?: AbortSignal) {
       if (!currentSession) {
         throw new ApiError('Authentication required', 401, 'UNAUTHORIZED');
@@ -157,6 +207,112 @@ export function createAuthApi(mode: AuthMode = 'live', transport?: ApiTransport)
     async getPostDetail(...args: Parameters<typeof posts.getPostDetail>) {
       requireMarketplaceSession();
       return posts.getPostDetail(...args);
+    },
+    async listMyPosts(...args: Parameters<typeof posts.listMyPosts>) {
+      requirePublishingSession();
+      return posts.listMyPosts(...args);
+    },
+    async changePostStatus(...args: Parameters<typeof posts.changePostStatus>) {
+      requirePublishingSession();
+      return posts.changePostStatus(...args);
+    },
+    async revealSellerPhone(...args: Parameters<typeof posts.revealSellerPhone>) {
+      requirePublishingSession();
+      const version = sessionVersion;
+      const result = await posts.revealSellerPhone(...args);
+      if (isCurrentRequest(version, args[1])) rememberReportInteraction(args[0]);
+      return result;
+    },
+    async openConversation(...args: Parameters<typeof chat.openConversation>) {
+      requirePublishingSession();
+      const version = sessionVersion;
+      const result = await chat.openConversation(...args);
+      if (isCurrentRequest(version, args[1])) rememberConversations([result]);
+      return result;
+    },
+    async listConversations(...args: Parameters<typeof chat.listConversations>) {
+      requirePublishingSession();
+      const version = sessionVersion;
+      const result = await chat.listConversations(...args);
+      if (isCurrentRequest(version, args[1])) rememberConversations(result.data);
+      return result;
+    },
+    async listMessages(...args: Parameters<typeof chat.listMessages>) {
+      requirePublishingSession();
+      const version = sessionVersion;
+      const result = await chat.listMessages(...args);
+      if (result.data.length > 0) rememberMessage(args[0], version, args[2]);
+      return result;
+    },
+    async sendTextMessage(...args: Parameters<typeof chat.sendTextMessage>) {
+      requirePublishingSession();
+      const version = sessionVersion;
+      const result = await chat.sendTextMessage(...args);
+      rememberMessage(result.conversationId, version, args[2]);
+      return result;
+    },
+    async sendAttachment(...args: Parameters<typeof chat.sendAttachment>) {
+      requirePublishingSession();
+      const version = sessionVersion;
+      const result = await chat.sendAttachment(...args);
+      rememberMessage(result.conversationId, version, args[2]);
+      return result;
+    },
+    hasReportInteraction(postId: string) {
+      return reportInteractions.has(postId.toLowerCase());
+    },
+    async checkReportChatInteraction(postId: string, sellerId: string, signal?: AbortSignal) {
+      requirePublishingSession();
+      const version = sessionVersion;
+      const postKey = postId.toLowerCase();
+      const sellerKey = sellerId.toLowerCase();
+      let page = 1;
+      while (isCurrentRequest(version, signal) && !reportInteractions.has(postKey)) {
+        const result = await chat.listConversations({ page, limit: 100 }, signal);
+        if (!isCurrentRequest(version, signal)) return;
+        const conversation = result.data.find((item) =>
+          item.postId.toLowerCase() === postKey &&
+          item.members.some((member) => member.id.toLowerCase() === sellerKey),
+        );
+        if (conversation) {
+          rememberConversations([conversation]);
+          if (!conversation.lastMessageAt) {
+            const history = await chat.listMessages(conversation.id, { limit: 1 }, signal);
+            if (history.data.length > 0) rememberMessage(conversation.id, version, signal);
+          }
+          return;
+        }
+        if (page >= result.meta.totalPages || result.data.length === 0) return;
+        page += 1;
+      }
+    },
+    async listAdminReports(...args: Parameters<typeof reports.listAdminReports>) {
+      requireAdminSession();
+      return reports.listAdminReports(...args);
+    },
+    async getAdminReport(...args: Parameters<typeof reports.getAdminReport>) {
+      requireAdminSession();
+      return reports.getAdminReport(...args);
+    },
+    async resolveAdminReport(...args: Parameters<typeof reports.resolveAdminReport>) {
+      requireAdminSession();
+      return reports.resolveAdminReport(...args);
+    },
+    async createReport(...args: Parameters<typeof reports.createReport>) {
+      requirePublishingSession();
+      return reports.createReport(...args);
+    },
+    async listMyReports(...args: Parameters<typeof reports.listMyReports>) {
+      requirePublishingSession();
+      return reports.listMyReports(...args);
+    },
+    async getReport(...args: Parameters<typeof reports.getReport>) {
+      requirePublishingSession();
+      return reports.getReport(...args);
+    },
+    async submitSellerResponse(...args: Parameters<typeof reports.submitSellerResponse>) {
+      requirePublishingSession();
+      return reports.submitSellerResponse(...args);
     },
     async getVerification(signal?: AbortSignal) {
       const activeToken = currentSession?.accessToken;

@@ -8,14 +8,63 @@ import {
   chatAttachmentMimeTypes,
   getMockDraft,
   saveMockDraft,
-  type MockAttachment,
   type MockConversation,
 } from '../mock-conversations';
+import type { ChatAttachment } from '../types';
+import type { PostStatus } from '../../posts/types';
 import styles from './chat.module.css';
 
 const currency = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' });
 const fileSize = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 });
 const messageLengthLimit = 10_000;
+const maxTimeoutMs = 2_147_483_647;
+const listingStatusLabels: Record<PostStatus, string> = {
+  ACTIVE: 'Đang bán',
+  HIDDEN: 'Đã ẩn',
+  SOLD: 'Đã bán',
+  CLOSED: 'Đã đóng',
+};
+
+type ThreadAttachment = Partial<Pick<ChatAttachment, 'sizeBytes' | 'status'>> & {
+  fileName: string;
+  expiresAt?: string;
+  blob?: Blob;
+};
+
+type ThreadMessage = {
+  id: string;
+  sender: 'self' | 'other';
+  time: string;
+} & (
+  | { type: 'TEXT'; text: string | null; expiresAt?: string }
+  | { type: 'ATTACHMENT'; attachment: ThreadAttachment }
+);
+
+export type ConversationView = Pick<MockConversation, 'id' | 'participant' | 'status'> & {
+  canSend?: boolean;
+  listing: Partial<MockConversation['listing']> & { status?: PostStatus };
+  messages: readonly ThreadMessage[];
+};
+
+export type SendDraft = (
+  text: string,
+  file: File | undefined,
+  markSent: (part: 'text' | 'file') => void,
+) => void | Promise<void>;
+
+function expirationTime(expiresAt: string | undefined): number {
+  return expiresAt === undefined ? Infinity : Date.parse(expiresAt);
+}
+
+function nextMessageExpiration(messages: readonly ThreadMessage[], now: number): number {
+  let next = Infinity;
+  for (const message of messages) {
+    const expiresAt = message.type === 'TEXT' ? message.expiresAt : message.attachment.expiresAt;
+    const expiration = expirationTime(expiresAt);
+    if (expiration > now && expiration < next) next = expiration;
+  }
+  return next;
+}
 
 function attachmentSize(bytes: number) {
   if (bytes >= 1024 * 1024) return `${fileSize.format(bytes / (1024 * 1024))} MB`;
@@ -25,18 +74,21 @@ function attachmentSize(bytes: number) {
 
 function AttachmentCard({
   attachment,
+  now,
   onRemove,
+  removeDisabled,
 }: {
-  attachment: MockAttachment;
+  attachment: ThreadAttachment;
+  now: number;
   onRemove?: () => void;
+  removeDisabled?: boolean;
 }) {
   const { fileName, sizeBytes } = attachment;
   const isExpiredOrDeleted =
     attachment.status === 'EXPIRED' ||
     attachment.status === 'DELETED' ||
-    (attachment.expiresAt ? new Date(attachment.expiresAt) <= new Date() : false);
-  const blob =
-    attachment.status === 'ACTIVE' && !isExpiredOrDeleted ? attachment.blob : undefined;
+    expirationTime(attachment.expiresAt) <= now;
+  const blob = attachment.status === 'ACTIVE' && !isExpiredOrDeleted ? attachment.blob : undefined;
   const [preview, setPreview] = useState<{ blob: Blob; url: string }>();
   const url = preview?.blob === blob ? preview?.url : undefined;
   const canView =
@@ -64,10 +116,8 @@ function AttachmentCard({
       )}
       <div className={styles.attachmentInfo}>
         <strong>{fileName}</strong>
-        <span>{attachmentSize(sizeBytes)}</span>
-        {isExpiredOrDeleted && (
-          <span className={styles.expiredFile}>Tệp đã hết hạn lưu trữ</span>
-        )}
+        {sizeBytes !== undefined && <span>{attachmentSize(sizeBytes)}</span>}
+        {isExpiredOrDeleted && <span className={styles.expiredFile}>Tệp đã hết hạn lưu trữ</span>}
       </div>
       {(url || onRemove) && (
         <div className={styles.attachmentActions}>
@@ -87,7 +137,7 @@ function AttachmentCard({
             </a>
           )}
           {onRemove && (
-            <button type="button" onClick={onRemove}>
+            <button type="button" onClick={onRemove} disabled={removeDisabled}>
               Bỏ tệp
             </button>
           )}
@@ -111,9 +161,11 @@ export function Avatar({ name }: { name: string }) {
   );
 }
 
-function RelatedListing({ conversation }: { conversation: MockConversation }) {
+function RelatedListing({ conversation, demo }: { conversation: ConversationView; demo: boolean }) {
   const { listing, status } = conversation;
   const [imageFailed, setImageFailed] = useState(false);
+  const listingStatus =
+    listing.status ?? (demo ? (status === 'ARCHIVED' ? 'SOLD' : 'ACTIVE') : undefined);
 
   return (
     <aside className={styles.related} aria-label="Tin liên quan">
@@ -129,14 +181,19 @@ function RelatedListing({ conversation }: { conversation: MockConversation }) {
         />
       )}
       <div className={styles.listingSummary}>
-        <strong>{listing.title}</strong>
-        <p>
-          <b>{currency.format(listing.price)}</b> · {listing.condition}
-        </p>
+        <strong>{listing.title ?? 'Tin liên quan'}</strong>
+        {listing.price !== undefined && (
+          <p>
+            <b>{currency.format(listing.price)}</b>
+            {listing.condition && ` · ${listing.condition}`}
+          </p>
+        )}
       </div>
-      <span className={styles.badge} data-archived={status === 'ARCHIVED'}>
-        {status === 'ARCHIVED' ? 'Đã bán' : 'Đang bán'}
-      </span>
+      {listingStatus && (
+        <span className={styles.badge} data-archived={listingStatus !== 'ACTIVE'}>
+          {listingStatusLabels[listingStatus]}
+        </span>
+      )}
       {listing.id && (
         <Link className={styles.detailsLink} href={`/posts/${encodeURIComponent(listing.id)}`}>
           Xem tin
@@ -151,27 +208,63 @@ export function ConversationThread({
   conversation,
   onSend,
   actions,
+  historyActions,
+  historyReady = true,
+  demo = true,
 }: {
   userId: string;
-  conversation: MockConversation;
-  onSend: (message: string, file?: File) => void;
+  conversation: ConversationView;
+  onSend: SendDraft;
   actions?: React.ReactNode;
+  historyActions?: React.ReactNode;
+  historyReady?: boolean;
+  demo?: boolean;
 }) {
   const [draft, setDraft] = useState(() => getMockDraft(userId, conversation.id));
   const { text, file } = draft;
   const titleId = useId();
   const [fileError, setFileError] = useState<string>();
+  const [sending, setSending] = useState(false);
+  const [, refreshExpiration] = useState(0);
+  const sendPending = useRef(false);
   const picker = useRef<HTMLInputElement>(null);
   const attachButton = useRef<HTMLButtonElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const history = useRef<HTMLDivElement>(null);
-  const archived = conversation.status === 'ARCHIVED';
+  const previousHistory = useRef<{ first?: string; last?: string; height: number }>({ height: 0 });
+  const archived = conversation.status === 'ARCHIVED' || conversation.canSend === false;
   const { messages, participant } = conversation;
-  const canSend = !archived && Boolean(text.trim() || file);
+  const now = Date.now();
+  const nextExpiration = nextMessageExpiration(messages, now);
+  const composerDisabled = !historyReady || archived || sending;
+  const canSend = !composerDisabled && Boolean(text.trim() || file);
+  const firstMessageId = messages[0]?.id;
+  const lastMessageId = messages.at(-1)?.id;
 
   function updateDraft(nextDraft: typeof draft) {
     setDraft(nextDraft);
     saveMockDraft(userId, conversation.id, nextDraft);
+  }
+
+  function submitDraft(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!canSend || sendPending.current) return;
+    let remainingDraft = draft;
+    setFileError(undefined);
+    const result = onSend(text, file, (part) => {
+      remainingDraft = part === 'text' ? { ...remainingDraft, text: '' } : { text: remainingDraft.text };
+      updateDraft(remainingDraft);
+    });
+    if (!result) {
+      updateDraft({ text: '' });
+      return;
+    }
+    sendPending.current = true;
+    setSending(true);
+    void result.finally(() => {
+      sendPending.current = false;
+      setSending(false);
+    });
   }
 
   useEffect(() => {
@@ -179,8 +272,41 @@ export function ConversationThread({
   }, []);
 
   useEffect(() => {
-    if (history.current) history.current.scrollTop = history.current.scrollHeight;
-  }, [messages.length]);
+    if (!Number.isFinite(nextExpiration)) return;
+
+    let timer: number | undefined;
+    function scheduleExpirationCheck() {
+      window.clearTimeout(timer);
+      const delay = nextExpiration - Date.now();
+      if (delay <= 0) {
+        refreshExpiration((value) => value + 1);
+        return;
+      }
+      timer = window.setTimeout(scheduleExpirationCheck, Math.min(delay, maxTimeoutMs));
+    }
+
+    scheduleExpirationCheck();
+    document.addEventListener('visibilitychange', scheduleExpirationCheck);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', scheduleExpirationCheck);
+    };
+  }, [nextExpiration]);
+
+  useEffect(() => {
+    const log = history.current;
+    if (!log) return;
+    const previous = previousHistory.current;
+    if (previous.last !== lastMessageId) log.scrollTop = log.scrollHeight;
+    else if (firstMessageId !== previous.first && previous.first) {
+      log.scrollTop += log.scrollHeight - previous.height;
+    }
+    previousHistory.current = {
+      first: firstMessageId,
+      last: lastMessageId,
+      height: log.scrollHeight,
+    };
+  }, [firstMessageId, lastMessageId]);
 
   return (
     <section className={styles.thread} aria-labelledby={titleId}>
@@ -206,7 +332,10 @@ export function ConversationThread({
         {actions}
       </header>
 
-      <RelatedListing conversation={conversation} />
+      <div>
+        <RelatedListing key={conversation.listing.imageUrl} conversation={conversation} demo={demo} />
+        {historyActions}
+      </div>
 
       <div
         ref={history}
@@ -220,18 +349,13 @@ export function ConversationThread({
             {messages.map((message) => (
               <li key={message.id} className={styles.bubble} data-own={message.sender === 'self'}>
                 {message.type === 'TEXT' ? (
-                  message.text === null ||
-                  (message.expiresAt
-                    ? new Date(message.expiresAt) <= new Date()
-                    : false) ? (
-                    <p className={styles.expiredMessage}>
-                      Tin nhắn đã hết hạn lưu trữ
-                    </p>
+                  message.text === null || expirationTime(message.expiresAt) <= now ? (
+                    <p className={styles.expiredMessage}>Tin nhắn đã hết hạn lưu trữ</p>
                   ) : (
                     <p>{message.text}</p>
                   )
                 ) : (
-                  <AttachmentCard attachment={message.attachment} />
+                  <AttachmentCard attachment={message.attachment} now={now} />
                 )}
                 <small>
                   {message.sender === 'self' ? 'Bạn' : participant} · {message.time}
@@ -239,17 +363,21 @@ export function ConversationThread({
               </li>
             ))}
           </ol>
-        ) : (
+        ) : historyReady ? (
           <p className={styles.empty}>
-            Chưa có tin nhắn. Hãy hỏi người bán về món đồ bạn quan tâm.
+            {demo
+              ? 'Chưa có tin nhắn. Hãy hỏi người bán về món đồ bạn quan tâm.'
+              : 'Chưa có tin nhắn.'}
           </p>
-        )}
+        ) : null}
       </div>
 
       <div className={styles.threadFooter}>
         {archived && (
           <p className={styles.archivedNotice}>
-            Tin đã kết thúc. Bạn vẫn có thể xem lịch sử hội thoại.
+            {demo
+              ? 'Tin đã kết thúc. Bạn vẫn có thể xem lịch sử hội thoại.'
+              : 'Hội thoại hiện chỉ đọc. Bạn vẫn có thể xem lịch sử tin nhắn.'}
           </p>
         )}
         {fileError && (
@@ -266,6 +394,8 @@ export function ConversationThread({
                 sizeBytes: file.size,
                 blob: file,
               }}
+              now={now}
+              removeDisabled={sending}
               onRemove={() => {
                 updateDraft({ text });
                 attachButton.current?.focus();
@@ -273,27 +403,18 @@ export function ConversationThread({
             />
           </div>
         )}
-        <form
-          className={styles.composer}
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (!canSend) return;
-            onSend(text, file);
-            updateDraft({ text: '' });
-            setFileError(undefined);
-          }}
-        >
+        <form className={styles.composer} onSubmit={submitDraft}>
           <input
             type="file"
             ref={picker}
             hidden
-            disabled={archived}
+            disabled={composerDisabled}
             aria-label="Chọn tệp đính kèm"
             accept={chatAttachmentMimeTypes.join(',')}
             onChange={(event) => {
               const picked = event.currentTarget.files?.[0];
               event.currentTarget.value = '';
-              if (!picked || archived) return;
+              if (!picked || composerDisabled) return;
               if (picked.size > chatAttachmentMaxBytes) {
                 updateDraft({ text });
                 setFileError(
@@ -316,7 +437,7 @@ export function ConversationThread({
             type="button"
             ref={attachButton}
             className={styles.attachButton}
-            disabled={archived}
+            disabled={composerDisabled}
             aria-label="Đính kèm tệp"
             onClick={() => picker.current?.click()}
           >
@@ -328,7 +449,7 @@ export function ConversationThread({
             maxLength={messageLengthLimit}
             placeholder={archived ? 'Hội thoại đã khóa gửi tin' : 'Nhập tin nhắn…'}
             value={text}
-            disabled={archived}
+            disabled={composerDisabled}
             onChange={(event) => updateDraft({ text: event.target.value, file })}
             onKeyDown={(event) => {
               if (
@@ -343,7 +464,7 @@ export function ConversationThread({
             }}
           />
           <button type="submit" disabled={!canSend}>
-            Gửi
+            {sending ? 'Đang gửi…' : 'Gửi'}
           </button>
         </form>
       </div>

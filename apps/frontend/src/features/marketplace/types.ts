@@ -1,4 +1,4 @@
-import type { VerificationStatus } from '../auth/types';
+import type { AuthSession, VerificationStatus } from '../auth/types';
 
 export interface FeedItem {
   id: string;
@@ -33,12 +33,20 @@ export interface PersonalProfile {
   displayName: string;
   schoolEmail: string;
   province: string | null;
+  phoneNumber: string | null;
   verificationStatus: VerificationStatus;
+  school?: string;
+  major?: string;
+  className?: string;
+  cohort?: string;
+  reputationScore?: number;
+  createdAt?: string;
 }
 
 export interface ProfileUpdate {
   displayName: string;
   province: string;
+  phoneNumber?: string | null;
 }
 
 export interface PreferencesUpdate {
@@ -67,6 +75,7 @@ export interface EvidenceFields {
 
 export interface AdminVerification {
   id: string;
+  userId: string;
   status: VerificationStatus;
   schoolEmail: string;
   displayName: string;
@@ -79,6 +88,32 @@ export interface AdminVerification {
 
 export interface AdminVerificationDetail extends AdminVerification {
   cardImageUrl: string | null;
+}
+
+export interface AdminUser {
+  id: string;
+  displayName: string;
+  schoolEmail: string;
+  role: AuthSession['user']['role'];
+  verificationStatus: VerificationStatus;
+  reputationScore: number;
+  noResponseCount: number;
+}
+
+export interface AdminUserStatusUpdate {
+  verificationStatus: 'APPROVED' | 'SUSPENDED';
+  reason: string;
+}
+
+export interface ReputationEvent {
+  id: string;
+  sellerId: string;
+  reportCycleKey: string;
+  delta: number;
+  beforeScore: number;
+  afterScore: number;
+  reason: string;
+  createdAt: string;
 }
 
 export type VerificationFilter = VerificationStatus | 'ALL';

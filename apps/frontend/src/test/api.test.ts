@@ -3,6 +3,7 @@ import { api, ApiClient, ApiError } from '../services/api';
 import { webcrypto } from 'node:crypto';
 import { authErrorMessage, createAuthApi } from '../features/auth/api';
 import { createAuthMockAdapter, MOCK_OTP_CODE } from '../features/auth/mock-adapter';
+import { createChatApi } from '../features/chat/api';
 import { createPostsApi } from '../features/posts/api';
 import type { CreatePostInput } from '../features/posts/types';
 
@@ -177,6 +178,180 @@ describe('CMP-39 posts API', () => {
     await client.login({ email: 'sinhvien@ptit.edu.vn', password: 'Campus123!' });
     await expect(client.createPost(input)).rejects.toMatchObject({ status: 403 });
     expect(transport).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('CMP-15 chat REST API', () => {
+  const baseUrl = 'http://localhost:4000/api/v1';
+  const postId = 'a23ef463-1a6b-4b2d-a330-0e47edff0217';
+  const conversationId = 'b2be2422-20e7-4cab-8a68-153b2321361c';
+  const buyerId = '0d8d830e-11bd-440a-b72e-24c8bd3a519a';
+  const sellerId = 'f355bcb9-d090-4c08-a82e-28b5f4c85121';
+  const date = '2026-12-05T09:00:00Z';
+  const members = [
+    { id: buyerId, displayName: 'Người mua', verificationStatus: 'APPROVED' },
+    { id: sellerId, displayName: 'Người bán', verificationStatus: 'APPROVED' },
+  ];
+  const conversation = {
+    id: conversationId,
+    postId,
+    status: 'OPEN',
+    members,
+    createdAt: date,
+    canSend: true,
+  };
+  const textMessage = {
+    id: '6da56320-19c7-4f61-8236-6bf0fe0c51fe',
+    conversationId,
+    senderId: buyerId,
+    type: 'TEXT',
+    content: 'Món này còn không?',
+    createdAt: date,
+    expiresAt: '2027-03-05T09:00:00Z',
+  };
+  const attachmentMessage = {
+    id: 'd2a21a96-e212-43a3-b41d-784740da0cf2',
+    conversationId,
+    senderId: sellerId,
+    type: 'ATTACHMENT',
+    attachment: {
+      id: '98c3143f-41d3-4b29-aaf0-5a76bbcb5c18',
+      fileName: null,
+      mimeType: 'image/png',
+      sizeBytes: 512,
+      status: 'EXPIRED',
+      downloadUrl: null,
+      expiresAt: '2026-11-25T09:00:00Z',
+    },
+    createdAt: '2026-10-26T09:00:00Z',
+    expiresAt: '2026-11-25T09:00:00Z',
+  };
+  const session = {
+    accessToken: 'chat-test-token',
+    tokenType: 'Bearer',
+    expiresIn: 3600,
+    user: { ...members[0], role: 'USER' },
+  };
+  const success = (data: unknown, status = 200, meta?: object) =>
+    Response.json({ success: true, data, timestamp: date, meta }, { status });
+
+  it('opens a conversation, loads paginated data and sends text with the signed-in token', async () => {
+    const conversationsMeta = { page: 2, limit: 1, total: 2, totalPages: 2 };
+    const historyMeta = { page: 1, limit: 20, total: 1, totalPages: 1 };
+    const transport = vi
+      .fn<(address: string, init?: RequestInit) => Promise<Response>>()
+      .mockResolvedValueOnce(success(session))
+      .mockResolvedValueOnce(success(conversation, 201))
+      .mockResolvedValueOnce(success([{ ...conversation, canSend: false }], 200, conversationsMeta))
+      .mockResolvedValueOnce(success([attachmentMessage], 200, historyMeta))
+      .mockResolvedValueOnce(success(textMessage, 201));
+    const client = createAuthApi('live', transport);
+    const signal = new AbortController().signal;
+
+    await client.login({ email: 'buyer@ptit.edu.vn', password: 'test-password' });
+    try {
+      await expect(client.openConversation(postId, signal)).resolves.toMatchObject(conversation);
+      await expect(client.listConversations({ page: 2, limit: 1 }, signal)).resolves.toMatchObject({
+        data: [{ ...conversation, canSend: false }],
+        meta: conversationsMeta,
+      });
+      await expect(client.listMessages(conversationId, { page: 1, limit: 20 }, signal)).resolves
+        .toMatchObject({
+          data: [{ ...attachmentMessage, content: null }],
+          meta: historyMeta,
+        });
+      await expect(
+        client.sendTextMessage(conversationId, textMessage.content, signal),
+      ).resolves.toMatchObject(textMessage);
+    } finally {
+      client.clearSession();
+    }
+
+    const requests = transport.mock.calls.slice(1);
+    expect(
+      requests.map(([address, init]) => {
+        const url = new URL(address);
+        return { method: init?.method, endpoint: url.pathname + url.search, body: init?.body };
+      }),
+    ).toEqual([
+      {
+        method: 'POST',
+        endpoint: '/api/v1/conversations',
+        body: JSON.stringify({ postId }),
+      },
+      { method: 'GET', endpoint: '/api/v1/conversations?page=2&limit=1', body: undefined },
+      {
+        method: 'GET',
+        endpoint: `/api/v1/conversations/${conversationId}/messages?page=1&limit=20`,
+        body: undefined,
+      },
+      {
+        method: 'POST',
+        endpoint: `/api/v1/conversations/${conversationId}/messages`,
+        body: JSON.stringify({ content: textMessage.content }),
+      },
+    ]);
+    for (const [, init] of requests) {
+      expect(new Headers(init?.headers).get('Authorization')).toBe('Bearer chat-test-token');
+      expect(init?.signal).toBe(signal);
+    }
+  });
+
+  it('accepts an empty inbox and preserves its pagination metadata', async () => {
+    const meta = { page: 1, limit: 20, total: 0, totalPages: 0 };
+    const transport = vi.fn().mockResolvedValue(success([], 200, meta));
+    const chat = createChatApi(new ApiClient(baseUrl, transport));
+
+    await expect(chat.listConversations()).resolves.toEqual({ data: [], meta });
+  });
+
+  it('rejects a response for a different post or conversation', async () => {
+    const meta = { page: 1, limit: 20, total: 1, totalPages: 1 };
+    const transport = vi
+      .fn()
+      .mockResolvedValueOnce(success({ ...conversation, postId: sellerId }, 201))
+      .mockResolvedValueOnce(success([{ ...textMessage, conversationId: sellerId }], 200, meta));
+    const chat = createChatApi(new ApiClient(baseUrl, transport));
+
+    await expect(chat.openConversation(postId)).rejects.toMatchObject({
+      code: 'INVALID_RESPONSE_DATA',
+    });
+    await expect(chat.listMessages(conversationId)).rejects.toMatchObject({
+      code: 'INVALID_RESPONSE_DATA',
+    });
+  });
+
+  it('requires an approved student session before calling the chat transport', async () => {
+    const transport = vi.fn().mockResolvedValue(
+      success({
+        ...session,
+        user: { ...session.user, verificationStatus: 'PENDING' },
+      }),
+    );
+    const client = createAuthApi('live', transport);
+
+    await expect(client.listConversations()).rejects.toMatchObject({ status: 401 });
+    expect(transport).not.toHaveBeenCalled();
+
+    await client.login({ email: 'buyer@ptit.edu.vn', password: 'test-password' });
+    transport.mockClear();
+    try {
+      const requests = await Promise.allSettled([
+        client.openConversation(postId),
+        client.listConversations(),
+        client.listMessages(conversationId),
+        client.sendTextMessage(conversationId, textMessage.content),
+      ]);
+      expect(requests).toEqual(
+        Array.from({ length: 4 }, () => ({
+          status: 'rejected',
+          reason: expect.objectContaining({ status: 403, code: 'ACCOUNT_NOT_VERIFIED' }),
+        })),
+      );
+      expect(transport).not.toHaveBeenCalled();
+    } finally {
+      client.clearSession();
+    }
   });
 });
 

@@ -1,7 +1,22 @@
 import { ApiClient, ApiError } from '../../services/api';
-import type { CreatePostInput, PostCategory, PostDetail, PostImage } from './types';
+import type {
+  CreatePostInput,
+  MyPost,
+  MyPostFilter,
+  PostCategory,
+  PostDetail,
+  PostImage,
+  PostStatus,
+  PostStatusChange,
+} from './types';
 
 const postIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const statusAfterAction: Record<PostStatusChange['action'], PostStatus> = {
+  hide: 'HIDDEN',
+  activate: 'ACTIVE',
+  sold: 'SOLD',
+  close: 'CLOSED',
+};
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -9,6 +24,14 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function isAmount(value: unknown, minimum: number): value is number {
   return typeof value === 'number' && Number.isFinite(value) && value >= minimum;
+}
+
+function isOptionalAmount(value: unknown): value is number | null | undefined {
+  return value == null || isAmount(value, 0);
+}
+
+function isPostStatus(value: unknown): value is PostStatus {
+  return value === 'ACTIVE' || value === 'HIDDEN' || value === 'SOLD' || value === 'CLOSED';
 }
 
 function invalidPost() {
@@ -39,7 +62,7 @@ function postDetail(value: unknown): PostDetail {
     typeof description !== 'string' ||
     typeof categoryId !== 'string' ||
     typeof province !== 'string' ||
-    (status !== 'ACTIVE' && status !== 'HIDDEN' && status !== 'SOLD' && status !== 'CLOSED') ||
+    !isPostStatus(status) ||
     typeof createdAt !== 'string' ||
     !Number.isFinite(Date.parse(createdAt)) ||
     !Array.isArray(images)
@@ -55,7 +78,13 @@ function postDetail(value: unknown): PostDetail {
       owner.id.trim() &&
       typeof owner.displayName === 'string' &&
       owner.displayName.trim()
-        ? { id: owner.id, displayName: owner.displayName }
+        ? {
+            id: owner.id,
+            displayName: owner.displayName,
+            ...(isAmount(owner.reputationScore, 0) && owner.reputationScore <= 5
+              ? { reputationScore: owner.reputationScore }
+              : {}),
+          }
         : undefined,
     title,
     description,
@@ -82,6 +111,27 @@ function postDetail(value: unknown): PostDetail {
     }
   }
   throw invalidPost();
+}
+
+function myPost(value: unknown): MyPost {
+  if (!isRecord(value)) throw invalidPost();
+  const { id, title, postType, status, createdAt, thumbnailUrl, price, budgetMin, budgetMax } = value;
+  if (
+    typeof id !== 'string' ||
+    !postIdPattern.test(id) ||
+    typeof title !== 'string' ||
+    (postType !== 'SELL' && postType !== 'BUY_REQUEST') ||
+    !isPostStatus(status) ||
+    typeof createdAt !== 'string' ||
+    !Number.isFinite(Date.parse(createdAt)) ||
+    (thumbnailUrl != null && typeof thumbnailUrl !== 'string') ||
+    !isOptionalAmount(price) ||
+    !isOptionalAmount(budgetMin) ||
+    !isOptionalAmount(budgetMax)
+  ) {
+    throw invalidPost();
+  }
+  return { id, title, postType, status, createdAt, thumbnailUrl, price, budgetMin, budgetMax };
 }
 
 export function createPostsApi(client: ApiClient) {
@@ -143,6 +193,55 @@ export function createPostsApi(client: ApiClient) {
       );
       if (detail.id.toLowerCase() !== id.toLowerCase()) throw invalidPost();
       return detail;
+    },
+    async listMyPosts(filter: MyPostFilter, page: number, signal?: AbortSignal, limit = 20) {
+      const query = new URLSearchParams({ page: String(page), limit: String(limit) });
+      if (filter !== 'ALL') query.set('status', filter);
+      const result = await client.requestPaginated<unknown>(`/me/posts?${query}`, {
+        method: 'GET',
+        cache: 'no-store',
+        signal,
+      });
+      return { ...result, data: result.data.map(myPost) };
+    },
+    async changePostStatus(id: string, change: PostStatusChange, signal?: AbortSignal) {
+      if (!postIdPattern.test(id)) {
+        throw new ApiError('Invalid post ID', 400, 'VALIDATION_FAILED');
+      }
+      const detail = postDetail(
+        await client.request<unknown>(`/posts/${id}/${change.action}`, {
+          method: 'POST',
+          body: change.action === 'close' ? JSON.stringify({ reason: change.reason.trim() }) : undefined,
+          signal,
+        }),
+      );
+      if (detail.id.toLowerCase() !== id.toLowerCase() || detail.status !== statusAfterAction[change.action]) {
+        throw invalidPost();
+      }
+      return detail;
+    },
+    async revealSellerPhone(
+      id: string,
+      signal?: AbortSignal,
+    ): Promise<{ phoneNumber: string | null; revealedAt: string }> {
+      if (!postIdPattern.test(id)) {
+        throw new ApiError('Invalid post ID', 400, 'VALIDATION_FAILED');
+      }
+      const result = await client.request<unknown>(`/posts/${id}/reveal-phone`, {
+        method: 'POST',
+        cache: 'no-store',
+        signal,
+      });
+      if (!isRecord(result)) throw invalidPost();
+      const { phoneNumber, revealedAt } = result;
+      if (
+        (phoneNumber != null && typeof phoneNumber !== 'string') ||
+        typeof revealedAt !== 'string' ||
+        !Number.isFinite(Date.parse(revealedAt))
+      ) {
+        throw invalidPost();
+      }
+      return { phoneNumber: phoneNumber?.trim() || null, revealedAt };
     },
   };
 }

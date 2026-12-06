@@ -8,14 +8,19 @@ import { RegisterForm } from '../features/auth/components/register-form';
 import { LoginForm } from '../features/auth/components/login-form';
 import { ChatOverlayProvider } from '../features/chat/components/chat-overlay';
 import { ChatPage } from '../features/chat/components/chat-page';
-import { ConversationThread } from '../features/chat/components/conversation-thread';
+import {
+  ConversationThread,
+  type ConversationView,
+} from '../features/chat/components/conversation-thread';
 import type { MockConversation } from '../features/chat/mock-conversations';
+import type { ChatMessage } from '../features/chat/types';
 import { createAuthApi, type AuthApi } from '../features/auth/api';
 import { MarketplaceHome } from '../features/marketplace/components/marketplace-home';
 import { MarketplaceProfile } from '../features/marketplace/components/marketplace-profile';
 import { MarketplaceSearch } from '../features/marketplace/components/marketplace-search';
 import { VerificationPage } from '../features/marketplace/components/verification-page';
 import { AdminVerificationPage } from '../features/marketplace/components/admin-verification-page';
+import { AdminOverviewPage } from '../features/marketplace/components/admin-overview-page';
 import { CreatePostPage } from '../features/posts/components/create-post-page';
 import { PostDetailPage } from '../features/posts/components/post-detail-page';
 import {
@@ -823,7 +828,7 @@ describe('Post-authentication home and student verification', () => {
     const header = screen.getByRole('banner');
     expect(within(header).getByRole('searchbox', { name: 'Tìm tin đăng' })).toHaveValue('Java');
     expect(within(header).getByRole('button', { name: 'Tin nhắn' })).toBeEnabled();
-    expect(within(header).getByRole('button', { name: 'Thông báo' })).toBeDisabled();
+    expect(within(header).getByRole('link', { name: 'Thông báo' })).toHaveAttribute('href', '/notifications');
     expect(within(header).getByRole('link', { name: 'Đồ đang bán' })).toHaveAttribute(
       'aria-current',
       'page',
@@ -1094,28 +1099,70 @@ describe('Post-authentication home and student verification', () => {
     expect(getPost).not.toHaveBeenCalled();
   });
 
-  it('CMP-17 reveals the phone preview only after an eligible buyer chooses to view it', async () => {
-    const client = await signedIn({ seedVerificationStatus: 'APPROVED' });
-    render(<PostDetailPage client={client} id="a23ef463-1a6b-4b2d-a330-0e47edff0210" />);
+  it('CMP-17 requests and shows the seller phone only after the buyer clicks', async () => {
+    const postId = 'a23ef463-1a6b-4b2d-a330-0e47edff0210';
+    const transport = vi.fn(
+      createAuthMockAdapter({ delayMs: 0, seedVerificationStatus: 'APPROVED' }),
+    );
+    const client = createAuthApi('mock', transport);
+    const session = await client.login({ email: MOCK_EMAIL, password: MOCK_PASSWORD });
+    const revealUrl = expect.stringContaining(`/posts/${postId}/reveal-phone`);
+    render(<PostDetailPage client={client} id={postId} />);
     const reveal = await screen.findByRole('button', { name: 'Xem số điện thoại' });
     expect(reveal).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.queryByText('000 000 0123')).not.toBeInTheDocument();
+    expect(screen.queryByText('0000000123')).not.toBeInTheDocument();
+    expect(transport).not.toHaveBeenCalledWith(revealUrl, expect.anything());
 
     fireEvent.click(reveal);
-    expect(screen.getByText('000 000 0123')).toBeInTheDocument();
-    expect(screen.getByText('Số minh họa')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Đang tải…' })).toBeDisabled();
+    expect(await screen.findByText('0000000123')).toBeInTheDocument();
+    expect(transport).toHaveBeenCalledWith(
+      revealUrl,
+      expect.objectContaining({
+        method: 'POST',
+        headers: expect.objectContaining({ Authorization: `Bearer ${session.accessToken}` }),
+      }),
+    );
     expect(reveal).toHaveAttribute('aria-expanded', 'true');
 
     fireEvent.click(screen.getByRole('button', { name: 'Ẩn số điện thoại' }));
-    expect(screen.queryByText('000 000 0123')).not.toBeInTheDocument();
+    expect(screen.queryByText('0000000123')).not.toBeInTheDocument();
+    expect(transport.mock.calls.filter(([url]) => url.endsWith('/reveal-phone'))).toHaveLength(1);
+  });
+
+  it('CMP-17 explains when a seller allows sharing but their phone is unavailable', async () => {
+    const client = await signedIn({ seedVerificationStatus: 'APPROVED' });
+    vi.spyOn(client, 'revealSellerPhone').mockResolvedValueOnce({
+      phoneNumber: null,
+      revealedAt: '2026-12-05T00:00:00.000Z',
+    });
+    render(<PostDetailPage client={client} id="a23ef463-1a6b-4b2d-a330-0e47edff0210" />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Xem số điện thoại' }));
+    expect(await screen.findByText('Số điện thoại không khả dụng.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Ẩn số điện thoại' })).not.toBeInTheDocument();
+  });
+
+  it('CMP-17 lets the buyer retry after a failed network request', async () => {
+    const client = await signedIn({ seedVerificationStatus: 'APPROVED' });
+    vi.spyOn(client, 'revealSellerPhone').mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    render(<PostDetailPage client={client} id="a23ef463-1a6b-4b2d-a330-0e47edff0210" />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Xem số điện thoại' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Không thể kết nối');
+    fireEvent.click(screen.getByRole('button', { name: 'Thử lại xem số điện thoại' }));
+    expect(await screen.findByText('0000000123')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('CMP-17 leaves messaging available when the seller does not share their phone', async () => {
     const client = await signedIn({ seedVerificationStatus: 'APPROVED' });
+    const reveal = vi.spyOn(client, 'revealSellerPhone');
     render(<PostDetailPage client={client} id="a23ef463-1a6b-4b2d-a330-0e47edff0211" />);
     expect(await screen.findByRole('link', { name: 'Nhắn tin' })).toBeInTheDocument();
     expect(screen.getByText('Người bán không chia sẻ số điện thoại.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Xem số điện thoại' })).not.toBeInTheDocument();
+    expect(reveal).not.toHaveBeenCalled();
   });
 
   it('CMP-16 previews, removes and sends a local attachment alongside text', async () => {
@@ -1250,6 +1297,64 @@ describe('Post-authentication home and student verification', () => {
     expect(history.queryByRole('link', { name: /tai-lieu.pdf/ })).not.toBeInTheDocument();
   });
 
+  it('CMP-22 updates text and attachment at their expiry while the conversation stays open', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-05T08:00:00Z'));
+    const conversation: ConversationView = {
+      id: 'live-retention',
+      participant: 'Bảo Lâm',
+      listing: {},
+      status: 'OPEN',
+      messages: [
+        {
+          id: 'retained-text',
+          sender: 'other',
+          type: 'TEXT',
+          text: 'Mình gửi tài liệu nhé.',
+          expiresAt: '2026-12-05T08:00:01Z',
+          time: '15:00',
+        },
+        {
+          id: 'retained-file',
+          sender: 'other',
+          type: 'ATTACHMENT',
+          attachment: {
+            status: 'ACTIVE',
+            fileName: 'tai-lieu.pdf',
+            sizeBytes: 1024,
+            expiresAt: '2026-12-05T08:00:02Z',
+          },
+          time: '15:00',
+        },
+      ],
+    };
+
+    render(
+      <ConversationThread
+        userId="user-retention"
+        conversation={conversation}
+        demo={false}
+        onSend={() => {}}
+      />,
+    );
+    const history = within(screen.getByRole('log'));
+    expect(history.getByText('Mình gửi tài liệu nhé.')).toBeInTheDocument();
+    expect(history.getByText('tai-lieu.pdf')).toBeInTheDocument();
+    expect(history.queryByText(/đã hết hạn lưu trữ/)).not.toBeInTheDocument();
+
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(history.getByText('Tin nhắn đã hết hạn lưu trữ')).toBeInTheDocument();
+    expect(history.queryByText('Mình gửi tài liệu nhé.')).not.toBeInTheDocument();
+    expect(history.queryByText('Tệp đã hết hạn lưu trữ')).not.toBeInTheDocument();
+
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(history.getByText('Tệp đã hết hạn lưu trữ')).toBeInTheDocument();
+  });
+
   it.each([
     {
       source: '6',
@@ -1308,21 +1413,50 @@ describe('Post-authentication home and student verification', () => {
     expect(await region.findByText('Chưa có tin đối ứng phù hợp.')).toBeInTheDocument();
     expect(region.queryByRole('link')).not.toBeInTheDocument();
   });
-  it('saves a personal profile and shows the saved data after reopening', async () => {
+  it('saves a personal profile, including the phone number, and lets the student clear it', async () => {
     const client = await signedIn({ seedVerificationStatus: 'APPROVED' });
+    const phoneNumber = '+84000000123';
+    const phoneLabel = 'Số điện thoại (tùy chọn)';
     const view = render(<MarketplaceProfile tab="profile" client={client} />);
-    const name = await screen.findByLabelText('Tên hiển thị');
+    const edit = await screen.findByRole('button', { name: 'Chỉnh sửa' });
+    expect(screen.queryByRole('button', { name: 'Lưu thay đổi' })).not.toBeInTheDocument();
+    fireEvent.click(edit);
+    const name = screen.getByLabelText('Tên hiển thị');
+    const phone = screen.getByLabelText(phoneLabel);
+    expect(phone).toHaveValue('');
     expect(screen.getByLabelText('Email trường')).toHaveAttribute('readonly');
     fireEvent.change(name, { target: { value: 'Sinh viên thử nghiệm' } });
+    fireEvent.change(phone, { target: { value: phoneNumber } });
     fireEvent.click(screen.getByRole('button', { name: /Tỉnh \/ Thành phố/ }));
     fireEvent.click(screen.getByRole('option', { name: 'Đà Nẵng' }));
     fireEvent.click(screen.getByRole('button', { name: 'Lưu thay đổi' }));
     expect(await screen.findByText('Đã lưu hồ sơ.')).toBeInTheDocument();
     expect(screen.getByLabelText('Tài khoản Sinh viên thử nghiệm')).toBeInTheDocument();
     view.unmount();
-    render(<MarketplaceProfile tab="profile" client={client} />);
-    expect(await screen.findByLabelText('Tên hiển thị')).toHaveValue('Sinh viên thử nghiệm');
+    const reopened = render(<MarketplaceProfile tab="profile" client={client} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Chỉnh sửa' }));
+    expect(screen.getByLabelText('Tên hiển thị')).toHaveValue('Sinh viên thử nghiệm');
     expect(screen.getByRole('button', { name: /Tỉnh \/ Thành phố Đà Nẵng/ })).toBeInTheDocument();
+    expect(screen.getByLabelText(phoneLabel)).toHaveValue(phoneNumber);
+
+    const updateProfile = vi.spyOn(client, 'updatePersonalProfile');
+    fireEvent.change(screen.getByLabelText('Tên hiển thị'), {
+      target: { value: 'Sinh viên đã đổi tên' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu thay đổi' }));
+    expect(await screen.findByText('Đã lưu hồ sơ.')).toBeInTheDocument();
+    expect(updateProfile.mock.calls[0]?.[0].phoneNumber).toBeUndefined();
+    expect(screen.getByText(phoneNumber)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Chỉnh sửa' }));
+    fireEvent.change(screen.getByLabelText(phoneLabel), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu thay đổi' }));
+    expect(await screen.findByText('Đã lưu hồ sơ.')).toBeInTheDocument();
+    expect(updateProfile.mock.calls[1]?.[0].phoneNumber).toBeNull();
+    reopened.unmount();
+    render(<MarketplaceProfile tab="profile" client={client} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Chỉnh sửa' }));
+    expect(screen.getByLabelText(phoneLabel)).toHaveValue('');
   });
   it('saves category choices and unique keywords and reloads preferences', async () => {
     const client = await signedIn({ seedVerificationStatus: 'APPROVED' });
@@ -1493,9 +1627,251 @@ describe('Post-authentication home and student verification', () => {
   });
 });
 
+describe('CMP-15 live chat screens', () => {
+  const postId = 'a23ef463-1a6b-4b2d-a330-0e47edff0217';
+  const conversationId = 'b2be2422-20e7-4cab-8a68-153b2321361c';
+  const buyer = {
+    id: '0d8d830e-11bd-440a-b72e-24c8bd3a519a',
+    displayName: 'Người mua kiểm thử',
+    email: 'buyer@ptit.edu.vn',
+  };
+  const seller = {
+    id: 'f355bcb9-d090-4c08-a82e-28b5f4c85121',
+    displayName: 'Người bán kiểm thử',
+    email: 'seller@ptit.edu.vn',
+  };
+  const sessions: AuthApi[] = [];
+
+  afterEach(() => {
+    cleanup();
+    for (const client of sessions.splice(0)) client.clearSession();
+  });
+
+  function chatServer({
+    initiallyOpen = false,
+    canSend = true,
+    initialMessageCount = 0,
+    rejectFirstSend = false,
+  } = {}) {
+    let open = initiallyOpen;
+    let shouldRejectSend = rejectFirstSend;
+    const date = new Date().toISOString();
+    const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+    const members = [buyer, seller].map(({ id, displayName }) => ({
+      id,
+      displayName,
+      verificationStatus: 'APPROVED',
+    }));
+    const messages: ChatMessage[] = [];
+    const success = (data: unknown, status = 200, meta?: object) =>
+      Response.json({ success: true, data, timestamp: date, meta }, { status });
+
+    function storeMessage(senderId: string, content: string) {
+      const message: ChatMessage = {
+        id: `chat-message-${messages.length + 1}`,
+        conversationId,
+        senderId,
+        type: 'TEXT',
+        content,
+        createdAt: date,
+        expiresAt,
+      };
+      messages.push(message);
+      return message;
+    }
+
+    for (let index = 0; index < initialMessageCount; index += 1) {
+      storeMessage(seller.id, `Lịch sử tin nhắn số ${index + 1}`);
+    }
+
+    const transport = vi.fn(async (address: string, init?: RequestInit) => {
+      const { pathname, searchParams } = new URL(address);
+      const queryPage = Number(searchParams.get('page') ?? 1);
+      const limit = Number(searchParams.get('limit') ?? 20);
+      const pageOf = (items: unknown[]) =>
+        success(items.slice((queryPage - 1) * limit, queryPage * limit), 200, {
+          page: queryPage,
+          limit,
+          total: items.length,
+          totalPages: Math.ceil(items.length / limit),
+        });
+      const body = typeof init?.body === 'string' ? JSON.parse(init.body) : {};
+      const conversation = {
+        id: conversationId,
+        postId,
+        members,
+        status: 'OPEN',
+        canSend,
+        createdAt: date,
+        lastMessageAt: messages.at(-1)?.createdAt,
+      };
+      if (pathname.endsWith('/auth/login')) {
+        const member = body.email === buyer.email ? buyer : seller;
+        return success({
+          accessToken: member.id,
+          tokenType: 'Bearer',
+          expiresIn: 600,
+          user: {
+            id: member.id,
+            displayName: member.displayName,
+            role: 'USER',
+            verificationStatus: 'APPROVED',
+          },
+        });
+      }
+      if (pathname.endsWith('/conversations')) {
+        if (init?.method === 'POST') {
+          expect(body).toEqual({ postId });
+          open = true;
+          return success(conversation, 201);
+        }
+        return pageOf(open ? [conversation] : []);
+      }
+      if (pathname.endsWith(`/conversations/${conversationId}/messages`)) {
+        if (init?.method !== 'POST') return pageOf(messages);
+        if (shouldRejectSend) {
+          shouldRejectSend = false;
+          return Response.json(
+            { error: { code: 'INTERNAL_SERVER_ERROR', message: 'Lỗi' } },
+            { status: 500 },
+          );
+        }
+        const senderId = (new Headers(init.headers).get('Authorization') ?? '').replace(
+          /^Bearer /,
+          '',
+        );
+        return success(storeMessage(senderId, body.content), 201);
+      }
+      if (pathname.endsWith(`/posts/${postId}`)) {
+        return success({
+          id: postId,
+          owner: { id: seller.id, displayName: seller.displayName },
+          title: 'Bàn học kiểm thử',
+          description: 'Tin bán thực hiện kiểm thử.',
+          categoryId: 'TEXTBOOK',
+          province: 'Hà Nội',
+          images: [],
+          status: 'ACTIVE',
+          createdAt: date,
+          postType: 'SELL',
+          sellDetail: { price: 100000, condition: 'Còn tốt', allowPhoneReveal: true },
+        });
+      }
+      if (pathname.endsWith(`/posts/${postId}/matches`)) return pageOf([]);
+      throw new Error(`Unexpected chat test request: ${pathname}`);
+    });
+
+    async function signIn(email: string) {
+      const client = createAuthApi('live', transport);
+      await client.login({ email, password: 'live-test-password' });
+      sessions.push(client);
+      return client;
+    }
+    return { signIn, transport };
+  }
+
+  it('opens the server conversation from a sale and reopens it from recent conversations', async () => {
+    const { signIn, transport } = chatServer();
+    const client = await signIn(buyer.email);
+    navigation.pathname = `/posts/${postId}`;
+    render(
+      <ChatOverlayProvider client={client}>
+        <PostDetailPage client={client} id={postId} />
+      </ChatOverlayProvider>,
+    );
+
+    fireEvent.click(await screen.findByRole('link', { name: 'Nhắn tin' }));
+    const name = `Trò chuyện nhanh với ${seller.displayName}`;
+    const overlay = within(await screen.findByRole('complementary', { name }));
+    expect(overlay.getByRole('link', { name: 'Mở rộng trong hộp thư' })).toHaveAttribute(
+      'href',
+      `/messages?conversation=${conversationId}`,
+    );
+    expect(await overlay.findByText(/Chưa có tin nhắn/)).toBeInTheDocument();
+    fireEvent.click(overlay.getByRole('button', { name: 'Đóng cửa sổ chat' }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Tin nhắn' }));
+    const recent = within(screen.getByRole('region', { name: 'Hội thoại gần đây' }));
+    fireEvent.click(await recent.findByRole('link', { name: new RegExp(seller.displayName) }));
+    expect(await screen.findByRole('complementary', { name })).toBeInTheDocument();
+    expect(
+      transport.mock.calls.filter(
+        ([url, init]) => url.endsWith('/conversations') && init?.method === 'POST',
+      ),
+    ).toHaveLength(1);
+  });
+
+  it('keeps a failed draft and exchanges confirmed messages after manual refresh', async () => {
+    const { signIn, transport } = chatServer({ rejectFirstSend: true });
+    const buyerClient = await signIn(buyer.email);
+    const sellerClient = await signIn(seller.email);
+    navigation.pathname = '/messages';
+    const buyerInbox = within(render(<ChatPage client={buyerClient} postId={postId} />).container);
+    const buyerInput = await buyerInbox.findByRole('textbox', { name: 'Tin nhắn của bạn' });
+    await waitFor(() => expect(buyerInput).toBeEnabled());
+    const sellerInbox = within(
+      render(<ChatPage client={sellerClient} conversationId={conversationId} />).container,
+    );
+    const sellerInput = await sellerInbox.findByRole('textbox', { name: 'Tin nhắn của bạn' });
+    await waitFor(() => expect(sellerInput).toBeEnabled());
+    const buyerHistory = within(buyerInbox.getByRole('log', { name: 'Lịch sử tin nhắn' }));
+    const sellerHistory = within(sellerInbox.getByRole('log', { name: 'Lịch sử tin nhắn' }));
+
+    const question = 'Bàn còn bán không?';
+    fireEvent.change(buyerInput, { target: { value: question } });
+    fireEvent.click(buyerInbox.getByRole('button', { name: 'Gửi' }));
+    expect(await buyerInbox.findByRole('alert')).toHaveTextContent('Hệ thống đang gặp sự cố');
+    expect(buyerInput).toHaveValue(question);
+    expect(buyerHistory.queryByText(question)).not.toBeInTheDocument();
+
+    fireEvent.click(buyerInbox.getByRole('button', { name: 'Gửi' }));
+    expect(await buyerHistory.findByText(question)).toBeInTheDocument();
+    expect(buyerInput).toHaveValue('');
+    expect(sellerHistory.queryByText(question)).not.toBeInTheDocument();
+    fireEvent.click(sellerInbox.getByRole('button', { name: 'Tải lại lịch sử' }));
+    expect(await sellerHistory.findByText(question)).toBeInTheDocument();
+
+    const reply = 'Còn, mình có thể hẹn xem bàn.';
+    fireEvent.change(sellerInput, { target: { value: reply } });
+    fireEvent.click(sellerInbox.getByRole('button', { name: 'Gửi' }));
+    expect(await sellerHistory.findByText(reply)).toBeInTheDocument();
+    fireEvent.click(buyerInbox.getByRole('button', { name: 'Tải lại lịch sử' }));
+    expect(await buyerHistory.findByText(reply)).toBeInTheDocument();
+    expect(buyerHistory.getAllByText(question)).toHaveLength(1);
+    expect(
+      transport.mock.calls
+        .filter(([url, init]) => url.endsWith('/messages') && init?.method === 'POST')
+        .map(([, init]) => new Headers(init?.headers).get('Authorization')),
+    ).toEqual([`Bearer ${buyer.id}`, `Bearer ${buyer.id}`, `Bearer ${seller.id}`]);
+  });
+
+  it('shows the newest page first and loads older messages in a read-only conversation', async () => {
+    const { signIn } = chatServer({
+      initiallyOpen: true,
+      canSend: false,
+      initialMessageCount: 21,
+    });
+    const client = await signIn(buyer.email);
+    render(<ChatPage client={client} conversationId={conversationId} />);
+
+    const log = within(await screen.findByRole('log', { name: 'Lịch sử tin nhắn' }));
+    expect(await log.findByText('Lịch sử tin nhắn số 21')).toBeInTheDocument();
+    expect(log.queryByText('Lịch sử tin nhắn số 1')).not.toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Tin nhắn của bạn' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Gửi' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Xem tin cũ hơn' }));
+
+    expect(await log.findByText('Lịch sử tin nhắn số 1')).toBeInTheDocument();
+    expect(log.getByText('Lịch sử tin nhắn số 21')).toBeInTheDocument();
+    expect(log.getAllByRole('listitem')).toHaveLength(21);
+  });
+});
+
 describe('CMP-38 Admin verification', () => {
   const id = '752b305d-bdc8-4e14-93ee-5103dcd810f1';
+  const olderId = '046b75e4-66d9-4dd8-9ad9-65043639ff24';
   const date = '2026-11-20T01:00:00.000Z';
+  const olderDate = '2026-11-19T01:00:00.000Z';
   const imageEndpoint = '/api/v1/admin/verifications/download';
   const fakeImageUrl =
     imageEndpoint + '?ref=fake-reference&expires=1795230000000&token=fake-fixture';
@@ -1517,6 +1893,7 @@ describe('CMP-38 Admin verification', () => {
 
   const sample = {
     id,
+    userId: '2e4a8334-a943-40c4-91c9-0900d58e38a6',
     status: 'PENDING',
     displayName: 'Sinh viên kiểm thử',
     schoolEmail: 'fixture@ptit.edu.vn',
@@ -1533,6 +1910,7 @@ describe('CMP-38 Admin verification', () => {
     listFailure,
     initialStatus = 200,
     paginated = false,
+    duplicateEvidence = false,
     reviewFailure,
     detailFailure,
     expiredImage = false,
@@ -1541,11 +1919,22 @@ describe('CMP-38 Admin verification', () => {
     listFailure?: 401 | 403;
     initialStatus?: 200 | 500;
     paginated?: boolean;
+    duplicateEvidence?: boolean;
     reviewFailure?: 500;
     detailFailure?: 404;
     expiredImage?: boolean;
   } = {}) {
     let record = { ...sample };
+    const otherRecords = Array.from({ length: duplicateEvidence ? 99 : paginated ? 20 : 0 }, (_, index) => {
+      const suffix = String(index + 1).padStart(12, '0');
+      return {
+        ...sample,
+        id: '10000000-0000-4000-8000-' + suffix,
+        userId: '20000000-0000-4000-8000-' + suffix,
+        status: duplicateEvidence ? 'APPROVED' : 'PENDING',
+        displayName: 'Sinh viên ' + (index + 1),
+      };
+    });
     let listCalls = 0;
     let detailReads = 0;
     function success(data: unknown, meta?: object) {
@@ -1575,11 +1964,20 @@ describe('CMP-38 Admin verification', () => {
         const status = listFailure ?? (listCalls === 1 ? initialStatus : 200);
         if (status !== 200) return failure(status);
         const page = Number(url.searchParams.get('page'));
+        const limit = Number(url.searchParams.get('limit'));
         const filter = url.searchParams.get('status');
-        const rows = !filter || filter === record.status ? [record] : [];
-        const totalPages = paginated ? 2 : rows.length;
-        return success(rows, { page, limit: 20, total: paginated ? 21 : rows.length, totalPages });
+        const records = [record, ...otherRecords];
+        if (duplicateEvidence) records.push({ ...record, id: olderId, submittedAt: olderDate });
+        const rows = records.filter((entry) => !filter || entry.status === filter);
+        return success(rows.slice((page - 1) * limit, page * limit), {
+          page,
+          limit,
+          total: rows.length,
+          totalPages: Math.ceil(rows.length / limit),
+        });
       }
+      if (url.pathname.endsWith('/admin/users') || url.pathname.endsWith('/admin/reports'))
+        return success([], { page: 1, limit: 1, total: 0, totalPages: 0 });
       if (url.pathname === imageEndpoint) {
         if (expiredImage && url.searchParams.get('token') === 'fake-fixture')
           return failure(403, 'LINK_EXPIRED');
@@ -1627,18 +2025,37 @@ describe('CMP-38 Admin verification', () => {
     const [url, init] = transport.mock.calls[1];
     expect(Object.fromEntries(new URL(url).searchParams)).toEqual({
       page: '1',
-      limit: '20',
-      status: 'PENDING',
+      limit: '100',
     });
     expect(init?.headers).toMatchObject({ Authorization: 'Bearer fixture-token' });
     expect(init?.cache).toBe('no-store');
+    const callCount = transport.mock.calls.length;
     fireEvent.click(screen.getByRole('button', { name: 'Trang sau' }));
     expect(await screen.findByText('21 hồ sơ · Trang 2/2')).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Trạng thái'), { target: { value: 'APPROVED' } });
     expect(await screen.findByText('Không có hồ sơ phù hợp.')).toBeInTheDocument();
-    expect(new URL(transport.mock.lastCall![0]).searchParams.toString()).toBe(
-      'page=1&limit=20&status=APPROVED',
-    );
+    expect(transport.mock.calls).toHaveLength(callCount);
+  });
+
+  it('keeps the latest evidence per account across API pages and counts the account once', async () => {
+    const { client, transport, view } = await setup({ duplicateEvidence: true });
+    expect(await screen.findByText('1 hồ sơ · Trang 1/1')).toBeInTheDocument();
+    const requests = transport.mock.calls.filter(([url]) => new URL(url).pathname.endsWith('/admin/verifications'));
+    expect(requests.map(([url]) => new URL(url).searchParams.get('page'))).toEqual(['1', '2']);
+
+    const stats = screen.getByLabelText('Thống kê hồ sơ xác thực');
+    expect(within(stats).getByText('Chờ xét duyệt').nextElementSibling).toHaveTextContent(/^1$/);
+    const row = screen.getByRole('row', { name: /Sinh viên kiểm thử/ });
+    expect(row.querySelector('time[datetime="' + date + '"]')).toBeInTheDocument();
+    expect(row.querySelector('time[datetime="' + olderDate + '"]')).not.toBeInTheDocument();
+
+    await openDetail();
+    expect(transport.mock.calls.some(([url]) => url.endsWith('/admin/verifications/' + id))).toBe(true);
+    expect(transport.mock.calls.some(([url]) => url.endsWith('/admin/verifications/' + olderId))).toBe(false);
+
+    view.rerender(<AdminOverviewPage client={client} />);
+    const pendingMetric = await screen.findByRole('link', { name: /Hồ sơ chờ duyệt 1/ });
+    expect(within(pendingMetric).getByText('1')).toBeInTheDocument();
   });
 
   it('requires approval confirmation and refreshes the queue', async () => {

@@ -1,0 +1,144 @@
+.page {
+  --reputation-ink: #182538;
+  --reputation-muted: #526172;
+  --reputation-line: #e0e5eb;
+  --reputation-action: #15466a;
+  max-width: 1360px;
+  margin-inline: auto;
+  color: var(--reputation-ink);
+}
+
+.heading {
+  margin-bottom: 21px;
+}
+
+.heading h1 {
+  font-size: clamp(27px, 3.4vw, 38px);
+  line-height: 1.15;
+  letter-spacing: -0.04em;
+}
+
+.panel {
+  border: 1px solid var(--reputation-line);
+  border-radius: 15px;
+  background: #fff;
+}
+
+.filters,
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 14px 16px;
+}
+
+.sellerFilter {
+  display: grid;
+  flex: 0 1 320px;
+  gap: 5px;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.sellerFilter input,
+.button,
+.primaryButton {
+  min-height: 40px;
+  border: 1px solid var(--reputation-line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--reputation-ink);
+  font: inherit;
+  font-size: 14px;
+}
+
+.sellerFilter input {
+  width: 100%;
+  padding-inline: 10px;
+}
+
+.button,
+.primaryButton {
+  padding-inline: 12px;
+  cursor: pointer;
+}
+
+.primaryButton {
+  border-color: var(--reputation-action);
+  background: var(--reputation-action);
+  color: #fff;
+}
+
+.button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.filterError {
+  flex-basis: 100%;
+  color: #9d373b;
+}
+
+.results,
+.pagination {
+  border-top: 1px solid var(--reputation-line);
+}
+
+.feedback {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 24px 14px;
+  color: var(--reputation-muted);
+  text-align: center;
+}
+
+.tableRegion {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.table th,
+.table td {
+  padding: 11px 16px;
+  text-align: start;
+  vertical-align: top;
+}
+
+.table th {
+  background: #f5f7fa;
+  color: var(--reputation-muted);
+  white-space: nowrap;
+}
+
+.table td {
+  border-top: 1px solid var(--reputation-line);
+}
+
+.table td[data-negative='true'] {
+  color: #9d373b;
+  font-weight: 700;
+}
+
+.table time,
+.table code {
+  white-space: nowrap;
+}
+
+.reason {
+  min-width: 200px;
+  overflow-wrap: anywhere;
+}
+
+.pagination {
+  justify-content: flex-end;
+  align-items: center;
+  color: var(--reputation-muted);
+  font-size: 13px;
+}

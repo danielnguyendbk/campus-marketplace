@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { ApiError } from '../../../services/api';
@@ -14,6 +14,7 @@ import { FeedCard } from '../../marketplace/components/marketplace-home';
 import { MarketplaceShell } from '../../marketplace/components/marketplace-shell';
 import marketplaceStyles from '../../marketplace/marketplace.module.css';
 import type { SearchPost } from '../../marketplace/types';
+import { ReportDialog } from '../../reports/components/report-dialog';
 import type { PostDetail, PostStatus } from '../types';
 import styles from './create-post.module.css';
 
@@ -27,6 +28,11 @@ type MatchLoad =
   | { kind: 'error'; message: string; canRetry: boolean }
   | { kind: 'ready'; items: SearchPost[] };
 
+type PhoneReveal =
+  | { kind: 'hidden' | 'loading' | 'unavailable' }
+  | { kind: 'revealed'; phoneNumber: string }
+  | { kind: 'error'; message: string; canRetry: boolean };
+
 const statusLabels: Record<PostStatus, string> = {
   ACTIVE: 'Đang hiển thị',
   HIDDEN: 'Đã ẩn',
@@ -38,6 +44,10 @@ const currency = new Intl.NumberFormat('vi-VN', {
   style: 'currency',
   currency: 'VND',
   maximumFractionDigits: 2,
+});
+const reputation = new Intl.NumberFormat('vi-VN', {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
 });
 
 function postLoadError(error: unknown): PostLoad {
@@ -65,9 +75,12 @@ function PostGallery({ post }: { post: PostDetail }) {
       className={`${styles.card} ${styles.listingGallery}`}
       aria-labelledby="post-detail-images-title"
     >
-      <h2 id="post-detail-images-title">
-        {post.postType === 'SELL' ? 'Ảnh sản phẩm' : 'Ảnh tham khảo'}
-      </h2>
+      <div className={styles.galleryHeading}>
+        <h2 id="post-detail-images-title">
+          {post.postType === 'SELL' ? 'Ảnh sản phẩm' : 'Ảnh tham khảo'}
+        </h2>
+        {post.images.length > 1 && <span>{selectedIndex + 1} / {post.images.length}</span>}
+      </div>
       <div className={styles.galleryMain}>
         <Image
           src={activeImage.url}
@@ -105,8 +118,42 @@ function PostGallery({ post }: { post: PostDetail }) {
   );
 }
 
-function PostDetails({ post, viewerId }: { post: PostDetail; viewerId?: string }) {
-  const [phoneRevealed, setPhoneRevealed] = useState(false);
+function PostSeller({ seller }: { seller: NonNullable<PostDetail['owner']> }) {
+  const initials = seller.displayName.trim().split(/\s+/).slice(-2)
+    .map((word) => word[0]).join('').toLocaleUpperCase('vi');
+
+  return (
+    <section className={`${styles.card} ${styles.sellerCard}`} aria-labelledby="post-seller-title">
+      <h2 id="post-seller-title">Người bán</h2>
+      <div className={styles.sellerIdentity}>
+        <span className={styles.sellerAvatar} aria-hidden="true">{initials}</span>
+        <strong>{seller.displayName}</strong>
+      </div>
+      {seller.reputationScore !== undefined && (
+        <dl className={styles.sellerFacts}>
+          <div>
+            <dt>Điểm uy tín người bán</dt>
+            <dd>{reputation.format(seller.reputationScore)} / 5</dd>
+          </div>
+        </dl>
+      )}
+    </section>
+  );
+}
+
+function PostDetails({
+  client,
+  post,
+  viewerId,
+}: {
+  client: AuthApi;
+  post: PostDetail;
+  viewerId?: string;
+}) {
+  const [phoneReveal, setPhoneReveal] = useState<PhoneReveal>({ kind: 'hidden' });
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportSent, setReportSent] = useState(false);
+  const pendingPhoneReveal = useRef<AbortController | null>(null);
   const openChat = useOpenChat();
   const isSell = post.postType === 'SELL';
   const gallery = post.images.length > 0 && <PostGallery post={post} />;
@@ -117,57 +164,140 @@ function PostDetails({ post, viewerId }: { post: PostDetail; viewerId?: string }
     viewerId &&
     seller &&
     viewerId.toLowerCase() !== seller.id.toLowerCase();
-  const description = (
-    <section
-      className={`${styles.card} ${styles.listingDescription}`}
-      aria-labelledby="post-description-title"
-    >
-      <h2 id="post-description-title">Mô tả</h2>
-      <p className={styles.postDescription}>{post.description}</p>
-      {canContactSeller && (
-        <>
-          <div className={styles.contactActions}>
-            <Link
-              className={marketplaceStyles.primaryLink}
-              href={`/messages?post=${encodeURIComponent(post.id)}`}
-              onClick={(event) => {
-                openMockConversation(viewerId, seller.displayName, {
-                  id: post.id,
-                  title: post.title,
-                  price: post.sellDetail.price,
-                  condition: post.sellDetail.condition,
-                  imageUrl: post.images[0]?.url,
-                });
-                openChat?.(post.id, event);
-              }}
-            >
-              Nhắn tin
-            </Link>
+  const sellerId = seller?.id;
+  const hasReportInteraction = useSyncExternalStore(
+    client.subscribe,
+    () => client.hasReportInteraction(post.id),
+    () => false,
+  );
+
+  useEffect(() => () => pendingPhoneReveal.current?.abort(), []);
+
+  useEffect(() => {
+    if (client.mode !== 'live' || !canContactSeller || !sellerId || hasReportInteraction) return;
+    const request = new AbortController();
+    void client.checkReportChatInteraction(post.id, sellerId, request.signal).catch((error: unknown) => {
+      if (!request.signal.aborted && error instanceof ApiError && error.status === 401) {
+        client.clearSession();
+      }
+    });
+    return () => request.abort();
+  }, [canContactSeller, client, hasReportInteraction, post.id, sellerId]);
+
+  async function togglePhoneReveal() {
+    if (phoneReveal.kind === 'revealed') {
+      setPhoneReveal({ kind: 'hidden' });
+      return;
+    }
+    if (pendingPhoneReveal.current) return;
+
+    const controller = new AbortController();
+    pendingPhoneReveal.current = controller;
+    setPhoneReveal({ kind: 'loading' });
+
+    try {
+      const { phoneNumber } = await client.revealSellerPhone(post.id, controller.signal);
+      if (controller.signal.aborted) return;
+      setPhoneReveal(phoneNumber ? { kind: 'revealed', phoneNumber } : { kind: 'unavailable' });
+    } catch (error) {
+      if (controller.signal.aborted) return;
+      if (error instanceof ApiError && error.status === 401) {
+        client.clearSession();
+        return;
+      }
+      setPhoneReveal({
+        kind: 'error',
+        message: marketplaceError(error),
+        canRetry: !(error instanceof ApiError && error.status === 403),
+      });
+    } finally {
+      pendingPhoneReveal.current = null;
+    }
+  }
+
+  let phoneAction = 'Xem số điện thoại';
+  if (phoneReveal.kind === 'loading') phoneAction = 'Đang tải…';
+  if (phoneReveal.kind === 'revealed') phoneAction = 'Ẩn số điện thoại';
+  if (phoneReveal.kind === 'error' && phoneReveal.canRetry) phoneAction = 'Thử lại xem số điện thoại';
+
+  const canReport = client.mode === 'live' && hasReportInteraction && !reportSent;
+  const contact = canContactSeller && (
+    <section className={`${styles.card} ${styles.contactCard}`} aria-labelledby="post-contact-title">
+      <h2 id="post-contact-title">Liên hệ người bán</h2>
+      <div className={styles.contactActions}>
+        <Link
+          className={marketplaceStyles.primaryLink}
+          href={`/messages?post=${encodeURIComponent(post.id)}`}
+          onClick={(event) => {
+            if (client.mode === 'live') {
+              openChat?.({ postId: post.id }, event);
+              return;
+            }
+            openMockConversation(viewerId, seller.displayName, {
+              id: post.id,
+              title: post.title,
+              price: post.sellDetail.price,
+              condition: post.sellDetail.condition,
+              imageUrl: post.images[0]?.url,
+            });
+            openChat?.(post.id, event);
+          }}
+        >
+          Nhắn tin
+        </Link>
+        {(post.sellDetail.allowPhoneReveal || canReport) && (
+          <div className={styles.contactSecondary}>
             {post.sellDetail.allowPhoneReveal && (
               <button
                 type="button"
                 className={styles.secondaryAction}
-                aria-expanded={phoneRevealed}
+                aria-expanded={phoneReveal.kind === 'revealed'}
                 aria-controls="post-phone-preview"
-                onClick={() => setPhoneRevealed((visible) => !visible)}
+                disabled={
+                  phoneReveal.kind === 'loading' ||
+                  (phoneReveal.kind === 'error' && !phoneReveal.canRetry)
+                }
+                onClick={togglePhoneReveal}
               >
-                {phoneRevealed ? 'Ẩn số điện thoại' : 'Xem số điện thoại'}
+                {phoneAction}
+              </button>
+            )}
+            {canReport && (
+              <button type="button" className={styles.secondaryAction} onClick={() => setReportOpen(true)}>
+                Báo cáo
               </button>
             )}
           </div>
-          {post.sellDetail.allowPhoneReveal ? (
-            <div id="post-phone-preview" className={styles.phonePreview} role="status">
-              {phoneRevealed && (
-                <>
-                  <strong>000 000 0123</strong>
-                  <span>Số minh họa</span>
-                </>
-              )}
-            </div>
-          ) : (
-            <p className={styles.contactNote}>Người bán không chia sẻ số điện thoại.</p>
+        )}
+      </div>
+      {post.sellDetail.allowPhoneReveal ? (
+        <>
+          <div id="post-phone-preview" className={styles.phonePreview} role="status">
+            {phoneReveal.kind === 'revealed' && <strong>{phoneReveal.phoneNumber}</strong>}
+            {phoneReveal.kind === 'unavailable' && <span>Số điện thoại không khả dụng.</span>}
+          </div>
+          {phoneReveal.kind === 'error' && (
+            <p className={styles.contactNote} role="alert">
+              {phoneReveal.message}
+            </p>
           )}
         </>
+      ) : (
+        <p className={styles.contactNote}>Người bán không chia sẻ số điện thoại.</p>
+      )}
+      {reportSent && (
+        <p className={styles.contactNote} role="status">
+          Đã gửi báo cáo. <Link href="/reports">Xem Báo cáo của tôi</Link>
+        </p>
+      )}
+      {reportOpen && (
+        <ReportDialog
+          client={client}
+          postId={post.id}
+          postTitle={post.title}
+          onClose={() => setReportOpen(false)}
+          onSent={() => setReportSent(true)}
+        />
       )}
     </section>
   );
@@ -177,7 +307,9 @@ function PostDetails({ post, viewerId }: { post: PostDetail; viewerId?: string }
       className={styles.listingLayout}
       data-type={post.postType}
       data-has-images={Boolean(gallery)}
+      data-has-seller={isSell && Boolean(seller)}
     >
+      {isSell && gallery}
       <section
         className={`${styles.card} ${styles.listingInfo}`}
         aria-labelledby="post-detail-title"
@@ -214,8 +346,17 @@ function PostDetails({ post, viewerId }: { post: PostDetail; viewerId?: string }
           )}
         </dl>
       </section>
-      {isSell ? gallery : description}
-      {isSell ? description : gallery}
+      {isSell && seller && (
+        <aside className={styles.listingSidebar} aria-label="Người bán và liên hệ">
+          {contact}
+          <PostSeller seller={seller} />
+        </aside>
+      )}
+      <section className={`${styles.card} ${styles.listingDescription}`} aria-labelledby="post-description-title">
+        <h2 id="post-description-title">Mô tả</h2>
+        <p className={styles.postDescription}>{post.description}</p>
+      </section>
+      {!isSell && gallery}
     </div>
   );
 }
@@ -336,7 +477,7 @@ function PostDetailContent({
   if (load.kind === 'ready') {
     return (
       <>
-        <PostDetails post={load.post} viewerId={viewerId} />
+        <PostDetails key={viewerId} client={client} post={load.post} viewerId={viewerId} />
         {load.post.status === 'ACTIVE' && <PostMatches client={client} post={load.post} />}
       </>
     );
@@ -377,10 +518,12 @@ export function PostDetailPage({ id, client = authApi }: { id: string; client?: 
   const canPublishPost = canPublishMarketplacePosts(user);
   return (
     <MarketplaceShell client={client}>
-      <div className={styles.page}>
-        <Link className={styles.backLink} href={canPublishPost ? '/posts/new' : '/'}>
-          <span aria-hidden="true">‹</span> {canPublishPost ? 'Đăng tin' : 'Trang chủ'}
-        </Link>
+      <div className={`${styles.page} ${styles.listingPage}`}>
+        <nav className={styles.listingBreadcrumb} aria-label="Vị trí hiện tại">
+          <Link href="/">Trang chủ</Link>
+          <span aria-hidden="true">›</span>
+          <span aria-current="page">Chi tiết tin</span>
+        </nav>
         {canReadPost ? (
           <PostDetailContent
             key={id}
