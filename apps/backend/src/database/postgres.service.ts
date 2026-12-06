@@ -145,6 +145,48 @@ export class PostgresService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
+  /**
+   * Acquires a PostgreSQL session advisory lock on a dedicated `PoolClient`,
+   * runs `callback`, and always unlocks on the SAME client before releasing it.
+   *
+   * Using a single pinned client is required because session-level advisory
+   * locks are owned by the backend session that acquired them; a `pool.query`
+   * unlock could hit a different connection and leak the lock forever.
+   */
+  async withAdvisoryLock<T>(
+    lockKey: number,
+    callback: () => Promise<T>,
+  ): Promise<{ acquired: boolean; result?: T }> {
+    if (!this.pool) {
+      throw new Error(
+        'Database connection pool is not configured. Please supply valid PostgreSQL credentials.',
+      );
+    }
+
+    const client = await this.pool.connect();
+    let acquired = false;
+    try {
+      const lockRes = await client.query<{ acquired: boolean }>(
+        `SELECT pg_try_advisory_lock($1) AS "acquired";`,
+        [lockKey],
+      );
+      acquired = lockRes.rows[0]?.acquired === true;
+      if (!acquired) {
+        return { acquired: false };
+      }
+
+      const result = await callback();
+      return { acquired: true, result };
+    } finally {
+      if (acquired) {
+        await client
+          .query(`SELECT pg_advisory_unlock($1);`, [lockKey])
+          .catch(() => undefined);
+      }
+      client.release();
+    }
+  }
+
   getPool(): Pool | null {
     return this.pool;
   }

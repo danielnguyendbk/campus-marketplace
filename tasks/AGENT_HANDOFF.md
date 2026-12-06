@@ -4,6 +4,75 @@ Tài liệu này là kênh bàn giao trạng thái công việc giữa các AI A
 
 ---
 
+### Cập nhật Backend — Sửa lỗi Review `CMP-23` & `CMP-24` (Hạng mục `#1`–`#6`) (2026-12-06)
+
+- **Người thực hiện:** Backend Agent (theo kế hoạch đã duyệt `cmp_23_24_review_fixes_plan.md`).
+- **Branch:** `feat/cmp-23-24` (nền `1fe82a2`), Backend-only + tài liệu; **không chỉnh sửa** `apps/frontend/`, `packages/api-contract/openapi.yaml`, `database/`; không kết nối Supabase thật, không chạy `DROP SCHEMA`.
+- **Nội dung đã triển khai:**
+  1. **`#2` (HIGH) — `PostgresService.withAdvisoryLock()` (`apps/backend/src/database/postgres.service.ts`):** Giữ một `PoolClient` cố định (`pool.connect()`) cho `pg_try_advisory_lock` + `pg_advisory_unlock`, luôn unlock trên **cùng session** trong `finally` rồi `release()`, tránh leak lock vĩnh viễn. `ReportDeadlineJob` (`420261205`) và `ReputationEvaluationJob` (`420261206`) đã chuyển sang dùng method này, bỏ toàn bộ `pg_try_advisory_lock`/`pg_advisory_unlock` qua `pool.query`.
+  2. **`#1` (HIGH) — Dedupe xuyên chu kỳ (`ReputationRepository`):** `VALID_NO_RESPONSE_REPORTS_CTE` và `findEligibleNoResponseReports` tính `ROW_NUMBER()` trên **toàn bộ** report `NO_RESPONSE` (`buyer_id <> seller_id`) rồi mới lọc `rn = 1 AND "reputation_event_id" IS NULL` ở truy vấn ngoài; báo cáo trùng của một report đã được đếm không thể thăng hạng thành `rn = 1` ở chu kỳ sau (chặt AC4).
+  3. **`#3` (MEDIUM) — Quan sát & dừng sớm (`ReputationRepository`, `ReputationService`, `ReputationEvaluationJob`):** Thêm `Logger.warn` khi `reputation_no_response_threshold_k` sai định dạng/ngoài `[3,5]` hoặc lỗi đọc DB; `ReputationEvaluationSummary` bổ sung `hasMoreCandidates` (`candidateSellerIds.length >= sellerBatchLimit`) và job dừng ngay khi `eventsCreated === 0 || !hasMoreCandidates` (không quét dư lượt DB).
+  4. **`#4` (MEDIUM) — Phân biệt 422/409 (`ReportsService.submitSellerResponse`):** Khi `UPDATE` trả `null`, re-read bản ghi trong **cùng transaction**: còn `WAITING_SELLER_RESPONSE` ⇒ `422 SELLER_RESPONSE_DEADLINE_EXCEEDED`; ngược lại ⇒ `409 INVALID_REPORT_STATUS`. Evidence files vẫn được rollback xóa best-effort ở cả hai nhánh.
+  5. **`#5` (MEDIUM) — Chống MIME spoofing (`ReportEvidenceStorageService`):** Helper `matchesMagicBytes()` kiểm tra JPEG (`FF D8 FF`), PNG (`89 50 4E 47 0D 0A 1A 0A`), WebP (`RIFF....WEBP`), PDF (`%PDF-`) sau bước kiểm tra kích thước ⇒ `415 UNSUPPORTED_MEDIA_TYPE` khi nội dung không khớp `Content-Type`.
+  6. **`#6` (LOW) — Tệp rỗng:** `file.size <= 0` trả `400 VALIDATION_FAILED` (giữ `413 PAYLOAD_TOO_LARGE` cho `> 5 MB`).
+- **Kiểm chứng (DoD):**
+  - Backend Unit Jest (`npx jest --maxWorkers=2 --testPathIgnorePatterns "modules.verification.services.storage\.service\.spec\.ts"`): **PASS 407/407 tests** (55 suites; `postgres.service.spec.ts` giữ nguyên 4 test CMP-34 và thêm 3 test `withAdvisoryLock`).
+  - Backend E2E Jest (`npx jest --config ./test/jest-e2e.json --maxWorkers=2 --testPathIgnorePatterns "cmp37-otp-race-isolated-db|security-round2"`): **PASS 201/201 tests** (17 suites), gồm regression mới cho `#1` (trùng báo cáo xuyên chu kỳ: `5.0 → 4.9`, giữ `4.9` khi chưa đủ 3 report mới, `4.9 → 4.8` khi đủ), `#5` (`415` MIME spoofing) và `#6` (`400` tệp 0 byte) trong `test/reports-seller-response.e2e-spec.ts`.
+  - `npx -y pnpm@10.14.0 typecheck`: **PASS**; `npx -y pnpm@10.14.0 lint`: **PASS** (0 warnings/0 errors); `npx -y pnpm@10.14.0 build`: **PASS** (`nest build` + `next build` 12/12 routes).
+- **File thay đổi / thêm mới:** `apps/backend/src/database/postgres.service.ts`, `apps/backend/src/database/postgres.service.spec.ts`, `apps/backend/src/jobs/report-deadline.job.ts`, `apps/backend/src/jobs/report-deadline.job.spec.ts`, `apps/backend/src/jobs/reputation-evaluation.job.ts`, `apps/backend/src/jobs/reputation-evaluation.job.spec.ts`, `apps/backend/src/modules/reputation/reputation.types.ts`, `apps/backend/src/modules/reputation/reputation.service.ts`, `apps/backend/src/modules/reputation/reputation.service.spec.ts`, `apps/backend/src/modules/reputation/repositories/reputation.repository.ts`, `apps/backend/src/modules/reputation/repositories/reputation.repository.spec.ts`, `apps/backend/src/modules/reports/reports.service.ts`, `apps/backend/src/modules/reports/reports.service.spec.ts`, `apps/backend/src/modules/reports/services/report-evidence-storage.service.ts`, `apps/backend/src/modules/reports/services/report-evidence-storage.service.spec.ts`, `apps/backend/test/reports-seller-response.e2e-spec.ts`, `apps/backend/test/reputation.e2e-spec.ts`, `tasks/AGENT_HANDOFF.md`.
+- **Lưu ý cho Agent kế tiếp:** Thay đổi mới **chưa commit, chưa push, chưa mở Pull Request** (chờ người dùng xác nhận). Toàn bộ hạng mục `#1`–`#6` đã xong và xanh; không còn việc treo trong kế hoạch `cmp_23_24_review_fixes_plan.md`.
+
+---
+
+### Cập nhật Backend — `CMP-24` (`BE-02-T09`, `FR-16`, `BR-15`..`BR-18`, `AT-08`): Hệ thống tính điểm uy tín người bán (Reputation Engine & Audit API) (2026-12-06)
+
+- **Người thực hiện:** Backend Agent (theo kế hoạch đã duyệt `cmp_24_reputation_engine_plan.md`).
+- **Branch:** `feat/cmp-23-24` (kế tiếp `CMP-23`), Backend-only + tài liệu; **không chỉnh sửa** `apps/frontend/`, `packages/api-contract/openapi.yaml`, `database/` (schema đã đủ).
+- **Nội dung đã triển khai:**
+  1. **`ReputationModule` (`apps/backend/src/modules/reputation/`, đăng ký vào `AppModule`):**
+     - `reputation.types.ts` + `dto/list-reputation-events.dto.ts`: Hằng số `reputation_no_response_threshold_k` (`3..5`, mặc định `3`), `0.0–5.0`, bước trừ `0.1`; DTO `page`/`limit` (`1..100`)/`sellerId` (UUID v4); `ReputationEventResponse` khớp 8 field OpenAPI `ReputationEvent` (`additionalProperties: false`).
+     - `ReputationRepository`: SQL-first tham số hóa — đọc `K` **ngoài transaction** (`postgresService.query`, fallback `3` khi thiếu/không phải số nguyên/ngoài `[3,5]`/lỗi đọc để tránh `25P02`); `findCandidateSellerIds` dùng CTE + `ROW_NUMBER() OVER (PARTITION BY seller_id, buyer_id, post_id, reason_code)`, chỉ lấy `status = 'NO_RESPONSE'`, `reputation_event_id IS NULL`, chủ tài khoản `deleted_at IS NULL`, `HAVING COUNT(*) >= K`; `findEligibleNoResponseReports` dedupe `(buyer_id, post_id, reason_code)` sắp xếp cũ trước; `lockActiveSellerForUpdate` (`FOR UPDATE`); `insertReputationEventIdempotent` (`ON CONFLICT (report_cycle_key) DO NOTHING`); `linkReportsToReputationEvent` (chỉ cập nhật report `NO_RESPONSE` chưa gán); `updateSellerReputationScore`; `insertSystemAuditLog` (`actor_type = 'SYSTEM'`, action `REPUTATION_DEDUCTED`, target `REPUTATION_EVENT`); `listReputationEvents` (đọc + phân trang + lọc `sellerId`).
+     - `ReputationService`: `buildReportCycleKey` tất định (`no_response:{sellerId}:k{K}:{sha256 16 hex}` của sorted report ids, `<= 255` ký tự); `computeDeductionScores` clamp `[0.0, 5.0]`, làm tròn 1 chữ số, sàn `0.0` với `delta = 0.0` (không âm, không tự khóa tài khoản — `BR-18`); `evaluatePendingCycles` chia lô đúng `K` (dư giữ lại chu kỳ sau), mỗi lô một transaction: lock seller → insert event idempotent (`null` = replay thì bỏ qua, không đổi điểm/không ghi audit) → link đúng `K` report (thiếu dòng ⇒ ném `CycleClaimConflictError` để rollback, không trừ điểm) → update điểm → audit `SYSTEM`; `listReputationEvents` trả `PaginatedResult` để `TransformInterceptor` bọc đúng `ReputationEventPage`.
+     - `AdminReputationController`: `@Controller('admin/reputation-events')` + `@Get()` bảo vệ `JwtAuthGuard` + `ActiveAccountGuard` + `RolesGuard` (`@Roles('ADMIN')`), **không** có `POST`/`PATCH`/`PUT`/`DELETE`.
+  2. **Job định kỳ (`apps/backend/src/jobs/reputation-evaluation.job.ts`, đăng ký trong `JobsModule`):** Advisory lock `420261206` (`pg_try_advisory_lock`/`pg_advisory_unlock` trong `finally`), chu kỳ 15 phút, tắt khi `NODE_ENV === 'test'` hoặc `ENABLE_REPUTATION_EVALUATION_CRON === 'false'`, chạy tối đa 20 batch x 100 seller và dừng sớm khi batch không tạo event; export `runEvaluationCycle()` cho test/trigger thủ công.
+- **Kiểm chứng (DoD):**
+  - `npx tsc --noEmit` (trong `apps/backend`): **PASS**.
+  - `npx -y pnpm@10.14.0 lint`: **PASS** (0 warnings/0 errors).
+  - `npx -y pnpm@10.14.0 typecheck`: **PASS**.
+  - Backend Unit Jest (`npx jest --maxWorkers=2 --testPathIgnorePatterns "modules.verification.services.storage\.service\.spec\.ts"`): **PASS 398/398 tests** (55 suites, gồm 4 suite mới `reputation.repository.spec.ts`, `reputation.service.spec.ts`, `admin-reputation.controller.spec.ts`, `reputation-evaluation.job.spec.ts`).
+  - Backend E2E Jest (`npx jest --config ./test/jest-e2e.json --maxWorkers=2 --testPathIgnorePatterns "cmp37-otp-race-isolated-db|security-round2"`): **PASS 200/200 tests** (17 suites, gồm `test/reputation.e2e-spec.ts` 7 kịch bản, dùng `InMemoryPostgresForReputation`, không kết nối Supabase thật, không `DROP SCHEMA`, không xóa file thật).
+  - `npx -y pnpm@10.14.0 build`: **PASS** (`nest build` + `next build` 12/12 routes).
+- **Quyết định cần lưu ý:** Theo đề xuất trong kế hoạch, khi `beforeScore = 0.0` vẫn tạo `reputation_events` với `delta = 0.0`, `before_score = 0.0`, `after_score = 0.0`, gắn đủ `K` report để khóa sổ chu kỳ (tránh job quét lặp vô hạn) và **không** tự `SUSPENDED`. `reports` không có cột `deleted_at` trong schema v1.2 nên query chỉ lọc theo `status` + `reputation_event_id` (không tham chiếu cột không tồn tại).
+- **File thay đổi / thêm mới:** `apps/backend/src/modules/reputation/**`, `apps/backend/src/jobs/reputation-evaluation.job.ts`, `apps/backend/src/jobs/reputation-evaluation.job.spec.ts`, `apps/backend/src/jobs/jobs.module.ts`, `apps/backend/src/app.module.ts`, `apps/backend/test/reputation.e2e-spec.ts`, `docs/api/api_implementation_status.md`, `tasks/AGENT_HANDOFF.md`.
+- **Lưu ý cho Agent kế tiếp:** Đã commit cục bộ, tách riêng trên nhánh `feat/cmp-23-24`: `6721fda` (CMP-23) rồi tới commit CMP-24 ngay sau đó; **chưa push và chưa mở Pull Request** (chờ người dùng xác nhận). AC5 mới xác minh qua API `GET /posts/{id}` + `GET /admin/reputation-events`; chưa có task Frontend hiển thị điểm uy tín nếu cần UI riêng.
+
+---
+
+### Cập nhật Backend — `CMP-23` (`FR-14`, `BR-13`, `BR-14`, `BR-15`): Seller Đọc Báo cáo, Gửi Giải trình + Chứng cứ & Job Quá hạn `NO_RESPONSE` (2026-12-05)
+
+- **Người thực hiện:** Backend Agent (theo kế hoạch đã duyệt `cmp_23_seller_response_plan.md`).
+- **Branch:** `feat/cmp-23-24` (nền `49b7d5f`; tuân thủ nghiêm ngặt Code Ownership Backend-only, không chỉnh sửa `apps/frontend/`, `packages/api-contract/openapi.yaml`, `database/`).
+- **Nội dung đã triển khai:**
+  1. **Lưu trữ tệp chứng cứ riêng tư (`ReportEvidenceStorageService` — `apps/backend/src/modules/reports/services/report-evidence-storage.service.ts`):**
+     - Quy tắc chứng cứ: tối đa `5` tệp, tối đa `5 MB/tệp` (`413 PAYLOAD_TOO_LARGE` nếu vượt biên hoặc rỗng, `400 VALIDATION_FAILED` nếu `> 5` tệp), MIME allowlist `image/jpeg | image/png | image/webp | application/pdf` (`415 UNSUPPORTED_MEDIA_TYPE`).
+     - Lưu cô lập dưới prefix `report-evidences/{reportId}/...` (tách biệt hoàn toàn khỏi `attachments/`, `posts/`, `student-cards/`/`evidences/`); không ghi/xóa file thật khi `NODE_ENV === 'test'`; rollback xóa best-effort nếu transaction DB lỗi.
+  2. **Mở rộng `ReportsModule` (`reports.controller.ts`, `reports.service.ts`, `reports.repository.ts`, `reports.types.ts`):**
+     - `POST /api/v1/reports/:reportId/seller-response`: hỗ trợ đồng thời `application/json` và `multipart/form-data` (`evidences[]`), validate quyền seller, trạng thái `WAITING_SELLER_RESPONSE` và hạn `response_deadline_at` trước khi lưu file, kiểm tra race condition quá hạn ở SQL (`response_deadline_at >= clock_timestamp()`), cập nhật `seller_evidence_keys` trong `withTransaction`, ẩn hoàn toàn `seller_evidence_keys` khỏi `ReportDto`, thông báo toàn bộ active `ADMIN` (`REPORT_SELLER_RESPONDED`) và ghi `audit_logs`.
+     - `GET /api/v1/me/reports`: mở rộng truy vấn `WHERE "buyer_id" = $1 OR "seller_id" = $1` (Phương án A đã duyệt) để người bán tự xem danh sách báo cáo nhắm vào mình bên cạnh `GET /api/v1/reports/:reportId`.
+     - Đưa `getResponseDeadlineHours()` ra ngoài `withTransaction` (`postgresService.query` + fallback `48h`) để tránh lỗi abort transaction (`25P02`) trên PostgreSQL thật.
+  3. **Job xử lý quá hạn phản hồi (`ReportDeadlineJob` — `apps/backend/src/jobs/report-deadline.job.ts`, đăng ký trong `JobsModule`):**
+     - Định kỳ 15 phút (tắt khi `NODE_ENV === 'test'`), giữ PostgreSQL advisory lock (`420261205`), chuyển nguyên tử các báo cáo quá `response_deadline_at` từ `WAITING_SELLER_RESPONSE → NO_RESPONSE`, tăng `users.no_response_count` (+1), giữ `resolved_at = NULL`, `resolved_by = NULL`, `resolution_note = NULL`, không tự ẩn bài hay khóa tài khoản, thông báo `REPORT_NO_RESPONSE` tới Admin & Seller và ghi `audit_logs` (`actor_type = 'SYSTEM'`, action `REPORT_NO_RESPONSE_TIMEOUT`).
+- **Kiểm chứng toàn diện (DoD):**
+  - `npx -y pnpm@10.14.0 lint`: **PASS** (0 warnings, 0 errors trên `@campus/*`).
+  - `npx -y pnpm@10.14.0 typecheck`: **PASS** (0 errors toàn workspace).
+  - Frontend Vitest (`npx -y pnpm@10.14.0 --filter @campus/frontend test`): **PASS 120/120 tests** (2 files).
+  - Backend Unit Jest (`npx jest --maxWorkers=2 --testPathIgnorePatterns "modules.verification.services.storage\.service\.spec\.ts"`): **PASS 373/373 tests** (51 suites, gồm `report-evidence-storage.service.spec.ts` và `report-deadline.job.spec.ts`).
+  - Backend E2E Jest (`npx jest --config ./test/jest-e2e.json --maxWorkers=2 --testPathIgnorePatterns "cmp37-otp-race-isolated-db|security-round2"`): **PASS 193/193 tests** (16 suites, gồm `test/reports-seller-response.e2e-spec.ts` phủ đủ AC1–AC5 với `InMemoryPostgresForSellerResponse`, không kết nối Supabase thật và không `DROP SCHEMA`).
+  - `npx -y pnpm@10.14.0 build`: **PASS** (`nest build` + `next build` 12/12 routes).
+- **File thay đổi / thêm mới:** `apps/backend/src/modules/reports/services/report-evidence-storage.service.ts`, `apps/backend/src/modules/reports/services/report-evidence-storage.service.spec.ts`, `apps/backend/src/modules/reports/reports.types.ts`, `apps/backend/src/modules/reports/repositories/reports.repository.ts`, `apps/backend/src/modules/reports/repositories/reports.repository.spec.ts`, `apps/backend/src/modules/reports/reports.service.ts`, `apps/backend/src/modules/reports/reports.service.spec.ts`, `apps/backend/src/modules/reports/reports.controller.ts`, `apps/backend/src/modules/reports/reports.controller.spec.ts`, `apps/backend/src/modules/reports/reports.module.ts`, `apps/backend/src/jobs/report-deadline.job.ts`, `apps/backend/src/jobs/report-deadline.job.spec.ts`, `apps/backend/src/jobs/jobs.module.ts`, `apps/backend/test/reports.e2e-spec.ts`, `apps/backend/test/reports-seller-response.e2e-spec.ts`, `docs/api/api_implementation_status.md`, `tasks/AGENT_HANDOFF.md`.
+
+---
+
 ### Cập nhật Backend — `CMP-20` (Sprint 5): Admin Tiếp nhận & Xử lý Báo cáo Vi phạm (`GET /admin/reports`, `GET /admin/reports/:reportId`, `PATCH /admin/reports/:reportId`) (2026-12-04)
 
 - **Người thực hiện:** Quốc Thái Nguyễn (`BE-01` — Backend Tech Lead).

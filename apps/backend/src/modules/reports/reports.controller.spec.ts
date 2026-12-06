@@ -90,13 +90,17 @@ describe('ReportsController', () => {
     reportsServiceMock.submitSellerResponse.mockResolvedValueOnce({
       id: 'report-1',
     } as never);
-    await controller.submitSellerResponse('report-1', user, {
-      response: 'Giải trình',
-    });
+    await controller.submitSellerResponse(
+      'report-1',
+      user,
+      { response: 'Giải trình' },
+      [],
+    );
     expect(reportsServiceMock.submitSellerResponse).toHaveBeenCalledWith(
       'report-1',
       user,
       { response: 'Giải trình' },
+      [],
     );
   });
 });

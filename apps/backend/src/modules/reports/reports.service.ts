@@ -18,6 +18,7 @@ import {
   ReportRow,
 } from './reports.types';
 import { ReportsRepository } from './repositories/reports.repository';
+import { ReportEvidenceStorageService } from './services/report-evidence-storage.service';
 import { ReportStateMachine } from './state/report-state-machine';
 
 @Injectable()
@@ -25,6 +26,7 @@ export class ReportsService {
   constructor(
     private readonly postgresService: PostgresService,
     private readonly reportsRepository: ReportsRepository,
+    private readonly evidenceStorage: ReportEvidenceStorageService,
   ) {}
 
   /**
@@ -55,6 +57,9 @@ export class ReportsService {
         ],
       });
     }
+
+    const deadlineHours =
+      await this.reportsRepository.getResponseDeadlineHours();
 
     const created = await this.postgresService.withTransaction(async (client) => {
       const post = await this.reportsRepository.findPostForReport(
@@ -121,8 +126,6 @@ export class ReportsService {
       }
 
       const initialStatus = ReportStateMachine.getInitialPersistedStatus();
-      const deadlineHours =
-        await this.reportsRepository.getResponseDeadlineHours(client);
 
       let inserted: ReportRow;
       try {
@@ -254,13 +257,14 @@ export class ReportsService {
   }
 
   /**
-   * Submits a seller explanation before `response_deadline_at`, transitioning the
-   * report from `WAITING_SELLER_RESPONSE` to `UNDER_REVIEW` and notifying admins.
+   * Submits a seller explanation (optionally with evidence files) before
+   * `response_deadline_at`, transitioning `WAITING_SELLER_RESPONSE` -> `UNDER_REVIEW`.
    */
   async submitSellerResponse(
     reportId: string,
     seller: AuthenticatedUser,
     dto: SellerResponseDto,
+    files: Express.Multer.File[] = [],
   ): Promise<ReportDto> {
     if (seller.role === 'ADMIN') {
       throw new ForbiddenException({
@@ -283,78 +287,130 @@ export class ReportsService {
       });
     }
 
-    const updated = await this.postgresService.withTransaction(async (client) => {
-      const report = await this.reportsRepository.findReportById(
-        reportId,
-        client,
-      );
-      if (!report) {
-        throw new NotFoundException({
-          code: 'REPORT_NOT_FOUND',
-          message: 'Không tìm thấy báo cáo.',
-        });
-      }
+    this.evidenceStorage.validateFiles(files);
 
-      if (report.seller_id !== seller.id) {
-        throw new ForbiddenException({
-          code: 'FORBIDDEN_RESOURCE',
-          message: 'Chỉ người bán bị báo cáo mới được gửi giải trình.',
-        });
-      }
+    // Pre-check ownership, status, and deadline before storing any evidence files.
+    const precheck = await this.reportsRepository.findReportById(reportId);
+    if (!precheck) {
+      throw new NotFoundException({
+        code: 'REPORT_NOT_FOUND',
+        message: 'Không tìm thấy báo cáo.',
+      });
+    }
+    if (precheck.seller_id !== seller.id) {
+      throw new ForbiddenException({
+        code: 'FORBIDDEN_RESOURCE',
+        message: 'Chỉ người bán bị báo cáo mới được gửi giải trình.',
+      });
+    }
+    ReportStateMachine.assertCanSellerRespond(precheck.status);
+    if (Date.now() > new Date(precheck.response_deadline_at).getTime()) {
+      throw new UnprocessableEntityException({
+        code: 'SELLER_RESPONSE_DEADLINE_EXCEEDED',
+        message: 'Đã quá thời hạn giải trình cho báo cáo này.',
+      });
+    }
 
-      ReportStateMachine.assertCanSellerRespond(report.status);
+    const evidenceKeys = await this.evidenceStorage.saveEvidences(
+      reportId,
+      files,
+    );
 
-      const deadlineMs = new Date(report.response_deadline_at).getTime();
-      if (Date.now() > deadlineMs) {
-        throw new UnprocessableEntityException({
-          code: 'SELLER_RESPONSE_DEADLINE_EXCEEDED',
-          message: 'Đã quá thời hạn giải trình cho báo cáo này.',
-        });
-      }
+    try {
+      const updated = await this.postgresService.withTransaction(
+        async (client) => {
+          const report = await this.reportsRepository.findReportById(
+            reportId,
+            client,
+          );
+          if (!report) {
+            throw new NotFoundException({
+              code: 'REPORT_NOT_FOUND',
+              message: 'Không tìm thấy báo cáo.',
+            });
+          }
 
-      const nextReport = await this.reportsRepository.submitSellerResponse(
-        reportId,
-        trimmed,
-        client,
-      );
-      if (!nextReport) {
-        throw new ConflictException({
-          code: 'INVALID_REPORT_STATUS',
-          message: 'Báo cáo hiện không ở trạng thái chờ người bán giải trình.',
-        });
-      }
+          if (report.seller_id !== seller.id) {
+            throw new ForbiddenException({
+              code: 'FORBIDDEN_RESOURCE',
+              message: 'Chỉ người bán bị báo cáo mới được gửi giải trình.',
+            });
+          }
 
-      const adminIds = await this.reportsRepository.findActiveAdminIds(client);
-      for (const adminId of adminIds) {
-        await this.reportsRepository.insertNotification(
-          {
-            recipientId: adminId,
-            type: 'REPORT_SELLER_RESPONDED',
-            title: 'Người bán đã phản hồi báo cáo',
-            content: `Người bán đã gửi giải trình cho báo cáo ${nextReport.id}. Báo cáo đã chuyển sang trạng thái chờ Admin xem xét.`,
-            referenceId: nextReport.id,
-          },
-          client,
-        );
-      }
+          ReportStateMachine.assertCanSellerRespond(report.status);
 
-      await this.reportsRepository.insertAuditLog(
-        {
-          actorId: seller.id,
-          action: 'REPORT_SELLER_RESPONDED',
-          targetId: nextReport.id,
-          details: {
-            postId: nextReport.post_id,
-            buyerId: nextReport.buyer_id,
-          },
+          const deadlineMs = new Date(report.response_deadline_at).getTime();
+          if (Date.now() > deadlineMs) {
+            throw new UnprocessableEntityException({
+              code: 'SELLER_RESPONSE_DEADLINE_EXCEEDED',
+              message: 'Đã quá thời hạn giải trình cho báo cáo này.',
+            });
+          }
+
+          const nextReport = await this.reportsRepository.submitSellerResponse(
+            reportId,
+            trimmed,
+            evidenceKeys,
+            client,
+          );
+          if (!nextReport) {
+            const latest = await this.reportsRepository.findReportById(
+              reportId,
+              client,
+            );
+            if (latest && latest.status === 'WAITING_SELLER_RESPONSE') {
+              throw new UnprocessableEntityException({
+                code: 'SELLER_RESPONSE_DEADLINE_EXCEEDED',
+                message: 'Đã quá thời hạn giải trình cho báo cáo này.',
+              });
+            }
+            throw new ConflictException({
+              code: 'INVALID_REPORT_STATUS',
+              message:
+                'Báo cáo hiện không ở trạng thái chờ người bán giải trình.',
+            });
+          }
+
+          const adminIds =
+            await this.reportsRepository.findActiveAdminIds(client);
+          for (const adminId of adminIds) {
+            await this.reportsRepository.insertNotification(
+              {
+                recipientId: adminId,
+                type: 'REPORT_SELLER_RESPONDED',
+                title: 'Người bán đã phản hồi báo cáo',
+                content: `Người bán đã gửi giải trình cho báo cáo ${nextReport.id}. Báo cáo đã chuyển sang trạng thái chờ Admin xem xét.`,
+                referenceId: nextReport.id,
+              },
+              client,
+            );
+          }
+
+          await this.reportsRepository.insertAuditLog(
+            {
+              actorId: seller.id,
+              action: 'REPORT_SELLER_RESPONDED',
+              targetId: nextReport.id,
+              details: {
+                postId: nextReport.post_id,
+                buyerId: nextReport.buyer_id,
+                evidenceCount: evidenceKeys.length,
+              },
+            },
+            client,
+          );
+
+          return nextReport;
         },
-        client,
       );
 
-      return nextReport;
-    });
-
-    return this.toDto(updated);
+      return this.toDto(updated);
+    } catch (error) {
+      await Promise.all(
+        evidenceKeys.map((key) => this.evidenceStorage.deleteEvidence(key)),
+      );
+      throw error;
+    }
   }
 
   private toDto(row: ReportRow): ReportDto {

@@ -1,3 +1,4 @@
+import { Pool, PoolClient } from 'pg';
 import { PostgresService } from './postgres.service';
 
 describe('PostgresService', () => {
@@ -94,6 +95,89 @@ describe('PostgresService', () => {
       expect(health.message).toBe('PostgreSQL connection healthy');
       expect(typeof health.latencyMs).toBe('number');
       expect(mockClient.release).toHaveBeenCalled();
+    });
+  });
+
+  describe('withAdvisoryLock (CMP-23/CMP-24 review fix #2)', () => {
+    const LOCK_KEY = 420261206;
+
+    const buildService = (client: Partial<PoolClient>) => {
+      const lockService = new PostgresService();
+      (lockService as unknown as { pool: Pool }).pool = {
+        connect: jest.fn().mockResolvedValue(client),
+        end: jest.fn().mockResolvedValue(undefined),
+        on: jest.fn(),
+      } as unknown as Pool;
+      return lockService;
+    };
+
+    it('does not run the callback or unlock when another session holds the lock', async () => {
+      const client = {
+        query: jest.fn().mockResolvedValue({ rows: [{ acquired: false }] }),
+        release: jest.fn(),
+      } as unknown as PoolClient;
+      const lockService = buildService(client);
+      const callback = jest.fn();
+
+      const result = await lockService.withAdvisoryLock(LOCK_KEY, callback);
+
+      expect(result).toEqual({ acquired: false });
+      expect(callback).not.toHaveBeenCalled();
+      expect(client.query).toHaveBeenCalledTimes(1);
+      expect(client.query).toHaveBeenCalledWith(
+        expect.stringContaining('pg_try_advisory_lock'),
+        [LOCK_KEY],
+      );
+      expect(client.release).toHaveBeenCalledTimes(1);
+    });
+
+    it('runs the callback and unlocks on the SAME client before releasing it', async () => {
+      const client = {
+        query: jest
+          .fn()
+          .mockResolvedValueOnce({ rows: [{ acquired: true }] })
+          .mockResolvedValueOnce({ rows: [{ pg_advisory_unlock: true }] }),
+        release: jest.fn(),
+      } as unknown as PoolClient;
+      const lockService = buildService(client);
+      const callback = jest.fn().mockResolvedValue('done');
+
+      const result = await lockService.withAdvisoryLock(LOCK_KEY, callback);
+
+      expect(result).toEqual({ acquired: true, result: 'done' });
+      expect(callback).toHaveBeenCalledTimes(1);
+      expect(client.query).toHaveBeenNthCalledWith(
+        2,
+        expect.stringContaining('pg_advisory_unlock'),
+        [LOCK_KEY],
+      );
+      expect(client.release).toHaveBeenCalledTimes(1);
+      expect(
+        (client.query as jest.Mock).mock.invocationCallOrder[1],
+      ).toBeLessThan((client.release as jest.Mock).mock.invocationCallOrder[0]);
+    });
+
+    it('still unlocks on the same client and rethrows when the callback fails', async () => {
+      const client = {
+        query: jest
+          .fn()
+          .mockResolvedValueOnce({ rows: [{ acquired: true }] })
+          .mockResolvedValueOnce({ rows: [{ pg_advisory_unlock: true }] }),
+        release: jest.fn(),
+      } as unknown as PoolClient;
+      const lockService = buildService(client);
+      const callback = jest.fn().mockRejectedValue(new Error('evaluation failed'));
+
+      await expect(
+        lockService.withAdvisoryLock(LOCK_KEY, callback),
+      ).rejects.toThrow('evaluation failed');
+
+      expect(client.query).toHaveBeenNthCalledWith(
+        2,
+        expect.stringContaining('pg_advisory_unlock'),
+        [LOCK_KEY],
+      );
+      expect(client.release).toHaveBeenCalledTimes(1);
     });
   });
 });

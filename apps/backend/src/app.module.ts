@@ -12,6 +12,7 @@ import { FeedModule } from './modules/feed/feed.module';
 import { HealthModule } from './modules/health/health.module';
 import { PostsModule } from './modules/posts/posts.module';
 import { ReportsModule } from './modules/reports/reports.module';
+import { ReputationModule } from './modules/reputation/reputation.module';
 import { UserModule } from './modules/user/user.module';
 import { VerificationModule } from './modules/verification/verification.module';
 import { JobsModule } from './jobs/jobs.module';
@@ -38,6 +39,7 @@ import { JobsModule } from './jobs/jobs.module';
     UserModule,
     FeedModule,
     ReportsModule,
+    ReputationModule,
     AdminUsersModule,
     AdminReportsModule,
     JobsModule,
