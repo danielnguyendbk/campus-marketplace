@@ -52,7 +52,7 @@ Tài liệu này theo dõi trạng thái triển khai thực tế của toàn b�
 | 31 | `GET` | `/admin/users` | Admin Users & Audit | Danh sách người dùng hệ thống | **Implemented & Tested (CMP-18)** | `CMP-18` |
 | 32 | `PATCH` | `/admin/users/{userId}/status` | Admin Users & Audit | Khóa/Mở khóa tài khoản (SUSPENDED) | **Implemented & Tested (CMP-18)** | `CMP-18` |
 | 33 | `GET` | `/admin/audit-logs` | Admin Users & Audit | Xem nhật ký thao tác quản trị | Contract Defined | `TASK-BE-AUDIT-01` |
-| 34 | `GET` | `/admin/reputation-events` | Admin Users & Audit | Lịch sử biến động điểm uy tín | Contract Defined | `TASK-BE-AUDIT-02` |
+| 34 | `GET` | `/admin/reputation-events` | Admin Users & Audit | Lịch sử biến động điểm uy tín | **Implemented & Tested (CMP-24)** | `BE-02-T09` |
 | 35 | `GET` | `/admin/reports/{reportId}` | Admin Reports | Chi tiết hồ sơ tố cáo kèm bằng chứng | Contract Defined | `TASK-BE-ADMREP-02` |
 
 ---

@@ -4,6 +4,30 @@ Tài liệu này là kênh bàn giao trạng thái công việc giữa các AI A
 
 ---
 
+### Cập nhật Backend — `CMP-24` (`BE-02-T09`, `FR-16`, `BR-15`..`BR-18`, `AT-08`): Hệ thống tính điểm uy tín người bán (Reputation Engine & Audit API) (2026-12-06)
+
+- **Người thực hiện:** Backend Agent (theo kế hoạch đã duyệt `cmp_24_reputation_engine_plan.md`).
+- **Branch:** `feat/cmp-23-24` (kế tiếp `CMP-23`), Backend-only + tài liệu; **không chỉnh sửa** `apps/frontend/`, `packages/api-contract/openapi.yaml`, `database/` (schema đã đủ).
+- **Nội dung đã triển khai:**
+  1. **`ReputationModule` (`apps/backend/src/modules/reputation/`, đăng ký vào `AppModule`):**
+     - `reputation.types.ts` + `dto/list-reputation-events.dto.ts`: Hằng số `reputation_no_response_threshold_k` (`3..5`, mặc định `3`), `0.0–5.0`, bước trừ `0.1`; DTO `page`/`limit` (`1..100`)/`sellerId` (UUID v4); `ReputationEventResponse` khớp 8 field OpenAPI `ReputationEvent` (`additionalProperties: false`).
+     - `ReputationRepository`: SQL-first tham số hóa — đọc `K` **ngoài transaction** (`postgresService.query`, fallback `3` khi thiếu/không phải số nguyên/ngoài `[3,5]`/lỗi đọc để tránh `25P02`); `findCandidateSellerIds` dùng CTE + `ROW_NUMBER() OVER (PARTITION BY seller_id, buyer_id, post_id, reason_code)`, chỉ lấy `status = 'NO_RESPONSE'`, `reputation_event_id IS NULL`, chủ tài khoản `deleted_at IS NULL`, `HAVING COUNT(*) >= K`; `findEligibleNoResponseReports` dedupe `(buyer_id, post_id, reason_code)` sắp xếp cũ trước; `lockActiveSellerForUpdate` (`FOR UPDATE`); `insertReputationEventIdempotent` (`ON CONFLICT (report_cycle_key) DO NOTHING`); `linkReportsToReputationEvent` (chỉ cập nhật report `NO_RESPONSE` chưa gán); `updateSellerReputationScore`; `insertSystemAuditLog` (`actor_type = 'SYSTEM'`, action `REPUTATION_DEDUCTED`, target `REPUTATION_EVENT`); `listReputationEvents` (đọc + phân trang + lọc `sellerId`).
+     - `ReputationService`: `buildReportCycleKey` tất định (`no_response:{sellerId}:k{K}:{sha256 16 hex}` của sorted report ids, `<= 255` ký tự); `computeDeductionScores` clamp `[0.0, 5.0]`, làm tròn 1 chữ số, sàn `0.0` với `delta = 0.0` (không âm, không tự khóa tài khoản — `BR-18`); `evaluatePendingCycles` chia lô đúng `K` (dư giữ lại chu kỳ sau), mỗi lô một transaction: lock seller → insert event idempotent (`null` = replay thì bỏ qua, không đổi điểm/không ghi audit) → link đúng `K` report (thiếu dòng ⇒ ném `CycleClaimConflictError` để rollback, không trừ điểm) → update điểm → audit `SYSTEM`; `listReputationEvents` trả `PaginatedResult` để `TransformInterceptor` bọc đúng `ReputationEventPage`.
+     - `AdminReputationController`: `@Controller('admin/reputation-events')` + `@Get()` bảo vệ `JwtAuthGuard` + `ActiveAccountGuard` + `RolesGuard` (`@Roles('ADMIN')`), **không** có `POST`/`PATCH`/`PUT`/`DELETE`.
+  2. **Job định kỳ (`apps/backend/src/jobs/reputation-evaluation.job.ts`, đăng ký trong `JobsModule`):** Advisory lock `420261206` (`pg_try_advisory_lock`/`pg_advisory_unlock` trong `finally`), chu kỳ 15 phút, tắt khi `NODE_ENV === 'test'` hoặc `ENABLE_REPUTATION_EVALUATION_CRON === 'false'`, chạy tối đa 20 batch x 100 seller và dừng sớm khi batch không tạo event; export `runEvaluationCycle()` cho test/trigger thủ công.
+- **Kiểm chứng (DoD):**
+  - `npx tsc --noEmit` (trong `apps/backend`): **PASS**.
+  - `npx -y pnpm@10.14.0 lint`: **PASS** (0 warnings/0 errors).
+  - `npx -y pnpm@10.14.0 typecheck`: **PASS**.
+  - Backend Unit Jest (`npx jest --maxWorkers=2 --testPathIgnorePatterns "modules.verification.services.storage\.service\.spec\.ts"`): **PASS 398/398 tests** (55 suites, gồm 4 suite mới `reputation.repository.spec.ts`, `reputation.service.spec.ts`, `admin-reputation.controller.spec.ts`, `reputation-evaluation.job.spec.ts`).
+  - Backend E2E Jest (`npx jest --config ./test/jest-e2e.json --maxWorkers=2 --testPathIgnorePatterns "cmp37-otp-race-isolated-db|security-round2"`): **PASS 200/200 tests** (17 suites, gồm `test/reputation.e2e-spec.ts` 7 kịch bản, dùng `InMemoryPostgresForReputation`, không kết nối Supabase thật, không `DROP SCHEMA`, không xóa file thật).
+  - `npx -y pnpm@10.14.0 build`: **PASS** (`nest build` + `next build` 12/12 routes).
+- **Quyết định cần lưu ý:** Theo đề xuất trong kế hoạch, khi `beforeScore = 0.0` vẫn tạo `reputation_events` với `delta = 0.0`, `before_score = 0.0`, `after_score = 0.0`, gắn đủ `K` report để khóa sổ chu kỳ (tránh job quét lặp vô hạn) và **không** tự `SUSPENDED`. `reports` không có cột `deleted_at` trong schema v1.2 nên query chỉ lọc theo `status` + `reputation_event_id` (không tham chiếu cột không tồn tại).
+- **File thay đổi / thêm mới:** `apps/backend/src/modules/reputation/**`, `apps/backend/src/jobs/reputation-evaluation.job.ts`, `apps/backend/src/jobs/reputation-evaluation.job.spec.ts`, `apps/backend/src/jobs/jobs.module.ts`, `apps/backend/src/app.module.ts`, `apps/backend/test/reputation.e2e-spec.ts`, `docs/api/api_implementation_status.md`, `tasks/AGENT_HANDOFF.md`.
+- **Lưu ý cho Agent kế tiếp:** Đã commit cục bộ, tách riêng trên nhánh `feat/cmp-23-24`: `6721fda` (CMP-23) rồi tới commit CMP-24 ngay sau đó; **chưa push và chưa mở Pull Request** (chờ người dùng xác nhận). AC5 mới xác minh qua API `GET /posts/{id}` + `GET /admin/reputation-events`; chưa có task Frontend hiển thị điểm uy tín nếu cần UI riêng.
+
+---
+
 ### Cập nhật Backend — `CMP-23` (`FR-14`, `BR-13`, `BR-14`, `BR-15`): Seller Đọc Báo cáo, Gửi Giải trình + Chứng cứ & Job Quá hạn `NO_RESPONSE` (2026-12-05)
 
 - **Người thực hiện:** Backend Agent (theo kế hoạch đã duyệt `cmp_23_seller_response_plan.md`).
