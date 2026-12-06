@@ -73,6 +73,27 @@ Tài liệu này là kênh bàn giao trạng thái công việc giữa các AI A
 
 ---
 
+### Cập nhật Backend — `CMP-20` (Sprint 5): Admin Tiếp nhận & Xử lý Báo cáo Vi phạm (`GET /admin/reports`, `GET /admin/reports/:reportId`, `PATCH /admin/reports/:reportId`) (2026-12-04)
+
+- **Người thực hiện:** Quốc Thái Nguyễn (`BE-01` — Backend Tech Lead).
+- **Branch:** `feat/be-cmp-20-admin-reports` (đã đồng bộ lên nền `origin/develop` `49b7d5f`).
+- **Nội dung đã triển khai:**
+  1. **`AdminReportsModule` (`apps/backend/src/modules/admin/`):**
+     - `GET /api/v1/admin/reports`: Phân trang (`page`, `limit`), lọc tùy chọn theo `status` (`ReportStatus`), sắp xếp ưu tiên `UNDER_REVIEW` → `NO_RESPONSE` → `WAITING_SELLER_RESPONSE` → `SUBMITTED` → `RESOLVED/DISMISSED` (`created_at DESC, id DESC`), trả về `ReportPage` chuẩn OpenAPI v1.2 (`additionalProperties: false`).
+     - `GET /api/v1/admin/reports/:reportId`: Validate UUID v4 (`400 VALIDATION_FAILED`), trả về `ReportResponse` chuẩn OpenAPI v1.2 (ẩn `resolvedAt` khi chưa xử lý vì `resolvedAt` không khai báo `nullable: true`), hoặc `404 REPORT_NOT_FOUND`.
+     - `PATCH /api/v1/admin/reports/:reportId`: Validate UUID v4 + `ResolveAdminReportDto` (`decision: RESOLVED | DISMISSED`, `resolutionNote` bắt buộc khác rỗng, `earlyReviewReason` tùy chọn, `forbidNonWhitelisted`). Dùng `withTransaction` + `SELECT ... FOR UPDATE`; chặn xử lý lại báo cáo đã `RESOLVED`/`DISMISSED` (`409 REPORT_ALREADY_RESOLVED`); thực thi **BR-14** (nếu báo cáo còn `SUBMITTED` hoặc `WAITING_SELLER_RESPONSE` chưa hết `response_deadline_at` thì bắt buộc có `earlyReviewReason` -> `400 EARLY_REVIEW_REASON_REQUIRED`, khi hợp lệ đặt `is_early_reviewed = true`); cập nhật `reports`, ghi `audit_logs` (`target_type = 'REPORT'`), và tạo `notifications` cho cả `buyer_id` và `seller_id`.
+     - Bảo vệ bởi `JwtAuthGuard` + `ActiveAccountGuard` + `RolesGuard` (`@Roles('ADMIN')`): chặn `401` (Guest), `403` (`USER`), và `403 ACCOUNT_SUSPENDED`.
+- **Kiểm chứng toàn diện (DoD — sau rebase lên `origin/develop` `49b7d5f`):**
+  - `pnpm lint`: **PASS** (0 warnings, 0 errors trên `@campus/*`).
+  - `pnpm typecheck`: **PASS** (0 errors trên toàn workspace).
+  - `pnpm build`: **PASS** (`nest build` + `next build` 12/12 routes).
+  - Frontend Vitest (`pnpm --filter @campus/frontend test`): **PASS 120/120 tests** (2 files).
+  - Backend Unit Jest (`npx jest --maxWorkers=2 --testPathIgnorePatterns "modules.verification.services.storage\.service\.spec\.ts"`): **PASS 376/376 tests** (51 suites, gồm `admin-reports.service.spec.ts` 7 cases và `admin-reports.repository.spec.ts` 2 cases).
+  - Backend E2E Jest (`npx jest --config ./test/jest-e2e.json --maxWorkers=2 --testPathIgnorePatterns "cmp37-otp-race-isolated-db|security-round2"`): **PASS 193/193 tests** (16 suites, gồm `test/admin-reports.e2e-spec.ts` 5 kịch bản dùng `InMemoryPostgresForAdminReports`).
+- **File thay đổi / thêm mới:** `apps/backend/src/app.module.ts`, `apps/backend/src/modules/admin/admin-reports.types.ts`, `apps/backend/src/modules/admin/dto/admin-reports.dto.ts`, `apps/backend/src/modules/admin/repositories/admin-reports.repository.ts`, `apps/backend/src/modules/admin/repositories/admin-reports.repository.spec.ts`, `apps/backend/src/modules/admin/admin-reports.service.ts`, `apps/backend/src/modules/admin/admin-reports.service.spec.ts`, `apps/backend/src/modules/admin/admin-reports.controller.ts`, `apps/backend/src/modules/admin/admin-reports.module.ts`, `apps/backend/test/admin-reports.e2e-spec.ts`, `docs/api/api_implementation_status.md`, `tasks/AGENT_HANDOFF.md`.
+
+---
+
 ### Cập nhật Backend + Frontend — `FR-12` / `BR-11` / `AT-09`: Chính sách Lưu trữ & Dọn dẹp Dữ liệu Chat (TTL theo ngày `90/30`) (2026-12-02)
 
 - **Người thực hiện:** AI Agent (theo kế hoạch đã duyệt `chat_retention_fr12_plan.md`).
