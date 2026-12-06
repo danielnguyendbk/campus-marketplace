@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { PoolClient, QueryResultRow } from 'pg';
 import { PostgresService } from '../../../database/postgres.service';
 import {
@@ -28,6 +28,7 @@ const VALID_NO_RESPONSE_REPORTS_CTE = `
       r."id",
       r."seller_id",
       r."created_at",
+      r."reputation_event_id",
       ROW_NUMBER() OVER (
         PARTITION BY r."seller_id", r."buyer_id", r."post_id", r."reason_code"
         ORDER BY r."created_at" ASC, r."id" ASC
@@ -35,12 +36,14 @@ const VALID_NO_RESPONSE_REPORTS_CTE = `
     FROM "reports" r
     INNER JOIN "users" u ON u."id" = r."seller_id" AND u."deleted_at" IS NULL
     WHERE r."status" = 'NO_RESPONSE'
-      AND r."reputation_event_id" IS NULL
+      AND r."buyer_id" <> r."seller_id"
   )
 `;
 
 @Injectable()
 export class ReputationRepository {
+  private readonly logger = new Logger(ReputationRepository.name);
+
   constructor(private readonly postgresService: PostgresService) {}
 
   private runQuery<T extends QueryResultRow>(
@@ -70,6 +73,9 @@ export class ReputationRepository {
 
       const raw = res.rows[0]?.config_value?.trim();
       if (!raw || !/^\d+$/.test(raw)) {
+        this.logger.warn(
+          `Invalid ${REPUTATION_THRESHOLD_CONFIG_KEY}="${raw}" (expected integer ${MIN_REPUTATION_THRESHOLD_K}..${MAX_REPUTATION_THRESHOLD_K}); falling back to ${DEFAULT_REPUTATION_THRESHOLD_K}.`,
+        );
         return DEFAULT_REPUTATION_THRESHOLD_K;
       }
 
@@ -79,11 +85,17 @@ export class ReputationRepository {
         parsed < MIN_REPUTATION_THRESHOLD_K ||
         parsed > MAX_REPUTATION_THRESHOLD_K
       ) {
+        this.logger.warn(
+          `Invalid ${REPUTATION_THRESHOLD_CONFIG_KEY}="${raw}" (expected integer ${MIN_REPUTATION_THRESHOLD_K}..${MAX_REPUTATION_THRESHOLD_K}); falling back to ${DEFAULT_REPUTATION_THRESHOLD_K}.`,
+        );
         return DEFAULT_REPUTATION_THRESHOLD_K;
       }
 
       return parsed;
-    } catch {
+    } catch (error) {
+      this.logger.warn(
+        `Failed to read ${REPUTATION_THRESHOLD_CONFIG_KEY}; falling back to ${DEFAULT_REPUTATION_THRESHOLD_K}: ${error instanceof Error ? error.message : String(error)}`,
+      );
       return DEFAULT_REPUTATION_THRESHOLD_K;
     }
   }
@@ -102,6 +114,7 @@ export class ReputationRepository {
        SELECT "seller_id"
        FROM valid_reports
        WHERE rn = 1
+         AND "reputation_event_id" IS NULL
        GROUP BY "seller_id"
        HAVING COUNT(*) >= $1
        ORDER BY MIN("created_at") ASC, "seller_id" ASC
@@ -124,6 +137,7 @@ export class ReputationRepository {
            r."id",
            r."seller_id",
            r."created_at",
+           r."reputation_event_id",
            ROW_NUMBER() OVER (
              PARTITION BY r."buyer_id", r."post_id", r."reason_code"
              ORDER BY r."created_at" ASC, r."id" ASC
@@ -131,11 +145,12 @@ export class ReputationRepository {
          FROM "reports" r
          WHERE r."seller_id" = $1
            AND r."status" = 'NO_RESPONSE'
-           AND r."reputation_event_id" IS NULL
+           AND r."buyer_id" <> r."seller_id"
        )
        SELECT "id", "seller_id", "created_at"
        FROM valid_reports
        WHERE rn = 1
+         AND "reputation_event_id" IS NULL
        ORDER BY "created_at" ASC, "id" ASC;`,
       [sellerId],
     );

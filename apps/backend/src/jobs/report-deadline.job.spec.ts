@@ -6,13 +6,21 @@ import { ReportDeadlineJob } from './report-deadline.job';
 
 describe('ReportDeadlineJob', () => {
   const clientMock = {} as PoolClient;
-  const queryMock = jest.fn();
   const withTransactionMock = jest.fn(
     async (cb: (client: PoolClient) => Promise<unknown>) => cb(clientMock),
   );
+  const withAdvisoryLockMock = jest.fn(
+    async (
+      _lockKey: number,
+      callback: () => Promise<unknown>,
+    ): Promise<{ acquired: boolean; result?: unknown }> => ({
+      acquired: true,
+      result: await callback(),
+    }),
+  );
   const postgresMock = {
-    query: queryMock,
     withTransaction: withTransactionMock,
+    withAdvisoryLock: withAdvisoryLockMock,
   } as unknown as PostgresService;
 
   const repoMock = {
@@ -28,11 +36,17 @@ describe('ReportDeadlineJob', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    withAdvisoryLockMock.mockImplementation(
+      async (_lockKey: number, callback: () => Promise<unknown>) => ({
+        acquired: true,
+        result: await callback(),
+      }),
+    );
     job = new ReportDeadlineJob(postgresMock, repoMock);
   });
 
   it('skips cycle when advisory lock is held by another worker', async () => {
-    queryMock.mockResolvedValueOnce({ rows: [{ acquired: false }] });
+    withAdvisoryLockMock.mockResolvedValueOnce({ acquired: false });
 
     const summary = await job.runDeadlineCheckCycle();
 
@@ -41,6 +55,10 @@ describe('ReportDeadlineJob', () => {
       reportsMarkedNoResponse: 0,
     });
     expect(repoMock.findOverdueWaitingReportIds).not.toHaveBeenCalled();
+    expect(withAdvisoryLockMock).toHaveBeenCalledWith(
+      420261205,
+      expect.any(Function),
+    );
   });
 
   it('transitions overdue WAITING_SELLER_RESPONSE reports to NO_RESPONSE, increments no_response_count, notifies admins & seller, and logs SYSTEM audit', async () => {
@@ -64,9 +82,6 @@ describe('ReportDeadlineJob', () => {
       resolved_at: null,
     };
 
-    queryMock
-      .mockResolvedValueOnce({ rows: [{ acquired: true }] })
-      .mockResolvedValueOnce({ rows: [] });
     repoMock.findOverdueWaitingReportIds.mockResolvedValueOnce([
       'report-overdue-1',
       'report-raced',
@@ -115,9 +130,20 @@ describe('ReportDeadlineJob', () => {
       }),
       clientMock,
     );
-    expect(queryMock).toHaveBeenLastCalledWith(
-      expect.stringContaining('pg_advisory_unlock'),
-      expect.any(Array),
+    expect(withAdvisoryLockMock).toHaveBeenCalledWith(
+      420261205,
+      expect.any(Function),
     );
+  });
+
+  it('propagates the transition error and leaves lock release to PostgresService', async () => {
+    repoMock.findOverdueWaitingReportIds.mockRejectedValueOnce(
+      new Error('deadline scan failed'),
+    );
+
+    await expect(job.runDeadlineCheckCycle()).rejects.toThrow(
+      'deadline scan failed',
+    );
+    expect(withAdvisoryLockMock).toHaveBeenCalledTimes(1);
   });
 });

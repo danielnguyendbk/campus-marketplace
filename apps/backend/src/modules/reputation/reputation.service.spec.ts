@@ -152,6 +152,7 @@ describe('ReputationService', () => {
       eventsCreated: 1,
       reportsLinked: 3,
       cyclesSkippedIdempotent: 0,
+      hasMoreCandidates: false,
     });
     expect(repoMock.findCandidateSellerIds).toHaveBeenCalledWith(3, 50);
     expect(repoMock.insertReputationEventIdempotent).toHaveBeenCalledWith(
@@ -249,6 +250,7 @@ describe('ReputationService', () => {
       eventsCreated: 0,
       reportsLinked: 0,
       cyclesSkippedIdempotent: 1,
+      hasMoreCandidates: false,
     });
     expect(repoMock.updateSellerReputationScore).not.toHaveBeenCalled();
     expect(repoMock.insertSystemAuditLog).not.toHaveBeenCalled();
@@ -298,6 +300,27 @@ describe('ReputationService', () => {
     expect(summary.eventsCreated).toBe(0);
     expect(summary.cyclesSkippedIdempotent).toBe(1);
     expect(repoMock.insertReputationEventIdempotent).not.toHaveBeenCalled();
+  });
+
+  it('reports hasMoreCandidates when the candidate query fills the batch', async () => {
+    repoMock.findCandidateSellerIds.mockResolvedValueOnce([
+      'seller-1',
+      'seller-2',
+    ]);
+    repoMock.findEligibleNoResponseReports.mockResolvedValue(buildReports(0));
+
+    const summary = await service.evaluatePendingCycles({
+      sellerBatchLimit: 2,
+    });
+
+    expect(summary.hasMoreCandidates).toBe(true);
+    expect(summary.eventsCreated).toBe(0);
+
+    repoMock.findCandidateSellerIds.mockResolvedValueOnce(['seller-1']);
+    const shortBatch = await service.evaluatePendingCycles({
+      sellerBatchLimit: 2,
+    });
+    expect(shortBatch.hasMoreCandidates).toBe(false);
   });
 
   it('exposes CycleClaimConflictError for callers to detect a lost race', () => {

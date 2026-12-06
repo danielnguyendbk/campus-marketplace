@@ -414,13 +414,14 @@ describe('ReportsService', () => {
       }),
     ).rejects.toThrow(UnprocessableEntityException);
 
-    // Rolls back saved evidence files when transaction fails
+    // Rolls back saved evidence files when the row lost the race (409)
     evidenceStorageMock.saveEvidences.mockResolvedValueOnce([
       'report-evidences/report-1/rollback.pdf',
     ]);
     repoMock.findReportById
       .mockResolvedValueOnce(activeReport)
-      .mockResolvedValueOnce(activeReport);
+      .mockResolvedValueOnce(activeReport)
+      .mockResolvedValueOnce({ ...activeReport, status: 'NO_RESPONSE' });
     repoMock.submitSellerResponse.mockResolvedValueOnce(null);
 
     await expect(
@@ -433,6 +434,50 @@ describe('ReportsService', () => {
     ).rejects.toThrow(ConflictException);
     expect(evidenceStorageMock.deleteEvidence).toHaveBeenCalledWith(
       'report-evidences/report-1/rollback.pdf',
+    );
+  });
+
+  it('maps a lost UPDATE race to 422 when the report is still WAITING_SELLER_RESPONSE', async () => {
+    const futureDeadline = new Date(Date.now() + 3600_000);
+    const activeReport: ReportRow = {
+      ...baseCreatedRow,
+      response_deadline_at: futureDeadline,
+    };
+    const fakeFile = {
+      originalname: 'proof.jpg',
+      mimetype: 'image/jpeg',
+      size: 1024,
+      buffer: Buffer.from([0xff, 0xd8, 0xff]),
+    } as Express.Multer.File;
+
+    evidenceStorageMock.saveEvidences.mockResolvedValueOnce([
+      'report-evidences/report-1/late.pdf',
+    ]);
+    repoMock.findReportById
+      .mockResolvedValueOnce(activeReport)
+      .mockResolvedValueOnce(activeReport)
+      .mockResolvedValueOnce({ ...activeReport, status: 'WAITING_SELLER_RESPONSE' });
+    repoMock.submitSellerResponse.mockResolvedValueOnce(null);
+
+    let caught: unknown;
+    try {
+      await service.submitSellerResponse(
+        'report-1',
+        sellerUser,
+        { response: 'Quá hạn ở tầng SQL' },
+        [fakeFile],
+      );
+    } catch (error) {
+      caught = error;
+    }
+
+    expect(caught).toBeInstanceOf(UnprocessableEntityException);
+    expect((caught as UnprocessableEntityException).getStatus()).toBe(422);
+    expect((caught as UnprocessableEntityException).getResponse()).toEqual(
+      expect.objectContaining({ code: 'SELLER_RESPONSE_DEADLINE_EXCEEDED' }),
+    );
+    expect(evidenceStorageMock.deleteEvidence).toHaveBeenCalledWith(
+      'report-evidences/report-1/late.pdf',
     );
   });
 });

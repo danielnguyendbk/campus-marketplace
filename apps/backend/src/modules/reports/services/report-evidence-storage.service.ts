@@ -67,13 +67,75 @@ export class ReportEvidenceStorageService {
         });
       }
 
-      if (file.size <= 0 || file.size > REPORT_EVIDENCE_MAX_BYTES) {
-        throw new PayloadTooLargeException({
-          code: 'PAYLOAD_TOO_LARGE',
-          message:
-            'Kích thước mỗi tệp chứng cứ phải lớn hơn 0 và không vượt quá 5 MB.',
+      if (file.size <= 0) {
+        throw new BadRequestException({
+          code: 'VALIDATION_FAILED',
+          message: 'Tệp chứng cứ không được rỗng.',
+          details: [
+            {
+              field: 'evidences',
+              message: 'Kích thước tệp chứng cứ phải lớn hơn 0 byte.',
+            },
+          ],
         });
       }
+
+      if (file.size > REPORT_EVIDENCE_MAX_BYTES) {
+        throw new PayloadTooLargeException({
+          code: 'PAYLOAD_TOO_LARGE',
+          message: 'Kích thước mỗi tệp chứng cứ không được vượt quá 5 MB.',
+        });
+      }
+
+      if (
+        file.buffer &&
+        file.buffer.length > 0 &&
+        !this.matchesMagicBytes(mime, file.buffer)
+      ) {
+        throw new UnsupportedMediaTypeException({
+          code: 'UNSUPPORTED_MEDIA_TYPE',
+          message:
+            'Nội dung tệp chứng cứ không khớp với định dạng được phép (JPEG, PNG, WebP hoặc PDF).',
+        });
+      }
+    }
+  }
+
+  /**
+   * Checks the leading magic bytes so a spoofed `Content-Type` header cannot
+   * smuggle an executable/HTML payload past the MIME allowlist.
+   */
+  private matchesMagicBytes(mime: string, buffer: Buffer): boolean {
+    switch (mime) {
+      case 'image/jpeg':
+        return (
+          buffer.length >= 3 &&
+          buffer[0] === 0xff &&
+          buffer[1] === 0xd8 &&
+          buffer[2] === 0xff
+        );
+      case 'image/png':
+        return (
+          buffer.length >= 8 &&
+          buffer
+            .subarray(0, 8)
+            .equals(
+              Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+            )
+        );
+      case 'image/webp':
+        return (
+          buffer.length >= 12 &&
+          buffer.subarray(0, 4).toString('ascii') === 'RIFF' &&
+          buffer.subarray(8, 12).toString('ascii') === 'WEBP'
+        );
+      case 'application/pdf':
+        return (
+          buffer.length >= 5 &&
+          buffer.subarray(0, 5).toString('ascii') === '%PDF-'
+        );
+      default:
+        return false;
     }
   }
 

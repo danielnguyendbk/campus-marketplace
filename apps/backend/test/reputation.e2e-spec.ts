@@ -94,6 +94,13 @@ class InMemoryPostgresForReputation {
     return cb({ query: this.query.bind(this) });
   }
 
+  async withAdvisoryLock<T>(
+    _lockKey: number,
+    callback: () => Promise<T>,
+  ): Promise<{ acquired: boolean; result: T }> {
+    return { acquired: true, result: await callback() };
+  }
+
   async query(sql: string, params: unknown[] = []): Promise<{ rows: unknown[] }> {
     const normalized = sql.replace(/\s+/g, ' ').trim();
 
@@ -139,7 +146,7 @@ class InMemoryPostgresForReputation {
       const thresholdK = Number(params[0]);
       const limit = Number(params[1]);
       const deduped = new Map<string, ReportRow>();
-      for (const report of this.sortedValidReports()) {
+      for (const report of this.sortedNoResponseReports()) {
         const key = [
           report.seller_id,
           report.buyer_id,
@@ -153,6 +160,11 @@ class InMemoryPostgresForReputation {
 
       const bySeller = new Map<string, ReportRow[]>();
       for (const report of deduped.values()) {
+        // Mirror the SQL: dedupe first, THEN drop already-counted reports, so a
+        // duplicate whose earliest sibling was counted never re-enters a cycle.
+        if (report.reputation_event_id !== null) {
+          continue;
+        }
         const list = bySeller.get(report.seller_id) ?? [];
         list.push(report);
         bySeller.set(report.seller_id, list);
@@ -180,7 +192,7 @@ class InMemoryPostgresForReputation {
     ) {
       const sellerId = String(params[0]);
       const deduped = new Map<string, ReportRow>();
-      for (const report of this.sortedValidReports().filter(
+      for (const report of this.sortedNoResponseReports().filter(
         (r) => r.seller_id === sellerId,
       )) {
         const key = [report.buyer_id, report.post_id, report.reason_code].join(
@@ -192,11 +204,13 @@ class InMemoryPostgresForReputation {
       }
 
       return {
-        rows: Array.from(deduped.values()).map((report) => ({
-          id: report.id,
-          seller_id: report.seller_id,
-          created_at: report.created_at,
-        })),
+        rows: Array.from(deduped.values())
+          .filter((report) => report.reputation_event_id === null)
+          .map((report) => ({
+            id: report.id,
+            seller_id: report.seller_id,
+            created_at: report.created_at,
+          })),
       };
     }
 
@@ -326,12 +340,12 @@ class InMemoryPostgresForReputation {
     throw new Error(`Unexpected SQL in reputation e2e fake: ${normalized}`);
   }
 
-  private sortedValidReports(): ReportRow[] {
+  private sortedNoResponseReports(): ReportRow[] {
     return this.reports
       .filter(
         (report) =>
           report.status === 'NO_RESPONSE' &&
-          report.reputation_event_id === null &&
+          report.buyer_id !== report.seller_id &&
           this.users.has(report.seller_id) &&
           this.users.get(report.seller_id)!.deleted_at === null,
       )
@@ -672,6 +686,47 @@ describe('Reputation engine (CMP-24) E2E', () => {
     expect(fakeDb.users.get(sellerId)!.reputation_score).toBe(5);
     expect(fakeDb.reputationEvents).toHaveLength(0);
     expect(fakeDb.auditLogs).toHaveLength(0);
+  });
+
+  it('AC4 regression: a duplicate of an already-counted report never re-ranks into a later cycle', async () => {
+    const buyerId = randomUUID();
+    const sharedPostId = randomUUID();
+    const reasonCode: ReportReasonCode = 'STALE_SOLD_POST';
+
+    // Cycle 1: r1 + duplicate r1_dup (same buyer/post/reason) + r2 + r3
+    const r1 = seedReport({ buyerId, postId: sharedPostId, reasonCode });
+    const duplicate = seedReport({ buyerId, postId: sharedPostId, reasonCode });
+    seedReport({ buyerId: randomUUID(), postId: randomUUID() });
+    seedReport({ buyerId: randomUUID(), postId: randomUUID() });
+
+    let summary = await evaluationJob.runEvaluationCycle();
+    expect(summary.eventsCreated).toBe(1);
+    expect(summary.reportsLinked).toBe(3);
+    expect(fakeDb.users.get(sellerId)!.reputation_score).toBe(4.9);
+    expect(fakeDb.reputationEvents).toHaveLength(1);
+    expect(r1.reputation_event_id).not.toBeNull();
+    expect(duplicate.reputation_event_id).toBeNull();
+
+    // Cycle 2: only 2 new valid reports. The leftover duplicate must NOT be
+    // counted again, so the score stays at 4.9 and no new event is created.
+    seedReport({ buyerId: randomUUID(), postId: randomUUID() });
+    seedReport({ buyerId: randomUUID(), postId: randomUUID() });
+
+    summary = await evaluationJob.runEvaluationCycle();
+    expect(summary.eventsCreated).toBe(0);
+    expect(fakeDb.users.get(sellerId)!.reputation_score).toBe(4.9);
+    expect(fakeDb.reputationEvents).toHaveLength(1);
+    expect(duplicate.reputation_event_id).toBeNull();
+
+    // Cycle 3: a third brand-new report completes the next cycle → 4.9 → 4.8
+    seedReport({ buyerId: randomUUID(), postId: randomUUID() });
+
+    summary = await evaluationJob.runEvaluationCycle();
+    expect(summary.eventsCreated).toBe(1);
+    expect(summary.reportsLinked).toBe(3);
+    expect(fakeDb.users.get(sellerId)!.reputation_score).toBe(4.8);
+    expect(fakeDb.reputationEvents).toHaveLength(2);
+    expect(duplicate.reputation_event_id).toBeNull();
   });
 
   it('AC1/BR-18: clamps deductions at the 0.0 floor without suspending the account', async () => {

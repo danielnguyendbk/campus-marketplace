@@ -354,6 +354,16 @@ export class ReportsService {
             client,
           );
           if (!nextReport) {
+            const latest = await this.reportsRepository.findReportById(
+              reportId,
+              client,
+            );
+            if (latest && latest.status === 'WAITING_SELLER_RESPONSE') {
+              throw new UnprocessableEntityException({
+                code: 'SELLER_RESPONSE_DEADLINE_EXCEEDED',
+                message: 'Đã quá thời hạn giải trình cho báo cáo này.',
+              });
+            }
             throw new ConflictException({
               code: 'INVALID_REPORT_STATUS',
               message:

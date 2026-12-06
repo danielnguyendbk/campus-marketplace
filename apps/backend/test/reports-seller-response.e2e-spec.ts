@@ -115,6 +115,13 @@ class InMemoryPostgresForSellerResponse {
     return cb({ query: this.query.bind(this) });
   }
 
+  async withAdvisoryLock<T>(
+    _lockKey: number,
+    callback: () => Promise<T>,
+  ): Promise<{ acquired: boolean; result: T }> {
+    return { acquired: true, result: await callback() };
+  }
+
   async query(sql: string, params: unknown[] = []): Promise<{ rows: unknown[] }> {
     const normalized = sql.replace(/\s+/g, ' ').trim();
 
@@ -746,6 +753,30 @@ describe('CMP-23 — Seller Report Response, Evidences & NO_RESPONSE Deadline Jo
       });
     }
     await tooManyReq.expect(400);
+
+    // MIME spoofing: declared image/png but the buffer is HTML/script text -> 415
+    const spoofRes = await request(app.getHttpServer())
+      .post(`/api/v1/reports/${report1Id}/seller-response`)
+      .set('Authorization', `Bearer ${sellerToken}`)
+      .field('response', 'Tệp giả mạo định dạng')
+      .attach('evidences', Buffer.from('<script>alert(1)</script>'), {
+        filename: 'evil.png',
+        contentType: 'image/png',
+      })
+      .expect(415);
+    expect(spoofRes.body.error.code).toBe('UNSUPPORTED_MEDIA_TYPE');
+
+    // 0-byte file is a client validation error (400), not 413
+    const emptyRes = await request(app.getHttpServer())
+      .post(`/api/v1/reports/${report1Id}/seller-response`)
+      .set('Authorization', `Bearer ${sellerToken}`)
+      .field('response', 'Tệp rỗng')
+      .attach('evidences', Buffer.alloc(0), {
+        filename: 'empty.pdf',
+        contentType: 'application/pdf',
+      })
+      .expect(400);
+    expect(emptyRes.body.error.code).toBe('VALIDATION_FAILED');
 
     // Valid multipart submission with 2 evidence files (JPEG + PDF)
     const okRes = await request(app.getHttpServer())

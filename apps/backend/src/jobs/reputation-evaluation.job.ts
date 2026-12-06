@@ -65,13 +65,40 @@ export class ReputationEvaluationJob implements OnModuleInit, OnModuleDestroy {
   }
 
   async runEvaluationCycle(): Promise<ReputationEvaluationJobSummary> {
-    const lockResult = await this.postgresService.query<{ acquired: boolean }>(
-      `SELECT pg_try_advisory_lock($1) AS "acquired";`,
-      [REPUTATION_EVALUATION_ADVISORY_LOCK_KEY],
+    const lock = await this.postgresService.withAdvisoryLock(
+      REPUTATION_EVALUATION_ADVISORY_LOCK_KEY,
+      async (): Promise<ReputationEvaluationSummary> => {
+        const totals: ReputationEvaluationSummary = {
+          thresholdK: 0,
+          sellersEvaluated: 0,
+          eventsCreated: 0,
+          reportsLinked: 0,
+          cyclesSkippedIdempotent: 0,
+          hasMoreCandidates: false,
+        };
+
+        for (let batch = 0; batch < MAX_BATCHES_PER_RUN; batch += 1) {
+          const summary = await this.reputationService.evaluatePendingCycles({
+            sellerBatchLimit: SELLER_BATCH_SIZE,
+          });
+
+          totals.thresholdK = summary.thresholdK;
+          totals.sellersEvaluated += summary.sellersEvaluated;
+          totals.eventsCreated += summary.eventsCreated;
+          totals.reportsLinked += summary.reportsLinked;
+          totals.cyclesSkippedIdempotent += summary.cyclesSkippedIdempotent;
+          totals.hasMoreCandidates = summary.hasMoreCandidates;
+
+          if (summary.eventsCreated === 0 || !summary.hasMoreCandidates) {
+            break;
+          }
+        }
+
+        return totals;
+      },
     );
 
-    const acquired = lockResult.rows[0]?.acquired;
-    if (acquired === false) {
+    if (!lock.acquired || !lock.result) {
       return {
         skippedDueToLock: true,
         thresholdK: 0,
@@ -79,43 +106,10 @@ export class ReputationEvaluationJob implements OnModuleInit, OnModuleDestroy {
         eventsCreated: 0,
         reportsLinked: 0,
         cyclesSkippedIdempotent: 0,
+        hasMoreCandidates: false,
       };
     }
 
-    const totals: ReputationEvaluationSummary = {
-      thresholdK: 0,
-      sellersEvaluated: 0,
-      eventsCreated: 0,
-      reportsLinked: 0,
-      cyclesSkippedIdempotent: 0,
-    };
-
-    try {
-      for (let batch = 0; batch < MAX_BATCHES_PER_RUN; batch += 1) {
-        const summary = await this.reputationService.evaluatePendingCycles({
-          sellerBatchLimit: SELLER_BATCH_SIZE,
-        });
-
-        totals.thresholdK = summary.thresholdK;
-        totals.sellersEvaluated += summary.sellersEvaluated;
-        totals.eventsCreated += summary.eventsCreated;
-        totals.reportsLinked += summary.reportsLinked;
-        totals.cyclesSkippedIdempotent += summary.cyclesSkippedIdempotent;
-
-        if (summary.eventsCreated === 0) {
-          break;
-        }
-      }
-
-      return { skippedDueToLock: false, ...totals };
-    } finally {
-      if (acquired === true) {
-        await this.postgresService
-          .query(`SELECT pg_advisory_unlock($1);`, [
-            REPUTATION_EVALUATION_ADVISORY_LOCK_KEY,
-          ])
-          .catch(() => undefined);
-      }
-    }
+    return { skippedDueToLock: false, ...lock.result };
   }
 }

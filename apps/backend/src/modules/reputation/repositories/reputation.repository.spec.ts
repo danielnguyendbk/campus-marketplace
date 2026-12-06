@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { PoolClient } from 'pg';
 import { PostgresService } from '../../../database/postgres.service';
 import {
@@ -37,17 +38,41 @@ describe('ReputationRepository', () => {
       DEFAULT_REPUTATION_THRESHOLD_K,
     );
 
-    for (const value of ['0', '2', '6', '3.5', 'abc', '-1', '']) {
-      poolQueryMock.mockResolvedValueOnce({ rows: [{ config_value: value }] });
+    const warnSpy = jest
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
+
+    try {
+      for (const value of ['0', '2', '6', '3.5', 'abc', '-1', '']) {
+        poolQueryMock.mockResolvedValueOnce({
+          rows: [{ config_value: value }],
+        });
+        await expect(repo.getNoResponseThresholdK()).resolves.toBe(
+          DEFAULT_REPUTATION_THRESHOLD_K,
+        );
+      }
+
+      expect(warnSpy).toHaveBeenCalledTimes(7);
+      expect(warnSpy.mock.calls[0][0]).toContain(
+        REPUTATION_THRESHOLD_CONFIG_KEY,
+      );
+      expect(warnSpy.mock.calls[0][0]).toContain(
+        String(DEFAULT_REPUTATION_THRESHOLD_K),
+      );
+
+      poolQueryMock.mockRejectedValueOnce(new Error('system_configs missing'));
       await expect(repo.getNoResponseThresholdK()).resolves.toBe(
         DEFAULT_REPUTATION_THRESHOLD_K,
       );
+      expect(warnSpy).toHaveBeenLastCalledWith(
+        expect.stringContaining('Failed to read'),
+      );
+      expect(warnSpy).toHaveBeenLastCalledWith(
+        expect.stringContaining('system_configs missing'),
+      );
+    } finally {
+      warnSpy.mockRestore();
     }
-
-    poolQueryMock.mockRejectedValueOnce(new Error('system_configs missing'));
-    await expect(repo.getNoResponseThresholdK()).resolves.toBe(
-      DEFAULT_REPUTATION_THRESHOLD_K,
-    );
   });
 
   it('finds candidate sellers from valid NO_RESPONSE reports with dedupe and threshold filters', async () => {
@@ -60,11 +85,23 @@ describe('ReputationRepository', () => {
     ]);
 
     const [sql, params] = poolQueryMock.mock.calls[0];
-    expect(String(sql)).toContain(`r."status" = 'NO_RESPONSE'`);
-    expect(String(sql)).toContain('r."reputation_event_id" IS NULL');
-    expect(String(sql)).toContain('ROW_NUMBER() OVER');
-    expect(String(sql)).toContain('HAVING COUNT(*) >= $1');
-    expect(String(sql)).toContain('u."deleted_at" IS NULL');
+    const statement = String(sql);
+    expect(statement).toContain(`r."status" = 'NO_RESPONSE'`);
+    expect(statement).toContain('r."buyer_id" <> r."seller_id"');
+    expect(statement).toContain('ROW_NUMBER() OVER');
+    expect(statement).toContain('HAVING COUNT(*) >= $1');
+    expect(statement).toContain('u."deleted_at" IS NULL');
+    // Dedupe happens before the `reputation_event_id` filter so a duplicate
+    // whose earliest sibling is already counted can never re-rank to rn = 1.
+    expect(statement).not.toMatch(
+      /WHERE r\."status" = 'NO_RESPONSE'\s+AND r\."reputation_event_id" IS NULL/,
+    );
+    expect(statement).toContain(
+      'WHERE rn = 1\n         AND "reputation_event_id" IS NULL',
+    );
+    expect(statement.indexOf('rn = 1')).toBeLessThan(
+      statement.lastIndexOf('"reputation_event_id" IS NULL'),
+    );
     expect(params).toEqual([3, 100]);
   });
 
@@ -80,12 +117,18 @@ describe('ReputationRepository', () => {
     ).resolves.toHaveLength(1);
 
     const [sql, params] = poolQueryMock.mock.calls[0];
-    expect(String(sql)).toContain(`r."status" = 'NO_RESPONSE'`);
-    expect(String(sql)).toContain('r."reputation_event_id" IS NULL');
-    expect(String(sql)).toContain(
+    const statement = String(sql);
+    expect(statement).toContain(`r."status" = 'NO_RESPONSE'`);
+    expect(statement).toContain('r."buyer_id" <> r."seller_id"');
+    expect(statement).toContain(
       'PARTITION BY r."buyer_id", r."post_id", r."reason_code"',
     );
-    expect(String(sql)).toContain('ORDER BY "created_at" ASC, "id" ASC');
+    expect(statement).not.toMatch(
+      /WHERE r\."seller_id" = \$1\s+AND r\."status" = 'NO_RESPONSE'\s+AND r\."reputation_event_id" IS NULL/,
+    );
+    expect(statement).toContain('WHERE rn = 1');
+    expect(statement).toContain('AND "reputation_event_id" IS NULL');
+    expect(statement).toContain('ORDER BY "created_at" ASC, "id" ASC');
     expect(params).toEqual(['seller-1']);
     expect(clientQueryMock).not.toHaveBeenCalled();
   });

@@ -65,116 +65,109 @@ export class ReportDeadlineJob implements OnModuleInit, OnModuleDestroy {
   }
 
   async runDeadlineCheckCycle(): Promise<ReportDeadlineSummary> {
-    const lockResult = await this.postgresService.query<{ acquired: boolean }>(
-      `SELECT pg_try_advisory_lock($1) AS "acquired";`,
-      [REPORT_DEADLINE_ADVISORY_LOCK_KEY],
+    const lock = await this.postgresService.withAdvisoryLock(
+      REPORT_DEADLINE_ADVISORY_LOCK_KEY,
+      async (): Promise<number> => {
+        let reportsMarkedNoResponse = 0;
+
+        for (let batch = 0; batch < MAX_BATCHES_PER_RUN; batch += 1) {
+          const overdueIds =
+            await this.reportsRepository.findOverdueWaitingReportIds(
+              REPORT_BATCH_SIZE,
+            );
+          if (overdueIds.length === 0) {
+            break;
+          }
+
+          for (const reportId of overdueIds) {
+            const transitioned = await this.postgresService.withTransaction(
+              async (client) => {
+                const updated =
+                  await this.reportsRepository.markReportNoResponse(
+                    reportId,
+                    client,
+                  );
+                if (!updated) {
+                  return false;
+                }
+
+                await this.reportsRepository.incrementSellerNoResponseCount(
+                  updated.seller_id,
+                  client,
+                );
+
+                const adminIds =
+                  await this.reportsRepository.findActiveAdminIds(client);
+                for (const adminId of adminIds) {
+                  await this.reportsRepository.insertNotification(
+                    {
+                      recipientId: adminId,
+                      type: 'REPORT_NO_RESPONSE',
+                      title: 'Báo cáo quá hạn phản hồi',
+                      content: `Báo cáo ${updated.id} đã quá hạn giải trình và chuyển sang trạng thái NO_RESPONSE để Admin xem xét.`,
+                      referenceId: updated.id,
+                    },
+                    client,
+                  );
+                }
+
+                await this.reportsRepository.insertNotification(
+                  {
+                    recipientId: updated.seller_id,
+                    type: 'REPORT_NO_RESPONSE',
+                    title: 'Đã hết thời hạn giải trình báo cáo',
+                    content: `Báo cáo ${updated.id} đã hết thời hạn giải trình và chuyển sang trạng thái NO_RESPONSE để Admin xem xét.`,
+                    referenceId: updated.id,
+                  },
+                  client,
+                );
+
+                await this.reportsRepository.insertSystemAuditLog(
+                  {
+                    action: 'REPORT_NO_RESPONSE_TIMEOUT',
+                    targetId: updated.id,
+                    details: {
+                      postId: updated.post_id,
+                      sellerId: updated.seller_id,
+                      responseDeadlineAt:
+                        updated.response_deadline_at instanceof Date
+                          ? updated.response_deadline_at.toISOString()
+                          : new Date(
+                              updated.response_deadline_at,
+                            ).toISOString(),
+                    },
+                  },
+                  client,
+                );
+
+                return true;
+              },
+            );
+
+            if (transitioned) {
+              reportsMarkedNoResponse += 1;
+            }
+          }
+
+          if (overdueIds.length < REPORT_BATCH_SIZE) {
+            break;
+          }
+        }
+
+        return reportsMarkedNoResponse;
+      },
     );
 
-    const acquired = lockResult.rows[0]?.acquired;
-    if (acquired === false) {
+    if (!lock.acquired) {
       return {
         skippedDueToLock: true,
         reportsMarkedNoResponse: 0,
       };
     }
 
-    let reportsMarkedNoResponse = 0;
-
-    try {
-      for (let batch = 0; batch < MAX_BATCHES_PER_RUN; batch += 1) {
-        const overdueIds =
-          await this.reportsRepository.findOverdueWaitingReportIds(
-            REPORT_BATCH_SIZE,
-          );
-        if (overdueIds.length === 0) {
-          break;
-        }
-
-        for (const reportId of overdueIds) {
-          const transitioned = await this.postgresService.withTransaction(
-            async (client) => {
-              const updated =
-                await this.reportsRepository.markReportNoResponse(
-                  reportId,
-                  client,
-                );
-              if (!updated) {
-                return false;
-              }
-
-              await this.reportsRepository.incrementSellerNoResponseCount(
-                updated.seller_id,
-                client,
-              );
-
-              const adminIds =
-                await this.reportsRepository.findActiveAdminIds(client);
-              for (const adminId of adminIds) {
-                await this.reportsRepository.insertNotification(
-                  {
-                    recipientId: adminId,
-                    type: 'REPORT_NO_RESPONSE',
-                    title: 'Báo cáo quá hạn phản hồi',
-                    content: `Báo cáo ${updated.id} đã quá hạn giải trình và chuyển sang trạng thái NO_RESPONSE để Admin xem xét.`,
-                    referenceId: updated.id,
-                  },
-                  client,
-                );
-              }
-
-              await this.reportsRepository.insertNotification(
-                {
-                  recipientId: updated.seller_id,
-                  type: 'REPORT_NO_RESPONSE',
-                  title: 'Đã hết thời hạn giải trình báo cáo',
-                  content: `Báo cáo ${updated.id} đã hết thời hạn giải trình và chuyển sang trạng thái NO_RESPONSE để Admin xem xét.`,
-                  referenceId: updated.id,
-                },
-                client,
-              );
-
-              await this.reportsRepository.insertSystemAuditLog(
-                {
-                  action: 'REPORT_NO_RESPONSE_TIMEOUT',
-                  targetId: updated.id,
-                  details: {
-                    postId: updated.post_id,
-                    sellerId: updated.seller_id,
-                    responseDeadlineAt:
-                      updated.response_deadline_at instanceof Date
-                        ? updated.response_deadline_at.toISOString()
-                        : new Date(updated.response_deadline_at).toISOString(),
-                  },
-                },
-                client,
-              );
-
-              return true;
-            },
-          );
-
-          if (transitioned) {
-            reportsMarkedNoResponse += 1;
-          }
-        }
-
-        if (overdueIds.length < REPORT_BATCH_SIZE) {
-          break;
-        }
-      }
-
-      return {
-        skippedDueToLock: false,
-        reportsMarkedNoResponse,
-      };
-    } finally {
-      if (acquired === true) {
-        await this.postgresService
-          .query(`SELECT pg_advisory_unlock($1);`, [
-            REPORT_DEADLINE_ADVISORY_LOCK_KEY,
-          ])
-          .catch(() => undefined);
-      }
-    }
+    return {
+      skippedDueToLock: false,
+      reportsMarkedNoResponse: lock.result ?? 0,
+    };
   }
 }

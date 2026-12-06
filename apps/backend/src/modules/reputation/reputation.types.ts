@@ -64,6 +64,11 @@ export interface ReputationEvaluationSummary {
   eventsCreated: number;
   reportsLinked: number;
   cyclesSkippedIdempotent: number;
+  /**
+   * `true` when the candidate query returned a full batch, i.e. another batch
+   * may still hold work. Lets the job stop without an extra DB round-trip.
+   */
+  hasMoreCandidates: boolean;
 }
 
 export interface ReputationEvaluationJobSummary

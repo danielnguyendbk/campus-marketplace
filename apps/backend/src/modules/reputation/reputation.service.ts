@@ -178,6 +178,7 @@ export class ReputationService {
       eventsCreated,
       reportsLinked,
       cyclesSkippedIdempotent,
+      hasMoreCandidates: candidateSellerIds.length >= sellerBatchLimit,
     };
   }
 
