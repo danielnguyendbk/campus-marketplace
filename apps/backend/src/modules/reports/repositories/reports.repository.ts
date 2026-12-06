@@ -25,6 +25,7 @@ const REPORT_SELECT_COLUMNS = `
   "status",
   "response_deadline_at",
   "seller_response",
+  "seller_evidence_keys",
   "seller_responded_at",
   "resolved_by",
   "resolution_note",
@@ -144,33 +145,37 @@ export class ReportsRepository {
 
   /**
    * Reads `report_response_deadline_hours` from `system_configs` (1..168h),
-   * falling back safely to 48 hours when absent or malformed.
+   * falling back safely to 48 hours when absent, malformed, or unavailable.
+   * Executes outside an active transaction so query errors never abort tx.
    */
-  async getResponseDeadlineHours(client?: PoolClient): Promise<number> {
-    const res = await this.runQuery<{ config_value: string }>(
-      `SELECT "config_value"
-       FROM "system_configs"
-       WHERE "config_key" = $1
-       LIMIT 1;`,
-      [REPORT_RESPONSE_DEADLINE_CONFIG_KEY],
-      client,
-    );
+  async getResponseDeadlineHours(): Promise<number> {
+    try {
+      const res = await this.postgresService.query<{ config_value: string }>(
+        `SELECT "config_value"
+         FROM "system_configs"
+         WHERE "config_key" = $1
+         LIMIT 1;`,
+        [REPORT_RESPONSE_DEADLINE_CONFIG_KEY],
+      );
 
-    const raw = res.rows[0]?.config_value?.trim();
-    if (!raw || !/^\d+$/.test(raw)) {
+      const raw = res.rows[0]?.config_value?.trim();
+      if (!raw || !/^\d+$/.test(raw)) {
+        return DEFAULT_RESPONSE_DEADLINE_HOURS;
+      }
+
+      const parsed = Number.parseInt(raw, 10);
+      if (
+        !Number.isInteger(parsed) ||
+        parsed < MIN_DEADLINE_HOURS ||
+        parsed > MAX_DEADLINE_HOURS
+      ) {
+        return DEFAULT_RESPONSE_DEADLINE_HOURS;
+      }
+
+      return parsed;
+    } catch {
       return DEFAULT_RESPONSE_DEADLINE_HOURS;
     }
-
-    const parsed = Number.parseInt(raw, 10);
-    if (
-      !Number.isInteger(parsed) ||
-      parsed < MIN_DEADLINE_HOURS ||
-      parsed > MAX_DEADLINE_HOURS
-    ) {
-      return DEFAULT_RESPONSE_DEADLINE_HOURS;
-    }
-
-    return parsed;
   }
 
   async insertReport(
@@ -222,15 +227,15 @@ export class ReportsRepository {
   }
 
   async findMyReportsPaginated(
-    buyerId: string,
+    userId: string,
     page: number,
     limit: number,
   ): Promise<{ rows: ReportRow[]; total: number }> {
     const countRes = await this.runQuery<{ total: number }>(
       `SELECT COUNT(*)::int AS "total"
        FROM "reports"
-       WHERE "buyer_id" = $1;`,
-      [buyerId],
+       WHERE "buyer_id" = $1 OR "seller_id" = $1;`,
+      [userId],
     );
     const total = countRes.rows[0]?.total ?? 0;
     if (total === 0) {
@@ -241,10 +246,10 @@ export class ReportsRepository {
     const rowsRes = await this.runQuery<ReportRow>(
       `SELECT ${REPORT_SELECT_COLUMNS}
        FROM "reports"
-       WHERE "buyer_id" = $1
+       WHERE "buyer_id" = $1 OR "seller_id" = $1
        ORDER BY "created_at" DESC, "id" DESC
        LIMIT $2 OFFSET $3;`,
-      [buyerId, limit, offset],
+      [userId, limit, offset],
     );
 
     return { rows: rowsRes.rows, total };
@@ -268,20 +273,98 @@ export class ReportsRepository {
   async submitSellerResponse(
     reportId: string,
     response: string,
+    evidenceKeys: string[],
     client: PoolClient,
   ): Promise<ReportRow | null> {
     const res = await this.runQuery<ReportRow>(
       `UPDATE "reports"
        SET "seller_response" = $1,
+           "seller_evidence_keys" = $2::text[],
            "seller_responded_at" = clock_timestamp(),
            "status" = 'UNDER_REVIEW'
-       WHERE "id" = $2
+       WHERE "id" = $3
          AND "status" = 'WAITING_SELLER_RESPONSE'
+         AND "response_deadline_at" >= clock_timestamp()
        RETURNING ${REPORT_SELECT_COLUMNS};`,
-      [response, reportId],
+      [response, evidenceKeys, reportId],
       client,
     );
     return res.rows[0] ?? null;
+  }
+
+  /**
+   * Lists overdue reports still waiting for a seller response, oldest deadline first.
+   */
+  async findOverdueWaitingReportIds(limit: number): Promise<string[]> {
+    const res = await this.runQuery<{ id: string }>(
+      `SELECT "id"
+       FROM "reports"
+       WHERE "status" = 'WAITING_SELLER_RESPONSE'
+         AND "response_deadline_at" <= clock_timestamp()
+       ORDER BY "response_deadline_at" ASC
+       LIMIT $1;`,
+      [limit],
+    );
+    return res.rows.map((row) => row.id);
+  }
+
+  /**
+   * Atomically transitions an overdue WAITING_SELLER_RESPONSE report to NO_RESPONSE
+   * without setting resolved_at/resolved_by/resolution_note (never auto-judges fault).
+   */
+  async markReportNoResponse(
+    reportId: string,
+    client: PoolClient,
+  ): Promise<ReportRow | null> {
+    const res = await this.runQuery<ReportRow>(
+      `UPDATE "reports"
+       SET "status" = 'NO_RESPONSE'
+       WHERE "id" = $1
+         AND "status" = 'WAITING_SELLER_RESPONSE'
+         AND "response_deadline_at" <= clock_timestamp()
+       RETURNING ${REPORT_SELECT_COLUMNS};`,
+      [reportId],
+      client,
+    );
+    return res.rows[0] ?? null;
+  }
+
+  async incrementSellerNoResponseCount(
+    sellerId: string,
+    client: PoolClient,
+  ): Promise<void> {
+    await this.runQuery(
+      `UPDATE "users"
+       SET "no_response_count" = "no_response_count" + 1,
+           "updated_at" = clock_timestamp()
+       WHERE "id" = $1
+         AND "deleted_at" IS NULL;`,
+      [sellerId],
+      client,
+    );
+  }
+
+  async insertSystemAuditLog(
+    params: {
+      action: string;
+      targetId: string;
+      details: Record<string, unknown>;
+    },
+    client: PoolClient,
+  ): Promise<void> {
+    await this.runQuery(
+      `INSERT INTO "audit_logs" (
+         "actor_type",
+         "actor_id",
+         "action",
+         "target_type",
+         "target_id",
+         "details"
+       )
+       VALUES ('SYSTEM', NULL, $1, 'REPORT', $2, $3);`,
+      [params.action, params.targetId, JSON.stringify(params.details)],
+      client,
+    );
   }
 
   async findActiveAdminIds(client?: PoolClient): Promise<string[]> {

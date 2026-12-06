@@ -57,6 +57,7 @@ export interface ReportRow {
   status: ReportStatus;
   response_deadline_at: Date | string;
   seller_response: string | null;
+  seller_evidence_keys?: string[];
   seller_responded_at: Date | string | null;
   resolved_by: string | null;
   resolution_note: string | null;

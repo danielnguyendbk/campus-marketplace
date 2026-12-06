@@ -46,8 +46,8 @@ Tài liệu này theo dõi trạng thái triển khai thực tế của toàn b�
 | 25 | `POST` | `/conversations/{conversationId}/messages` | Conversations & Chat | Gửi tin nhắn văn bản | Contract Defined | `TASK-BE-CHAT-04` |
 | 26 | `POST` | `/conversations/{conversationId}/attachments` | Conversations & Chat | Tải ảnh đính kèm trong tin nhắn | Contract Defined | `TASK-BE-CHAT-05` |
 | 27 | `POST` | `/reports` | Reports & Reputation | Gửi tố cáo vi phạm bài đăng | **Implemented & Tested (CMP-19)** | `BE-02-T08` |
-| 28 | `GET` | `/me/reports` | Reports & Reputation | Lịch sử các báo cáo do mình gửi | **Implemented & Tested (CMP-19)** | `BE-02-T08` |
-| 29 | `POST` | `/reports/{reportId}/seller-response` | Reports & Reputation | Người bán giải trình trước hạn chót | **Implemented & Tested (CMP-19)** | `BE-02-T08` |
+| 28 | `GET` | `/me/reports` | Reports & Reputation | Lịch sử các báo cáo đã gửi / nhận | **Implemented & Tested (CMP-19, CMP-23)** | `BE-02-T08` |
+| 29 | `POST` | `/reports/{reportId}/seller-response` | Reports & Reputation | Người bán giải trình + chứng cứ trước hạn chót | **Implemented & Tested (CMP-19, CMP-23)** | `BE-02-T08` |
 | 30 | `PATCH` | `/admin/reports/{reportId}` | Admin Reports | Quyết định xử lý tố cáo (RESOLVED/DISMISSED) | Contract Defined | `TASK-BE-ADMREP-01` |
 | 31 | `GET` | `/admin/users` | Admin Users & Audit | Danh sách người dùng hệ thống | **Implemented & Tested (CMP-18)** | `CMP-18` |
 | 32 | `PATCH` | `/admin/users/{userId}/status` | Admin Users & Audit | Khóa/Mở khóa tài khoản (SUSPENDED) | **Implemented & Tested (CMP-18)** | `CMP-18` |

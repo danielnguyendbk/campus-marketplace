@@ -9,8 +9,12 @@ import {
   ParseUUIDPipe,
   Post,
   Query,
+  UploadedFiles,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FilesInterceptor } from '@nestjs/platform-express';
+import { memoryStorage } from 'multer';
 import { AuthenticatedUser } from '../../common/auth/authenticated-user.interface';
 import { JwtAuthGuard } from '../../common/auth/jwt-auth.guard';
 import { VerificationGuard } from '../../common/auth/verification.guard';
@@ -69,11 +73,18 @@ export class ReportsController {
   @Post('reports/:reportId/seller-response')
   @HttpCode(HttpStatus.OK)
   @UseGuards(JwtAuthGuard, VerificationGuard)
+  @UseInterceptors(
+    FilesInterceptor('evidences', 6, {
+      storage: memoryStorage(),
+      limits: { fileSize: 10 * 1024 * 1024 },
+    }),
+  )
   async submitSellerResponse(
     @Param('reportId', reportIdUuidPipe) reportId: string,
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: SellerResponseDto,
+    @UploadedFiles() files: Express.Multer.File[] = [],
   ): Promise<ReportDto> {
-    return this.reportsService.submitSellerResponse(reportId, user, dto);
+    return this.reportsService.submitSellerResponse(reportId, user, dto, files);
   }
 }

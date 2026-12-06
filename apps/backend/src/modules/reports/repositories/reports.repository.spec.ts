@@ -45,30 +45,36 @@ describe('ReportsRepository', () => {
     expect(params).toEqual([postId, sellerId, buyerId, buyerId, sellerId]);
   });
 
-  it('reads report_response_deadline_hours from system_configs and falls back to 48 when missing or invalid', async () => {
-    clientQueryMock.mockResolvedValueOnce({ rows: [{ config_value: '24' }] });
-    await expect(repo.getResponseDeadlineHours(clientMock)).resolves.toBe(24);
-    expect(clientQueryMock.mock.calls[0][1]).toEqual([
+  it('reads report_response_deadline_hours from system_configs via pool query and falls back to 48 when missing, invalid, or erroring', async () => {
+    poolQueryMock.mockResolvedValueOnce({ rows: [{ config_value: '24' }] });
+    await expect(repo.getResponseDeadlineHours()).resolves.toBe(24);
+    expect(poolQueryMock.mock.calls[0][1]).toEqual([
       REPORT_RESPONSE_DEADLINE_CONFIG_KEY,
     ]);
+    expect(clientQueryMock).not.toHaveBeenCalled();
 
-    clientQueryMock.mockResolvedValueOnce({ rows: [] });
-    await expect(repo.getResponseDeadlineHours(clientMock)).resolves.toBe(
+    poolQueryMock.mockResolvedValueOnce({ rows: [] });
+    await expect(repo.getResponseDeadlineHours()).resolves.toBe(
       DEFAULT_RESPONSE_DEADLINE_HOURS,
     );
 
-    clientQueryMock.mockResolvedValueOnce({ rows: [{ config_value: '0' }] });
-    await expect(repo.getResponseDeadlineHours(clientMock)).resolves.toBe(
+    poolQueryMock.mockResolvedValueOnce({ rows: [{ config_value: '0' }] });
+    await expect(repo.getResponseDeadlineHours()).resolves.toBe(
       DEFAULT_RESPONSE_DEADLINE_HOURS,
     );
 
-    clientQueryMock.mockResolvedValueOnce({ rows: [{ config_value: '999' }] });
-    await expect(repo.getResponseDeadlineHours(clientMock)).resolves.toBe(
+    poolQueryMock.mockResolvedValueOnce({ rows: [{ config_value: '999' }] });
+    await expect(repo.getResponseDeadlineHours()).resolves.toBe(
       DEFAULT_RESPONSE_DEADLINE_HOURS,
     );
 
-    clientQueryMock.mockResolvedValueOnce({ rows: [{ config_value: '48h' }] });
-    await expect(repo.getResponseDeadlineHours(clientMock)).resolves.toBe(
+    poolQueryMock.mockResolvedValueOnce({ rows: [{ config_value: '48h' }] });
+    await expect(repo.getResponseDeadlineHours()).resolves.toBe(
+      DEFAULT_RESPONSE_DEADLINE_HOURS,
+    );
+
+    poolQueryMock.mockRejectedValueOnce(new Error('system_configs missing'));
+    await expect(repo.getResponseDeadlineHours()).resolves.toBe(
       DEFAULT_RESPONSE_DEADLINE_HOURS,
     );
   });
@@ -134,20 +140,25 @@ describe('ReportsRepository', () => {
       .mockResolvedValueOnce({ rows: [{ total: 1 }] })
       .mockResolvedValueOnce({ rows: [row] });
 
-    const pageRes = await repo.findMyReportsPaginated('buyer-1', 2, 5);
+    const pageRes = await repo.findMyReportsPaginated('user-1', 2, 5);
     expect(pageRes).toEqual({ rows: [row], total: 1 });
+    expect(String(poolQueryMock.mock.calls[2][0])).toContain(
+      'WHERE "buyer_id" = $1 OR "seller_id" = $1',
+    );
     expect(String(poolQueryMock.mock.calls[2][0])).toContain(
       'ORDER BY "created_at" DESC, "id" DESC',
     );
-    expect(poolQueryMock.mock.calls[2][1]).toEqual(['buyer-1', 5, 5]);
+    expect(poolQueryMock.mock.calls[2][1]).toEqual(['user-1', 5, 5]);
   });
 
-  it('updates seller response atomically only when status is WAITING_SELLER_RESPONSE', async () => {
+  it('updates seller response with evidence keys atomically only when status is WAITING_SELLER_RESPONSE and within deadline', async () => {
     clientQueryMock.mockResolvedValueOnce({ rows: [] });
 
+    const evidenceKeys = ['report-evidences/report-1/a.jpg'];
     const res = await repo.submitSellerResponse(
       'report-1',
       'Đã cập nhật lại thông tin',
+      evidenceKeys,
       clientMock,
     );
 
@@ -155,6 +166,43 @@ describe('ReportsRepository', () => {
     const [sql, params] = clientQueryMock.mock.calls[0];
     expect(String(sql)).toContain(`"status" = 'UNDER_REVIEW'`);
     expect(String(sql)).toContain(`"status" = 'WAITING_SELLER_RESPONSE'`);
-    expect(params).toEqual(['Đã cập nhật lại thông tin', 'report-1']);
+    expect(String(sql)).toContain(`"response_deadline_at" >= clock_timestamp()`);
+    expect(params).toEqual([
+      'Đã cập nhật lại thông tin',
+      evidenceKeys,
+      'report-1',
+    ]);
+  });
+
+  it('supports ReportDeadlineJob queries (findOverdueWaitingReportIds, markReportNoResponse, incrementSellerNoResponseCount, insertSystemAuditLog)', async () => {
+    poolQueryMock.mockResolvedValueOnce({
+      rows: [{ id: 'r-1' }, { id: 'r-2' }],
+    });
+    await expect(repo.findOverdueWaitingReportIds(50)).resolves.toEqual([
+      'r-1',
+      'r-2',
+    ]);
+
+    clientQueryMock.mockResolvedValueOnce({ rows: [{ id: 'r-1', status: 'NO_RESPONSE' }] });
+    const marked = await repo.markReportNoResponse('r-1', clientMock);
+    expect(marked).toMatchObject({ id: 'r-1', status: 'NO_RESPONSE' });
+    expect(String(clientQueryMock.mock.calls[0][0])).toContain(
+      `"status" = 'NO_RESPONSE'`,
+    );
+
+    clientQueryMock.mockResolvedValueOnce({ rows: [] });
+    await repo.incrementSellerNoResponseCount('seller-1', clientMock);
+    expect(String(clientQueryMock.mock.calls[1][0])).toContain(
+      `"no_response_count" = "no_response_count" + 1`,
+    );
+
+    clientQueryMock.mockResolvedValueOnce({ rows: [] });
+    await repo.insertSystemAuditLog(
+      { action: 'REPORT_NO_RESPONSE_TIMEOUT', targetId: 'r-1', details: { x: 1 } },
+      clientMock,
+    );
+    expect(String(clientQueryMock.mock.calls[2][0])).toContain(
+      `VALUES ('SYSTEM', NULL`,
+    );
   });
 });

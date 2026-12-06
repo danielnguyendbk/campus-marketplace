@@ -4,6 +4,31 @@ Tài liệu này là kênh bàn giao trạng thái công việc giữa các AI A
 
 ---
 
+### Cập nhật Backend — `CMP-23` (`FR-14`, `BR-13`, `BR-14`, `BR-15`): Seller Đọc Báo cáo, Gửi Giải trình + Chứng cứ & Job Quá hạn `NO_RESPONSE` (2026-12-05)
+
+- **Người thực hiện:** Backend Agent (theo kế hoạch đã duyệt `cmp_23_seller_response_plan.md`).
+- **Branch:** `feat/cmp-23-24` (nền `49b7d5f`; tuân thủ nghiêm ngặt Code Ownership Backend-only, không chỉnh sửa `apps/frontend/`, `packages/api-contract/openapi.yaml`, `database/`).
+- **Nội dung đã triển khai:**
+  1. **Lưu trữ tệp chứng cứ riêng tư (`ReportEvidenceStorageService` — `apps/backend/src/modules/reports/services/report-evidence-storage.service.ts`):**
+     - Quy tắc chứng cứ: tối đa `5` tệp, tối đa `5 MB/tệp` (`413 PAYLOAD_TOO_LARGE` nếu vượt biên hoặc rỗng, `400 VALIDATION_FAILED` nếu `> 5` tệp), MIME allowlist `image/jpeg | image/png | image/webp | application/pdf` (`415 UNSUPPORTED_MEDIA_TYPE`).
+     - Lưu cô lập dưới prefix `report-evidences/{reportId}/...` (tách biệt hoàn toàn khỏi `attachments/`, `posts/`, `student-cards/`/`evidences/`); không ghi/xóa file thật khi `NODE_ENV === 'test'`; rollback xóa best-effort nếu transaction DB lỗi.
+  2. **Mở rộng `ReportsModule` (`reports.controller.ts`, `reports.service.ts`, `reports.repository.ts`, `reports.types.ts`):**
+     - `POST /api/v1/reports/:reportId/seller-response`: hỗ trợ đồng thời `application/json` và `multipart/form-data` (`evidences[]`), validate quyền seller, trạng thái `WAITING_SELLER_RESPONSE` và hạn `response_deadline_at` trước khi lưu file, kiểm tra race condition quá hạn ở SQL (`response_deadline_at >= clock_timestamp()`), cập nhật `seller_evidence_keys` trong `withTransaction`, ẩn hoàn toàn `seller_evidence_keys` khỏi `ReportDto`, thông báo toàn bộ active `ADMIN` (`REPORT_SELLER_RESPONDED`) và ghi `audit_logs`.
+     - `GET /api/v1/me/reports`: mở rộng truy vấn `WHERE "buyer_id" = $1 OR "seller_id" = $1` (Phương án A đã duyệt) để người bán tự xem danh sách báo cáo nhắm vào mình bên cạnh `GET /api/v1/reports/:reportId`.
+     - Đưa `getResponseDeadlineHours()` ra ngoài `withTransaction` (`postgresService.query` + fallback `48h`) để tránh lỗi abort transaction (`25P02`) trên PostgreSQL thật.
+  3. **Job xử lý quá hạn phản hồi (`ReportDeadlineJob` — `apps/backend/src/jobs/report-deadline.job.ts`, đăng ký trong `JobsModule`):**
+     - Định kỳ 15 phút (tắt khi `NODE_ENV === 'test'`), giữ PostgreSQL advisory lock (`420261205`), chuyển nguyên tử các báo cáo quá `response_deadline_at` từ `WAITING_SELLER_RESPONSE → NO_RESPONSE`, tăng `users.no_response_count` (+1), giữ `resolved_at = NULL`, `resolved_by = NULL`, `resolution_note = NULL`, không tự ẩn bài hay khóa tài khoản, thông báo `REPORT_NO_RESPONSE` tới Admin & Seller và ghi `audit_logs` (`actor_type = 'SYSTEM'`, action `REPORT_NO_RESPONSE_TIMEOUT`).
+- **Kiểm chứng toàn diện (DoD):**
+  - `npx -y pnpm@10.14.0 lint`: **PASS** (0 warnings, 0 errors trên `@campus/*`).
+  - `npx -y pnpm@10.14.0 typecheck`: **PASS** (0 errors toàn workspace).
+  - Frontend Vitest (`npx -y pnpm@10.14.0 --filter @campus/frontend test`): **PASS 120/120 tests** (2 files).
+  - Backend Unit Jest (`npx jest --maxWorkers=2 --testPathIgnorePatterns "modules.verification.services.storage\.service\.spec\.ts"`): **PASS 373/373 tests** (51 suites, gồm `report-evidence-storage.service.spec.ts` và `report-deadline.job.spec.ts`).
+  - Backend E2E Jest (`npx jest --config ./test/jest-e2e.json --maxWorkers=2 --testPathIgnorePatterns "cmp37-otp-race-isolated-db|security-round2"`): **PASS 193/193 tests** (16 suites, gồm `test/reports-seller-response.e2e-spec.ts` phủ đủ AC1–AC5 với `InMemoryPostgresForSellerResponse`, không kết nối Supabase thật và không `DROP SCHEMA`).
+  - `npx -y pnpm@10.14.0 build`: **PASS** (`nest build` + `next build` 12/12 routes).
+- **File thay đổi / thêm mới:** `apps/backend/src/modules/reports/services/report-evidence-storage.service.ts`, `apps/backend/src/modules/reports/services/report-evidence-storage.service.spec.ts`, `apps/backend/src/modules/reports/reports.types.ts`, `apps/backend/src/modules/reports/repositories/reports.repository.ts`, `apps/backend/src/modules/reports/repositories/reports.repository.spec.ts`, `apps/backend/src/modules/reports/reports.service.ts`, `apps/backend/src/modules/reports/reports.service.spec.ts`, `apps/backend/src/modules/reports/reports.controller.ts`, `apps/backend/src/modules/reports/reports.controller.spec.ts`, `apps/backend/src/modules/reports/reports.module.ts`, `apps/backend/src/jobs/report-deadline.job.ts`, `apps/backend/src/jobs/report-deadline.job.spec.ts`, `apps/backend/src/jobs/jobs.module.ts`, `apps/backend/test/reports.e2e-spec.ts`, `apps/backend/test/reports-seller-response.e2e-spec.ts`, `docs/api/api_implementation_status.md`, `tasks/AGENT_HANDOFF.md`.
+
+---
+
 ### Cập nhật Backend + Frontend — `FR-12` / `BR-11` / `AT-09`: Chính sách Lưu trữ & Dọn dẹp Dữ liệu Chat (TTL theo ngày `90/30`) (2026-12-02)
 
 - **Người thực hiện:** AI Agent (theo kế hoạch đã duyệt `chat_retention_fr12_plan.md`).

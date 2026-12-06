@@ -430,21 +430,23 @@ class InMemoryPostgresForReports {
     if (
       normalized.startsWith('SELECT COUNT(*)::int AS "total" FROM "reports"')
     ) {
-      const buyerId = String(params[0]);
-      const total = this.reports.filter((r) => r.buyer_id === buyerId).length;
+      const userId = String(params[0]);
+      const total = this.reports.filter(
+        (r) => r.buyer_id === userId || r.seller_id === userId,
+      ).length;
       return { rows: [{ total }] };
     }
 
     if (
       normalized.includes('FROM "reports"') &&
-      normalized.includes('WHERE "buyer_id" = $1') &&
+      normalized.includes('WHERE "buyer_id" = $1 OR "seller_id" = $1') &&
       normalized.includes('ORDER BY "created_at" DESC')
     ) {
-      const buyerId = String(params[0]);
+      const userId = String(params[0]);
       const limit = Number(params[1]);
       const offset = Number(params[2]);
       const rows = this.reports
-        .filter((r) => r.buyer_id === buyerId)
+        .filter((r) => r.buyer_id === userId || r.seller_id === userId)
         .sort(
           (a, b) =>
             new Date(b.created_at).getTime() - new Date(a.created_at).getTime() ||
@@ -464,12 +466,20 @@ class InMemoryPostgresForReports {
 
     if (normalized.startsWith('UPDATE "reports" SET "seller_response"')) {
       const response = String(params[0]);
-      const reportId = String(params[1]);
+      const evidenceKeys = Array.isArray(params[1])
+        ? (params[1] as string[])
+        : [];
+      const reportId = String(params[2]);
+      const nowMs = Date.now();
       const report = this.reports.find(
-        (r) => r.id === reportId && r.status === 'WAITING_SELLER_RESPONSE',
+        (r) =>
+          r.id === reportId &&
+          r.status === 'WAITING_SELLER_RESPONSE' &&
+          new Date(r.response_deadline_at).getTime() >= nowMs,
       );
       if (!report) return { rows: [] };
       report.seller_response = response;
+      report.seller_evidence_keys = evidenceKeys;
       report.seller_responded_at = new Date();
       report.status = 'UNDER_REVIEW';
       return { rows: [report] };
