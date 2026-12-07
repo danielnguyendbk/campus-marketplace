@@ -20,6 +20,17 @@ type SearchState =
   | { kind: 'error'; message: string; retry: boolean }
   | { kind: 'ready'; result: Awaited<ReturnType<AuthApi['searchPosts']>> };
 
+const resultCount = new Intl.NumberFormat('vi-VN');
+
+function FilterIcon() {
+  return (
+    <svg className={styles.searchFilterIcon} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M3 5h18l-7 8v5l-4 2v-7L3 5Z" />
+    </svg>
+  );
+}
+
 function searchHref(query: PostSearchQuery) {
   const params = postSearchParams(query).toString();
   return params ? `/search?${params}` : '/search';
@@ -43,7 +54,10 @@ export function MarketplaceSearch({
   const [province, setProvince] = useState(query.province ?? '');
   const [filtersOpen, setFiltersOpen] = useState(false);
   const invalidRange = query.min !== undefined && query.max !== undefined && query.max < query.min;
-  const resetHref = searchHref({ q: query.q });
+  const resetHref = searchHref({ q: query.q, type: query.type });
+  const hasFilters = Boolean(query.categoryId || query.province) || query.min !== undefined || query.max !== undefined;
+  const sectionTitle = query.type === 'SELL' ? 'Đồ đang bán' : query.type === 'BUY_REQUEST' ? 'Tin tìm mua' : 'Tìm kiếm tin đăng';
+  const rangeTitle = query.type === 'SELL' ? 'Khoảng giá' : query.type === 'BUY_REQUEST' ? 'Khoảng ngân sách' : 'Giá / ngân sách';
 
   useEffect(() => {
     if (!userId || !canSearch || invalidRange) return;
@@ -91,19 +105,13 @@ export function MarketplaceSearch({
 
   return (
     <MarketplaceShell client={client} section={query.type ?? 'search'} searchQuery={query.q}>
-      <div className={styles.pageHeading}>
-        <h1>
-          {query.q
-            ? `Kết quả cho “${query.q}”`
-            : query.type === 'SELL'
-              ? 'Đồ đang bán'
-              : query.type === 'BUY_REQUEST'
-                ? 'Tin tìm mua'
-                : 'Tìm kiếm tin đăng'}
-        </h1>
-        {canSearch && !invalidRange && state.kind === 'ready' && (
-          <p>{state.result.meta.total} tin phù hợp</p>
-        )}
+      <nav className={styles.searchBreadcrumb} aria-label="Vị trí hiện tại">
+        <Link href="/">Trang chủ</Link>
+        <span aria-hidden="true">›</span>
+        <span aria-current="page">{sectionTitle}</span>
+      </nav>
+      <div className={styles.searchHeading}>
+        <h1>{query.q ? `Kết quả cho “${query.q}”` : sectionTitle}</h1>
       </div>
       {!canSearch ? (
         <section className={styles.feedState}>
@@ -114,17 +122,20 @@ export function MarketplaceSearch({
         </section>
       ) : (
         <div className={styles.searchLayout}>
-          <aside className={styles.searchFilters}>
-            <h2>Bộ lọc</h2>
-            <button
-              type="button"
-              className={styles.searchFilterToggle}
-              aria-expanded={filtersOpen}
-              aria-controls="post-search-filters"
-              onClick={() => setFiltersOpen((open) => !open)}
-            >
-              {filtersOpen ? 'Ẩn bộ lọc' : 'Hiện bộ lọc'}
-            </button>
+          <aside className={styles.searchFilters} aria-label="Bộ lọc kết quả">
+            <div className={styles.searchFilterHeading}>
+              <h2><FilterIcon /> Bộ lọc</h2>
+              <button
+                type="button"
+                className={styles.searchFilterToggle}
+                aria-expanded={filtersOpen}
+                aria-controls="post-search-filters"
+                onClick={() => setFiltersOpen((open) => !open)}
+              >
+                <FilterIcon /> Bộ lọc <span className={styles.searchFilterChevron} aria-hidden="true" />
+              </button>
+              {hasFilters && <Link href={resetHref} className={styles.searchReset}>Đặt lại</Link>}
+            </div>
             <form
               action="/search"
               method="get"
@@ -173,28 +184,17 @@ export function MarketplaceSearch({
                   Tải lại danh mục
                 </button>
               )}
-              <label>
-                Giá / ngân sách từ (₫)
-                <input
-                  type="number"
-                  inputMode="decimal"
-                  min="0"
-                  step="any"
-                  name="min"
-                  defaultValue={query.min}
-                />
-              </label>
-              <label>
-                Giá / ngân sách đến (₫)
-                <input
-                  type="number"
-                  inputMode="decimal"
-                  min="0"
-                  step="any"
-                  name="max"
-                  defaultValue={query.max}
-                />
-              </label>
+              <fieldset className={styles.searchPriceRange}>
+                <legend>{rangeTitle}</legend>
+                <label>
+                  Từ (₫)
+                  <input type="number" inputMode="decimal" min="0" step="any" name="min" defaultValue={query.min} />
+                </label>
+                <label>
+                  Đến (₫)
+                  <input type="number" inputMode="decimal" min="0" step="any" name="max" defaultValue={query.max} />
+                </label>
+              </fieldset>
               <div className={styles.searchProvince}>
                 <label id="province-label" htmlFor="province">
                   Tỉnh / Thành phố
@@ -220,12 +220,14 @@ export function MarketplaceSearch({
               <button className={styles.primaryButton} type="submit">
                 Áp dụng bộ lọc
               </button>
-              <Link href={resetHref} className={styles.searchReset}>
-                Xóa bộ lọc
-              </Link>
             </form>
           </aside>
           <section aria-label="Danh sách kết quả" className={styles.searchResults}>
+            {!invalidRange && state.kind === 'ready' && (
+              <p role="status" className={styles.searchResultCount}>
+                <strong>{resultCount.format(state.result.meta.total)}</strong> tin phù hợp
+              </p>
+            )}
             {invalidRange ? (
               <div className={styles.feedState} data-kind="error">
                 <h2>Khoảng giá chưa hợp lệ</h2>
@@ -262,13 +264,12 @@ export function MarketplaceSearch({
             ) : state.result.data.length === 0 ? (
               <div className={styles.feedState}>
                 <h2>Chưa có kết quả phù hợp</h2>
-                <p>Thử từ khóa khác hoặc bỏ bớt bộ lọc.</p>
-                <Link
-                  href={resetHref === searchHref(query) ? '/search' : resetHref}
-                  className={styles.primaryLink}
-                >
-                  {resetHref === searchHref(query) ? 'Xem tất cả tin' : 'Xóa bộ lọc'}
-                </Link>
+                <p>{hasFilters || query.q ? 'Thử từ khóa khác hoặc bỏ bớt bộ lọc.' : 'Thử chọn loại tin khác hoặc quay lại sau.'}</p>
+                {hasFilters ? (
+                  <Link href={resetHref} className={styles.primaryLink}>Xóa bộ lọc</Link>
+                ) : query.q && (
+                  <Link href={searchHref({ type: query.type })} className={styles.primaryLink}>Xem tất cả tin</Link>
+                )}
               </div>
             ) : (
               <>

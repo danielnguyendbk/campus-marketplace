@@ -1,11 +1,12 @@
 .layout {
   display: grid;
-  grid-template-columns: minmax(180px, 226px) minmax(0, 1fr);
+  grid-template-columns: minmax(210px, 23%) minmax(0, 1fr);
   align-items: start;
   gap: 24px;
 }
 
-.sidebar,
+.sidebar nav,
+.identity,
 .panel {
   min-width: 0;
   padding: clamp(16px, 2.5vw, 24px);
@@ -15,27 +16,95 @@
 }
 
 .sidebar {
-  padding: 12px;
+  display: grid;
+  min-width: 0;
+  gap: 14px;
 }
 
 .identity {
   display: grid;
-  gap: 4px;
-  padding: 8px 9px 12px;
-  margin-bottom: 7px;
-  border-bottom: 1px solid var(--market-border);
+  justify-items: center;
+  gap: 16px;
+  padding: 36px clamp(12px, 1.6vw, 21px) 18px;
+  background:
+    radial-gradient(ellipse at 85% 0%, #28669b, transparent 68%) top / 100% 92px no-repeat,
+    linear-gradient(180deg, #12466d 92px, #fff 92px);
   overflow-wrap: anywhere;
+  text-align: center;
 }
 
-.identity span {
-  color: var(--campus-success);
+.avatar {
+  display: grid;
+  width: 92px;
+  height: 92px;
+  place-items: center;
+  border: 5px solid #fff;
+  border-radius: 50%;
+  background: #e0edf8;
+  color: #12466d;
+  font-size: 28px;
+  font-weight: 800;
+}
+
+.identityText {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.identityText strong {
+  font-size: clamp(18px, 2vw, 24px);
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+}
+
+.verified {
+  padding: 4px 10px;
+  border-radius: 20px;
+  background: #e3f4ed;
+  color: #15644f;
   font-size: 12px;
   font-weight: 700;
+}
+
+.school {
+  margin-top: 6px;
+  font-size: 14px;
+  font-weight: 750;
+}
+
+.academics {
+  color: var(--market-muted);
+  font-size: 13px;
+}
+
+.identityFacts {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  padding: 11px 12px;
+  border-radius: 9px;
+  background: #f0f6fb;
+  font-size: 13px;
+  text-align: start;
+}
+
+.identityFacts > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 3px 8px;
+}
+
+.identityFacts dd {
+  font-weight: 750;
 }
 
 .sidebar nav {
   display: grid;
   gap: 4px;
+  padding: 10px;
 }
 
 .sidebar a {
@@ -89,7 +158,6 @@
 .panel {
   display: grid;
   gap: 16px;
-  max-width: 830px;
 }
 
 .panel > :is(a, button) {
@@ -97,7 +165,108 @@
   min-height: 44px;
 }
 
-.form > label,
+.main {
+  display: grid;
+  min-width: 0;
+  gap: 16px;
+}
+
+.heading h1 {
+  font-size: clamp(27px, 4vw, 36px);
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+}
+
+.panelHeader,
+.panelActions,
+.postCount {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+
+.panel h2 {
+  font-size: 17px;
+  letter-spacing: -0.015em;
+}
+
+.panelActions {
+  justify-content: flex-end;
+}
+
+.outlineButton {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--campus-primary);
+  border-radius: 9px;
+  background: #fff;
+  color: var(--campus-primary);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.outlineButton:hover:not(:disabled) {
+  background: var(--campus-surface);
+}
+
+.postCount {
+  padding: 12px clamp(14px, 2vw, 22px);
+  border: 1px solid #cfe3f3;
+  border-radius: 13px;
+  background: linear-gradient(110deg, #e7f2fc, #f4f9fc);
+  color: var(--market-ink);
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.postCount strong {
+  display: block;
+  font-size: 27px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.postCountLink {
+  color: var(--campus-primary);
+  font-weight: 750;
+}
+
+.postCount:hover .postCountLink {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.infoGrid,
+.editGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 10px 16px;
+}
+
+.infoGrid > div {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #f1f6fa;
+}
+
+.infoGrid dt {
+  margin-bottom: 3px;
+  color: var(--market-muted);
+  font-size: 13px;
+}
+
+.infoGrid dd {
+  font-size: 14px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.editGrid > label,
 .provinceField,
 .keywordGroup {
   display: grid;
@@ -243,5 +412,12 @@
   .sidebar nav {
     display: flex;
     flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 520px) {
+  .infoGrid,
+  .editGrid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

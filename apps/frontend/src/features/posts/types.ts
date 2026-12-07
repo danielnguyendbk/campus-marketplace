@@ -1,5 +1,23 @@
 export type PostStatus = 'ACTIVE' | 'HIDDEN' | 'SOLD' | 'CLOSED';
 
+export type MyPostFilter = 'ALL' | PostStatus;
+
+export interface MyPost {
+  id: string;
+  title: string;
+  postType: 'SELL' | 'BUY_REQUEST';
+  status: PostStatus;
+  createdAt: string;
+  thumbnailUrl?: string | null;
+  price?: number | null;
+  budgetMin?: number | null;
+  budgetMax?: number | null;
+}
+
+export type PostStatusChange =
+  | { action: 'hide' | 'activate' | 'sold' }
+  | { action: 'close'; reason: string };
+
 export interface PostCategory {
   id: string;
   name: string;
@@ -35,7 +53,7 @@ export interface PostImage {
 
 export type PostDetail = PostFields & {
   id: string;
-  owner?: { id: string; displayName: string };
+  owner?: { id: string; displayName: string; reputationScore?: number };
   status: PostStatus;
   createdAt: string;
   images: PostImage[];

@@ -12,13 +12,27 @@ import {
   type MockConversation,
 } from '../mock-conversations';
 import { Avatar, ConversationThread } from './conversation-thread';
+import {
+  conversationHref,
+  conversationParticipant,
+  handleChatError,
+  RestConversationThread,
+} from './rest-conversation-thread';
+import type { ChatConversation } from '../types';
+import marketplaceStyles from '../../marketplace/marketplace.module.css';
 import styles from './chat.module.css';
 
 type OpenChat = (
-  id: string,
+  target: string | ChatConversation | { postId: string },
   event: React.MouseEvent<HTMLAnchorElement>,
   returnFocus?: HTMLElement | null,
 ) => void;
+
+type ChatPopup = { userId: string; minimized: boolean } & (
+  | { kind: 'demo'; conversation: MockConversation }
+  | { kind: 'live'; conversation: ChatConversation }
+  | { kind: 'opening'; postId: string; error?: string }
+);
 const ChatOverlayContext = createContext<OpenChat | undefined>(undefined);
 const compactViewport = '(max-width: 760px)';
 
@@ -35,11 +49,8 @@ export function ChatOverlayProvider({
 }) {
   const user = useSession(client)?.user;
   const pathname = usePathname();
-  const [popup, setPopup] = useState<{
-    userId: string;
-    conversation: MockConversation;
-    minimized: boolean;
-  }>();
+  const [popup, setPopup] = useState<ChatPopup>();
+  const [attempt, setAttempt] = useState(0);
   const opener = useRef<HTMLElement | null>(null);
   const minimizedButton = useRef<HTMLButtonElement>(null);
   const canShow = Boolean(
@@ -48,6 +59,9 @@ export function ChatOverlayProvider({
     !['/messages', '/login', '/register', '/admin'].includes(pathname) &&
     !pathname.startsWith('/admin/'),
   );
+  const pendingPostId =
+    canShow && popup?.userId === user?.id && popup?.kind === 'opening' ? popup.postId : undefined;
+  const userId = user?.id;
 
   useEffect(() => {
     if (popup && (!canShow || popup.userId !== user?.id)) setPopup(undefined);
@@ -57,7 +71,33 @@ export function ChatOverlayProvider({
     if (popup?.minimized) minimizedButton.current?.focus();
   }, [popup?.minimized]);
 
-  const openChat: OpenChat = (conversationId, event, returnFocus) => {
+  useEffect(() => {
+    if (!pendingPostId || !userId) return;
+    const controller = new AbortController();
+    void client.openConversation(pendingPostId, controller.signal).then(
+      (conversation) => {
+        if (!controller.signal.aborted) {
+          setPopup({ kind: 'live', userId, conversation, minimized: false });
+        }
+      },
+      (error: unknown) => {
+        if (controller.signal.aborted) return;
+        const message = handleChatError(client, error);
+        if (message) {
+          setPopup({
+            kind: 'opening',
+            userId,
+            postId: pendingPostId,
+            error: message,
+            minimized: false,
+          });
+        }
+      },
+    );
+    return () => controller.abort();
+  }, [attempt, client, pendingPostId, userId]);
+
+  const openChat: OpenChat = (target, event, returnFocus) => {
     if (
       !user ||
       !canShow ||
@@ -71,17 +111,63 @@ export function ChatOverlayProvider({
     )
       return;
 
-    const conversation = getMockConversations(user.id).find(({ id }) => id === conversationId);
-    if (!conversation) return;
+    const next = { userId: user.id, minimized: false };
+    if (typeof target === 'string') {
+      const conversation = getMockConversations(user.id).find(({ id }) => id === target);
+      if (!conversation || client.mode !== 'mock') return;
+      setPopup({ ...next, kind: 'demo', conversation });
+    } else if ('id' in target) {
+      setPopup({ ...next, kind: 'live', conversation: target });
+    } else {
+      if (pendingPostId !== target.postId)
+        setPopup({ ...next, kind: 'opening', postId: target.postId });
+    }
     event.preventDefault();
     opener.current = returnFocus ?? event.currentTarget;
-    setPopup({ userId: user.id, conversation, minimized: false });
   };
 
   function closeChat() {
     setPopup(undefined);
     if (opener.current?.isConnected) opener.current.focus();
   }
+
+  const participant =
+    popup?.kind === 'demo'
+      ? popup.conversation.participant
+      : popup?.kind === 'live'
+        ? conversationParticipant(popup.conversation, popup.userId)
+        : undefined;
+  const actions = popup && popup.kind !== 'opening' && (
+    <div className={styles.floatingActions}>
+      <Link
+        className={styles.floatingAction}
+        href={conversationHref(popup.conversation.id)}
+        aria-label="Mở rộng trong hộp thư"
+        title="Mở rộng trong hộp thư"
+        onClick={() => setPopup(undefined)}
+      >
+        ↗
+      </Link>
+      <button
+        className={styles.floatingAction}
+        type="button"
+        aria-label="Thu gọn cửa sổ chat"
+        title="Thu gọn cửa sổ chat"
+        onClick={() => setPopup({ ...popup, minimized: true })}
+      >
+        −
+      </button>
+      <button
+        className={styles.floatingAction}
+        type="button"
+        aria-label="Đóng cửa sổ chat"
+        title="Đóng cửa sổ chat"
+        onClick={closeChat}
+      >
+        ×
+      </button>
+    </div>
+  );
 
   return (
     <ChatOverlayContext.Provider value={openChat}>
@@ -90,24 +176,24 @@ export function ChatOverlayProvider({
         <aside
           className={styles.floatingChat}
           data-minimized={popup.minimized}
-          aria-label={`Trò chuyện nhanh với ${popup.conversation.participant}`}
+          aria-label={participant ? `Trò chuyện nhanh với ${participant}` : 'Trò chuyện nhanh'}
           onKeyDown={(event) => {
             if (event.key !== 'Escape' || event.nativeEvent.isComposing) return;
             event.stopPropagation();
             closeChat();
           }}
         >
-          {popup.minimized ? (
+          {popup.minimized && participant ? (
             <div className={styles.minimizedChat}>
               <button
                 type="button"
                 ref={minimizedButton}
                 className={styles.restoreChat}
-                aria-label={`Tiếp tục chat với ${popup.conversation.participant}`}
+                aria-label={`Tiếp tục chat với ${participant}`}
                 onClick={() => setPopup({ ...popup, minimized: false })}
               >
-                <Avatar name={popup.conversation.participant} />
-                <span>{popup.conversation.participant}</span>
+                <Avatar name={participant} />
+                <span>{participant}</span>
               </button>
               <button
                 className={styles.floatingAction}
@@ -118,6 +204,42 @@ export function ChatOverlayProvider({
                 ×
               </button>
             </div>
+          ) : popup.kind === 'opening' ? (
+            <div className={styles.conversationListHeader}>
+              <button
+                type="button"
+                className={styles.floatingAction}
+                aria-label="Đóng cửa sổ chat"
+                onClick={closeChat}
+              >
+                ×
+              </button>
+              {popup.error ? (
+                <>
+                  <p role="alert">{popup.error}</p>
+                  <button
+                    type="button"
+                    className={marketplaceStyles.textButton}
+                    onClick={() => {
+                      setPopup({ ...popup, error: undefined });
+                      setAttempt((current) => current + 1);
+                    }}
+                  >
+                    Thử mở lại hội thoại
+                  </button>
+                </>
+              ) : (
+                <p role="status">Đang mở hội thoại…</p>
+              )}
+            </div>
+          ) : popup.kind === 'live' ? (
+            <RestConversationThread
+              key={popup.conversation.id}
+              client={client}
+              userId={popup.userId}
+              conversation={popup.conversation}
+              actions={actions}
+            />
           ) : (
             <ConversationThread
               key={popup.conversation.id}
@@ -132,37 +254,7 @@ export function ChatOverlayProvider({
                 ).find(({ id }) => id === popup.conversation.id);
                 if (conversation) setPopup({ ...popup, conversation });
               }}
-              actions={
-                <div className={styles.floatingActions}>
-                  <Link
-                    className={styles.floatingAction}
-                    href={`/messages?conversation=${encodeURIComponent(popup.conversation.id)}`}
-                    aria-label="Mở rộng trong hộp thư"
-                    title="Mở rộng trong hộp thư"
-                    onClick={() => setPopup(undefined)}
-                  >
-                    ↗
-                  </Link>
-                  <button
-                    className={styles.floatingAction}
-                    type="button"
-                    aria-label="Thu gọn cửa sổ chat"
-                    title="Thu gọn cửa sổ chat"
-                    onClick={() => setPopup({ ...popup, minimized: true })}
-                  >
-                    −
-                  </button>
-                  <button
-                    className={styles.floatingAction}
-                    type="button"
-                    aria-label="Đóng cửa sổ chat"
-                    title="Đóng cửa sổ chat"
-                    onClick={closeChat}
-                  >
-                    ×
-                  </button>
-                </div>
-              }
+              actions={actions}
             />
           )}
         </aside>

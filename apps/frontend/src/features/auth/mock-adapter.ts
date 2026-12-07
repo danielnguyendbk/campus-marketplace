@@ -54,6 +54,7 @@ export function createAuthMockAdapter(options: MockOptions = {}): ApiTransport {
   const tokens = new Map<string, { user: AuthSession['user']; expiresAt: number }>();
   const verifications = new Map<string, VerificationState>();
   const profileProvinces = new Map<string, string>();
+  const profilePhoneNumbers = new Map<string, string | null>();
   const preferences = new Map<string, MarketplacePreferences>();
   const feedItems: FeedItem[] =
     options.feedItems ??
@@ -174,6 +175,7 @@ export function createAuthMockAdapter(options: MockOptions = {}): ApiTransport {
     const parsedUrl = new URL(url);
     const route = parsedUrl.pathname.replace(/^\/api\/v1/, '');
     const readPost = init?.method === 'GET' && /^\/posts\/([^/]+)(\/matches)?$/.exec(route);
+    const revealPhone = init?.method === 'POST' && /^\/posts\/([^/]+)\/reveal-phone$/.exec(route);
     if (
       [
         '/feed',
@@ -184,7 +186,8 @@ export function createAuthMockAdapter(options: MockOptions = {}): ApiTransport {
         '/posts',
         '/categories',
       ].includes(route) ||
-      readPost
+      readPost ||
+      revealPhone
     ) {
       const token = new Headers(init?.headers).get('Authorization')?.replace(/^Bearer /, '') ?? '';
       const authenticated = tokens.get(token);
@@ -193,6 +196,18 @@ export function createAuthMockAdapter(options: MockOptions = {}): ApiTransport {
       const { user } = authenticated;
       if (user.verificationStatus === 'SUSPENDED')
         return failure(403, 'ACCOUNT_SUSPENDED', 'Tài khoản đang bị đình chỉ.');
+      if (revealPhone) {
+        if (!canPublishMarketplacePosts(user))
+          return failure(403, 'ACCOUNT_NOT_VERIFIED', 'Tài khoản chưa được xác thực.');
+        const post = searchItems.find((item) => encodeURIComponent(item.id) === revealPhone[1]);
+        if (!post) return failure(404, 'POST_NOT_FOUND', 'Không tìm thấy tin đăng.');
+        if (post.postType !== 'SELL')
+          return failure(409, 'INVALID_POST_TYPE', 'Chỉ có thể xem số điện thoại của tin bán.');
+        return response({
+          phoneNumber: demoListingsWithPhone.has(post.id) ? '0000000123' : null,
+          revealedAt: new Date(now()).toISOString(),
+        });
+      }
       if (route === '/me' || route === '/me/preferences') {
         if (
           (init?.method === 'PATCH' || route === '/me/preferences') &&
@@ -206,7 +221,9 @@ export function createAuthMockAdapter(options: MockOptions = {}): ApiTransport {
             const body = bodyObject(init.body);
             if (
               !body ||
-              Object.keys(body).some((key) => !['displayName', 'province'].includes(key)) ||
+              Object.keys(body).some(
+                (key) => !['displayName', 'province', 'phoneNumber'].includes(key),
+              ) ||
               typeof body.displayName !== 'string' ||
               !body.displayName.trim() ||
               body.displayName.length > 255 ||
@@ -214,8 +231,13 @@ export function createAuthMockAdapter(options: MockOptions = {}): ApiTransport {
               body.province.length > 100
             )
               return failure(400, 'VALIDATION_FAILED', 'Tên hiển thị hoặc tỉnh/thành chưa hợp lệ.');
+            const { phoneNumber } = body;
+            if (phoneNumber != null && (typeof phoneNumber !== 'string' || phoneNumber.length > 20))
+              return failure(400, 'VALIDATION_FAILED', 'Số điện thoại chưa hợp lệ.');
             user.displayName = body.displayName.trim();
             profileProvinces.set(user.id, body.province.trim());
+            if (phoneNumber !== undefined)
+              profilePhoneNumbers.set(user.id, phoneNumber?.trim() ?? null);
           }
           const schoolEmail =
             [...accounts].find(([, account]) => account.user.id === user.id)?.[0] ?? MOCK_EMAIL;
@@ -223,7 +245,7 @@ export function createAuthMockAdapter(options: MockOptions = {}): ApiTransport {
             ...user,
             schoolEmail,
             province: profileProvinces.get(user.id) ?? null,
-            phoneNumber: null,
+            phoneNumber: profilePhoneNumbers.get(user.id) ?? null,
             school: null,
             major: null,
             className: null,

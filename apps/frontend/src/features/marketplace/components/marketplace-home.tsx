@@ -1,9 +1,9 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ApiError } from '../../../services/api';
+import { ApiError, type PaginatedResult } from '../../../services/api';
 import { authApi, type AuthApi } from '../../auth/api';
 import { canPublishMarketplacePosts, canReadMarketplacePosts } from '../../auth/types';
 import { useSession } from '../../auth/use-session';
@@ -23,6 +23,8 @@ const cardCurrency = new Intl.NumberFormat('vi-VN', {
   maximumFractionDigits: 2,
 });
 
+type FeedPost = FeedItem & Pick<SearchPost, 'matchedReasons'>;
+
 function MarketplaceHero({
   canPublish,
   verificationStatus,
@@ -33,8 +35,8 @@ function MarketplaceHero({
   const rejected = verificationStatus === 'REJECTED';
   return (
     <section className={styles.hero} aria-labelledby="marketplace-hero-title">
-      <div className={styles.heroBand}>
-        <div className={styles.heroInner}>
+      <div className={styles.heroInner}>
+        <div className={styles.heroCopy}>
           <h1 id="marketplace-hero-title" className={styles.feedTitle}>
             Đồ cũ, giá trị mới. <span>Ngay trong campus.</span>
           </h1>
@@ -43,29 +45,26 @@ function MarketplaceHero({
               ? 'Hoàn thiện hồ sơ sinh viên để sử dụng đầy đủ các tính năng của Campus Marketplace.'
               : 'Đăng bán đồ còn tốt hoặc tìm món bạn cần trong cộng đồng sinh viên.'}
           </p>
+          <nav className={styles.heroActions} aria-label="Thao tác bảng tin">
+            {verificationStatus && (
+              <Link href="/verification" className={styles.heroPrimary}>
+                {rejected ? 'Nộp lại minh chứng' : 'Hồ sơ xác thực'} <span aria-hidden="true">→</span>
+              </Link>
+            )}
+            {!rejected && (
+              <a href="#feed-title" className={verificationStatus ? styles.heroBrowse : styles.heroPrimary}>
+                Xem tin mới <span aria-hidden="true">↓</span>
+              </a>
+            )}
+            {!verificationStatus && canPublish && (
+              <Link href="/posts/new" className={styles.heroBrowse}>
+                <span aria-hidden="true">+</span> Đăng tin
+              </Link>
+            )}
+          </nav>
         </div>
+        <div className={styles.heroArtwork} aria-hidden="true" />
       </div>
-      <nav className={styles.heroActions} aria-label="Thao tác bảng tin">
-        {verificationStatus ? (
-          <Link href="/verification" className={styles.primaryLink}>
-            {rejected ? 'Nộp lại minh chứng' : 'Hồ sơ xác thực'} <span aria-hidden="true">→</span>
-          </Link>
-        ) : (
-          canPublish && (
-            <Link href="/posts/new" className={styles.primaryLink}>
-              <span aria-hidden="true">+</span> Đăng tin
-            </Link>
-          )
-        )}
-        {!rejected && (
-          <a
-            href="#feed-title"
-            className={canPublish || verificationStatus ? styles.heroBrowse : styles.primaryLink}
-          >
-            Xem tin mới <span aria-hidden="true">↓</span>
-          </a>
-        )}
-      </nav>
     </section>
   );
 }
@@ -75,7 +74,7 @@ export function FeedCard({
   canOpen,
   showMatchReasons = false,
 }: {
-  item: FeedItem | SearchPost;
+  item: FeedPost | SearchPost;
   canOpen: boolean;
   showMatchReasons?: boolean;
 }) {
@@ -85,9 +84,9 @@ export function FeedCard({
     thumbnail && /^https?:\/\//i.test(thumbnail) && thumbnail !== failedThumbnail;
   const date = Date.parse(item.createdAt);
   const hasDate = Number.isFinite(date);
-  const fullPost = 'province' in item ? item : undefined;
-  const matchReasons = showMatchReasons
-    ? [...new Set(fullPost?.matchedReasons?.map((reason) => reason.trim()).filter(Boolean))]
+  const fullPost = canOpen && 'province' in item ? item : undefined;
+  const matchReasons = canOpen && showMatchReasons
+    ? [...new Set(item.matchedReasons?.map((reason) => reason.trim()).filter(Boolean))]
     : [];
   let amount: string | undefined;
   if (fullPost?.postType === 'SELL' && fullPost.price != null)
@@ -159,19 +158,26 @@ export function FeedCard({
 export function MarketplaceHome({ client = authApi }: { client?: AuthApi }) {
   const session = useSession(client);
   const router = useRouter();
-  const [items, setItems] = useState<FeedItem[]>([]);
+  const [feed, setFeed] = useState<PaginatedResult<FeedPost> & { sessionKey: string }>();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [loadMoreError, setLoadMoreError] = useState('');
+  const loadMoreRequest = useRef<AbortController | null>(null);
   const status = session?.user.verificationStatus;
   const role = session?.user.role;
   const userId = session?.user.id;
+  const sessionKey = userId && role && status ? `${userId}:${role}:${status}` : undefined;
+  const activeFeed = feed?.sessionKey === sessionKey ? feed : undefined;
+  const items = activeFeed?.data ?? [];
+  const hasMore = Boolean(activeFeed && activeFeed.meta.page < activeFeed.meta.totalPages);
   const canOpenFeedItem = canReadMarketplacePosts(session?.user);
   const studentVerification =
     role === 'USER' && (status === 'PENDING' || status === 'REJECTED') ? status : undefined;
   const rejected = studentVerification === 'REJECTED';
   useEffect(() => {
-    if (!userId || !status || !role || rejected) return;
+    if (!sessionKey || !status || !role || rejected) return;
     if (!canViewFeed(status, role)) {
       router.replace('/verification');
       return;
@@ -179,13 +185,15 @@ export function MarketplaceHome({ client = authApi }: { client?: AuthApi }) {
     const request = new AbortController();
     setLoading(true);
     setError('');
-    setItems([]);
+    setFeed(undefined);
+    setLoadingMore(false);
+    setLoadMoreError('');
     void (async () => {
       try {
         const verification = await client.getVerification(request.signal);
         if (request.signal.aborted || !canViewFeed(verification.status, role)) return;
-        const page = await client.getFeed(request.signal);
-        if (!request.signal.aborted) setItems(page.data);
+        const page = await client.getFeed(request.signal, { verificationStatus: verification.status });
+        if (!request.signal.aborted) setFeed({ ...page, sessionKey });
       } catch (failure) {
         if (request.signal.aborted) return;
         if (failure instanceof ApiError && failure.status === 401) client.clearSession();
@@ -194,8 +202,44 @@ export function MarketplaceHome({ client = authApi }: { client?: AuthApi }) {
         if (!request.signal.aborted) setLoading(false);
       }
     })();
-    return () => request.abort();
-  }, [client, userId, status, role, rejected, attempt, router]);
+    return () => {
+      request.abort();
+      loadMoreRequest.current?.abort();
+      loadMoreRequest.current = null;
+    };
+  }, [client, sessionKey, status, role, rejected, attempt, router]);
+
+  async function loadMore() {
+    if (!activeFeed || !hasMore || loadMoreRequest.current) return;
+    const request = new AbortController();
+    loadMoreRequest.current = request;
+    setLoadingMore(true);
+    setLoadMoreError('');
+    try {
+      const nextPage = activeFeed.meta.page + 1;
+      const result = await client.getFeed(request.signal, {
+        page: nextPage,
+        limit: activeFeed.meta.limit,
+        verificationStatus: status,
+      });
+      if (request.signal.aborted) return;
+      if (result.meta.page !== nextPage) {
+        throw new ApiError('Invalid feed page', 200, 'INVALID_RESPONSE_DATA');
+      }
+      const combined = new Map(activeFeed.data.map((item) => [item.id, item]));
+      for (const item of result.data) combined.set(item.id, item);
+      setFeed({ data: [...combined.values()], meta: result.meta, sessionKey: activeFeed.sessionKey });
+    } catch (failure) {
+      if (request.signal.aborted) return;
+      if (failure instanceof ApiError && failure.status === 401) client.clearSession();
+      setLoadMoreError(marketplaceError(failure));
+    } finally {
+      if (loadMoreRequest.current === request) {
+        loadMoreRequest.current = null;
+        setLoadingMore(false);
+      }
+    }
+  }
 
   if (!rejected && status && role && !canViewFeed(status, role))
     return (
@@ -246,18 +290,18 @@ export function MarketplaceHome({ client = authApi }: { client?: AuthApi }) {
           </div>
         </section>
       )}
-      <section aria-labelledby="feed-title" className={styles.feedSection}>
+      <section aria-labelledby="feed-title" className={`${styles.feedSection} ${styles.homeFeed}`}>
         <div className={styles.sectionHeading}>
           <h2 id="feed-title" tabIndex={-1}>
             Tin đăng mới
           </h2>
-          {items.length > 0 && <span>{items.length} tin đang hiển thị</span>}
+          {items.length > 0 && <span aria-live="polite">{items.length} tin đang hiển thị</span>}
         </div>
         {loading ? (
           <div role="status">
             <p className={styles.loadingLabel}>Đang tải bảng tin…</p>
-            <div className={styles.grid} aria-hidden="true">
-              {Array.from({ length: 4 }, (_, index) => (
+            <div className={`${styles.grid} ${styles.homeGrid}`} aria-hidden="true">
+              {Array.from({ length: 6 }, (_, index) => (
                 <div className={styles.skeleton} key={index}>
                   <div />
                   <span />
@@ -285,10 +329,28 @@ export function MarketplaceHome({ client = authApi }: { client?: AuthApi }) {
             <p>Hãy quay lại sau để xem các tin mới trong cộng đồng.</p>
           </div>
         ) : (
-          <div className={styles.grid}>
+          <div className={`${styles.grid} ${styles.homeGrid}`}>
             {items.map((item) => (
-              <FeedCard item={item} canOpen={canOpenFeedItem} key={item.id} />
+              <FeedCard
+                item={item}
+                canOpen={canOpenFeedItem}
+                showMatchReasons={status === 'APPROVED'}
+                key={item.id}
+              />
             ))}
+          </div>
+        )}
+        {!loading && !error && hasMore && (
+          <div className={styles.searchPagination}>
+            {loadMoreError && <p role="alert">{loadMoreError}</p>}
+            <button
+              className={styles.primaryButton}
+              type="button"
+              disabled={loadingMore}
+              onClick={loadMore}
+            >
+              {loadingMore ? 'Đang tải thêm…' : loadMoreError ? 'Thử tải thêm' : 'Tải thêm'}
+            </button>
           </div>
         )}
       </section>

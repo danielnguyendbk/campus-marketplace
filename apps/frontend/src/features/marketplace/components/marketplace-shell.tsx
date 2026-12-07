@@ -2,7 +2,7 @@
 
 import React, { useEffect } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { authApi, type AuthApi } from '../../auth/api';
 import { useSession } from '../../auth/use-session';
 import { canPublishMarketplacePosts, canReadMarketplacePosts } from '../../auth/types';
@@ -22,6 +22,14 @@ const iconPaths = {
   person: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20v-2a8 5 0 0 1 16 0v2',
   down: 'm7 10 5 5 5-5',
 };
+
+const adminSections = [
+  { href: '/admin', label: 'Tổng quan', icon: 'home' },
+  { href: '/admin/verifications', label: 'Xét duyệt hồ sơ', icon: 'list' },
+  { href: '/admin/users', label: 'Quản lý tài khoản', icon: 'person' },
+  { href: '/admin/reports', label: 'Xử lý báo cáo', icon: 'message' },
+  { href: '/admin/reputation', label: 'Lịch sử uy tín', icon: 'list' },
+] as const;
 
 function HeaderIcon({ name }: { name: keyof typeof iconPaths }) {
   return (
@@ -54,11 +62,12 @@ export function MarketplaceShell({
   client?: AuthApi;
   isHome?: boolean;
   adminArea?: boolean;
-  section?: 'search' | 'SELL' | 'BUY_REQUEST' | 'profile' | 'verification' | 'messages';
+  section?: 'search' | 'SELL' | 'BUY_REQUEST' | 'profile' | 'verification' | 'messages' | 'reports' | 'my-posts' | 'notifications';
   searchQuery?: string;
 }) {
   const session = useSession(client);
   const router = useRouter();
+  const pathname = usePathname();
   useEffect(() => {
     if (!session) router.replace('/login');
   }, [session, router]);
@@ -72,7 +81,9 @@ export function MarketplaceShell({
 
   const isAdmin = session.user.role === 'ADMIN';
   const inAdminArea = adminArea && isAdmin;
+  const isMyPosts = section === 'my-posts';
   const canDiscover = canReadMarketplacePosts(session.user);
+  const canPublish = canPublishMarketplacePosts(session.user);
   const profilePath =
     session.user.verificationStatus === 'APPROVED' && !isAdmin ? '/profile' : '/verification';
   const initials = session.user.displayName
@@ -88,7 +99,7 @@ export function MarketplaceShell({
   }
   const brand = (
     <Link
-      href={inAdminArea ? '/admin/verifications' : '/'}
+      href={inAdminArea ? '/admin' : '/'}
       className={styles.brand}
       aria-label={inAdminArea ? 'Campus Marketplace — Quản trị' : 'Campus Marketplace — Trang chủ'}
     >
@@ -102,6 +113,7 @@ export function MarketplaceShell({
   );
   const account = (
     <div className={styles.account}>
+      <span className={styles.adminInitials} aria-hidden="true">{initials}</span>
       <span>{session.user.displayName}</span>
       <button type="button" onClick={signOut}>
         Đăng xuất
@@ -114,18 +126,24 @@ export function MarketplaceShell({
       {children}
     </>
   );
+  const contentClassName = isMyPosts ? `${styles.content} ${styles.myPostsContent}` : styles.content;
 
   if (inAdminArea) {
+    const activeSection = adminSections.find((item) => item.href === pathname);
     return (
       <div className={`${styles.shell} ${styles.adminLayout}`}>
         <aside className={styles.adminSidebar}>
           {brand}
           <nav className={styles.adminNavigation} aria-label="Điều hướng quản trị">
-            <Link href="/admin/verifications" aria-current="page">
-              Xét duyệt hồ sơ
-            </Link>
+            {adminSections.map(({ href, label, icon }) => (
+              <Link href={href} key={href} aria-current={activeSection?.href === href ? 'page' : undefined}>
+                <HeaderIcon name={icon} />
+                {label}
+              </Link>
+            ))}
           </nav>
           <Link className={styles.marketplaceReturn} href="/">
+            <span aria-hidden="true">←</span>
             Xem Marketplace
           </Link>
         </aside>
@@ -133,8 +151,12 @@ export function MarketplaceShell({
           <header className={styles.adminTopbar}>
             <p className={styles.adminBreadcrumb}>
               <span>Quản trị</span>
-              <span aria-hidden="true">/</span>
-              <span>Xác thực sinh viên</span>
+              {activeSection && (
+                <>
+                  <span aria-hidden="true">/</span>
+                  <span>{activeSection.label}</span>
+                </>
+              )}
             </p>
             {account}
           </header>
@@ -188,10 +210,11 @@ export function MarketplaceShell({
             </button>
           </form>
           <div className={styles.headerActions}>
-            {canPublishMarketplacePosts(session.user) ? (
+            {canPublish ? (
               <ConversationPicker
                 key={session.user.id}
                 userId={session.user.id}
+                client={client}
                 icon={<HeaderIcon name="message" />}
               />
             ) : (
@@ -204,17 +227,18 @@ export function MarketplaceShell({
                 <HeaderIcon name="message" /> Tin nhắn
               </button>
             )}
-            <button
-              className={styles.headerUnavailable}
-              type="button"
-              disabled
-              title="Thông báo chưa khả dụng"
+            <Link
+              href="/notifications"
+              className={styles.notificationLink}
+              aria-label="Thông báo"
+              aria-current={section === 'notifications' ? 'page' : undefined}
             >
-              <HeaderIcon name="bell" /> Thông báo
-            </button>
-            {canPublishMarketplacePosts(session.user) && (
-              <Link href="/posts/new" className={styles.publishLink}>
-                <span aria-hidden="true">+</span> Đăng tin
+              <HeaderIcon name="bell" /> <span>Thông báo</span>
+            </Link>
+            {!isMyPosts && canPublish && (
+              <Link href="/posts/new" className={styles.publishLink} aria-label="Đăng tin">
+                <span className={styles.publishMark} aria-hidden="true">+</span>
+                <span className={styles.publishLabel}>Đăng tin</span>
               </Link>
             )}
             <details
@@ -233,9 +257,14 @@ export function MarketplaceShell({
               </summary>
               <div className={styles.accountPanel}>
                 <strong>{session.user.displayName}</strong>
-                <Link href={isAdmin ? '/admin/verifications' : profilePath}>
+                <Link href={isAdmin ? '/admin' : profilePath}>
                   {isAdmin ? 'Khu vực quản trị' : 'Hồ sơ tài khoản'}
                 </Link>
+                {client.mode === 'live' && canPublish && (
+                  <Link href="/reports" aria-current={section === 'reports' ? 'page' : undefined}>
+                    Báo cáo của tôi
+                  </Link>
+                )}
                 <button type="button" onClick={signOut}>
                   Đăng xuất
                 </button>
@@ -266,11 +295,17 @@ export function MarketplaceShell({
                 </span>
               );
             })}
-            <span aria-disabled="true" title="Tin của tôi chưa khả dụng">
-              <HeaderIcon name="list" /> Tin của tôi
-            </span>
+            {client.mode === 'live' && canPublish ? (
+              <Link href="/my-posts" aria-current={isMyPosts ? 'page' : undefined}>
+                <HeaderIcon name="list" /> Tin của tôi
+              </Link>
+            ) : (
+              <span aria-disabled="true" title="Tin của tôi dành cho sinh viên đã xác thực trong chế độ live">
+                <HeaderIcon name="list" /> Tin của tôi
+              </span>
+            )}
             {isAdmin ? (
-              <Link href="/admin/verifications">
+              <Link href="/admin">
                 <HeaderIcon name="person" /> Quản trị
               </Link>
             ) : (
@@ -290,10 +325,10 @@ export function MarketplaceShell({
       {banner ? (
         <main>
           {banner}
-          <div className={styles.content}>{content}</div>
+          <div className={contentClassName}>{content}</div>
         </main>
       ) : (
-        <main className={styles.content}>{content}</main>
+        <main className={contentClassName}>{content}</main>
       )}
     </div>
   );

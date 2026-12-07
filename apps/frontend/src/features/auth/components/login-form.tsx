@@ -4,12 +4,12 @@ import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { authApi, authErrorMessage, type AuthApi } from '../api';
-import { emailValidation, type AuthSession, type LoginBody } from '../types';
+import { canPublishMarketplacePosts, emailValidation, type AuthSession, type LoginBody } from '../types';
 import { AuthModeNotice } from './auth-mode-notice';
 import { SessionResult } from './session-result';
 import styles from '../auth.module.css';
 
-export function LoginForm({ client = authApi }: { client?: AuthApi }) {
+export function LoginForm({ client = authApi, reportId }: { client?: AuthApi; reportId?: string }) {
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -57,7 +57,11 @@ export function LoginForm({ client = authApi }: { client?: AuthApi }) {
       setPassword('');
       setShowPassword(false);
       setSession(result);
-      router.replace(result.user.verificationStatus === 'REJECTED' ? '/verification' : '/');
+      const defaultPath = result.user.verificationStatus === 'REJECTED' ? '/verification' : '/';
+      const reportPath = reportId && canPublishMarketplacePosts(result.user)
+        ? `/reports/${encodeURIComponent(reportId)}`
+        : defaultPath;
+      router.replace(reportPath);
     } catch (requestError: unknown) {
       if (mounted.current && !request.current?.signal.aborted) {
         setError(authErrorMessage(requestError, 'login'));

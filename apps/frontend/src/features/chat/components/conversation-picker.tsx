@@ -2,17 +2,102 @@
 
 import React, { useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
+import type { AuthApi } from '../../auth/api';
+import marketplaceStyles from '../../marketplace/marketplace.module.css';
 import { getMockConversations, type MockConversation } from '../mock-conversations';
+import type { ChatConversation } from '../types';
 import { useOpenChat } from './chat-overlay';
+import { Avatar } from './conversation-thread';
+import {
+  conversationHref,
+  conversationParticipant,
+  formatChatTime,
+  handleChatError,
+} from './rest-conversation-thread';
 import styles from './chat.module.css';
 
-export function ConversationPicker({ userId, icon }: { userId: string; icon: React.ReactNode }) {
-  const [recent, setRecent] = useState<readonly MockConversation[] | null>(null);
+type RecentConversation = {
+  id: string;
+  participant: string;
+  title?: string;
+  preview?: string;
+  time?: string;
+  conversation?: ChatConversation;
+};
+
+type RecentLoad =
+  | { kind: 'loading' }
+  | { kind: 'error'; message: string }
+  | { kind: 'ready'; items: RecentConversation[] };
+
+function demoPreview(item: MockConversation): RecentConversation {
+  const latest = item.messages.at(-1);
+  let preview = 'Chưa có tin nhắn';
+  if (latest?.type === 'TEXT') {
+    preview =
+      latest.text === null || (latest.expiresAt && Date.parse(latest.expiresAt) <= Date.now())
+        ? 'Tin nhắn đã hết hạn lưu trữ'
+        : latest.text;
+  } else if (latest?.type === 'ATTACHMENT') {
+    const { status, expiresAt, fileName } = latest.attachment;
+    preview =
+      status !== 'ACTIVE' || (expiresAt && Date.parse(expiresAt) <= Date.now())
+        ? 'Tệp đã hết hạn lưu trữ'
+        : fileName;
+  }
+  return {
+    id: item.id,
+    participant: item.participant,
+    title: item.listing.title,
+    preview,
+    time: latest?.time,
+  };
+}
+
+export function ConversationPicker({
+  userId,
+  icon,
+  client,
+}: {
+  userId: string;
+  icon: React.ReactNode;
+  client: AuthApi;
+}) {
+  const [recent, setRecent] = useState<RecentLoad | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const openChat = useOpenChat();
   const panelId = useId();
   const picker = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const open = recent !== null;
+
+  useEffect(() => {
+    if (!open || client.mode === 'mock') return;
+    const controller = new AbortController();
+    void client.listConversations({ limit: 8 }, controller.signal).then(
+      ({ data }) => {
+        if (controller.signal.aborted) return;
+        setRecent({
+          kind: 'ready',
+          items: data.map((conversation) => ({
+            id: conversation.id,
+            participant: conversationParticipant(conversation, userId),
+            time: conversation.lastMessageAt
+              ? formatChatTime(conversation.lastMessageAt)
+              : undefined,
+            preview: conversation.lastMessageAt ? undefined : 'Chưa có tin nhắn',
+            conversation,
+          })),
+        });
+      },
+      (error: unknown) => {
+        if (controller.signal.aborted) return;
+        const message = handleChatError(client, error);
+        if (message) setRecent({ kind: 'error', message });
+      },
+    );
+    return () => controller.abort();
+  }, [attempt, client, open, userId]);
 
   useEffect(() => {
     if (!open) return;
@@ -56,7 +141,15 @@ export function ConversationPicker({ userId, icon }: { userId: string; icon: Rea
         aria-label="Tin nhắn"
         aria-expanded={open}
         aria-controls={panelId}
-        onClick={() => setRecent(open ? null : getMockConversations(userId).slice(0, 8))}
+        onClick={() => {
+          if (open) setRecent(null);
+          else if (client.mode === 'mock') {
+            setRecent({
+              kind: 'ready',
+              items: getMockConversations(userId).slice(0, 8).map(demoPreview),
+            });
+          } else setRecent({ kind: 'loading' });
+        }}
       >
         {icon}
         <span className={styles.pickerLabel}>Tin nhắn</span>
@@ -70,58 +163,44 @@ export function ConversationPicker({ userId, icon }: { userId: string; icon: Rea
         {recent && (
           <>
             <h2>Hội thoại gần đây</h2>
-            {recent.length ? (
+            {recent.kind === 'loading' ? (
+              <p role="status">Đang tải hội thoại…</p>
+            ) : recent.kind === 'error' ? (
+              <>
+                <p role="alert">{recent.message}</p>
+                <button
+                  type="button"
+                  className={marketplaceStyles.textButton}
+                  onClick={() => {
+                    setRecent({ kind: 'loading' });
+                    setAttempt((current) => current + 1);
+                  }}
+                >
+                  Tải lại hội thoại
+                </button>
+              </>
+            ) : recent.items.length ? (
               <ul>
-                {recent.map(({ id, participant, listing, messages }) => {
-                  const latest = messages.at(-1);
-                  const latestIsExpiredText =
-                    latest?.type === 'TEXT' &&
-                    (latest.text === null ||
-                      (latest.expiresAt ? new Date(latest.expiresAt) <= new Date() : false));
-                  const latestIsExpiredAttachment =
-                    latest?.type === 'ATTACHMENT' &&
-                    (latest.attachment.status === 'EXPIRED' ||
-                      latest.attachment.status === 'DELETED' ||
-                      (latest.attachment.expiresAt
-                        ? new Date(latest.attachment.expiresAt) <= new Date()
-                        : false));
-                  const preview =
-                    latest?.type === 'ATTACHMENT'
-                      ? latestIsExpiredAttachment
-                        ? 'Tệp đã hết hạn lưu trữ'
-                        : latest.attachment.fileName
-                      : latestIsExpiredText
-                        ? 'Tin nhắn đã hết hạn lưu trữ'
-                        : latest?.text;
-                  const initials = participant
-                    .trim()
-                    .split(/\s+/)
-                    .slice(-2)
-                    .map((part) => part[0])
-                    .join('');
-                  return (
-                    <li key={id}>
-                      <Link
-                        className={styles.conversationLink}
-                        href={`/messages?conversation=${encodeURIComponent(id)}`}
-                        onClick={(event) => {
-                          openChat?.(id, event, trigger.current);
-                          setRecent(null);
-                        }}
-                      >
-                        <span className={styles.avatar} aria-hidden="true">
-                          {initials}
-                        </span>
-                        <span className={styles.conversationSummary}>
-                          <strong>{participant}</strong>
-                          <span>{listing.title}</span>
-                          <small>{preview ?? 'Chưa có tin nhắn'}</small>
-                        </span>
-                        <small>{latest?.time}</small>
-                      </Link>
-                    </li>
-                  );
-                })}
+                {recent.items.map(({ id, participant, title, preview, time, conversation }) => (
+                  <li key={id}>
+                    <Link
+                      className={styles.conversationLink}
+                      href={conversationHref(id)}
+                      onClick={(event) => {
+                        openChat?.(conversation ?? id, event, trigger.current);
+                        setRecent(null);
+                      }}
+                    >
+                      <Avatar name={participant} />
+                      <span className={styles.conversationSummary}>
+                        <strong>{participant}</strong>
+                        {title && <span>{title}</span>}
+                        {preview && <small>{preview}</small>}
+                      </span>
+                      {time && <small>{time}</small>}
+                    </Link>
+                  </li>
+                ))}
               </ul>
             ) : (
               <p>Chưa có hội thoại nào.</p>

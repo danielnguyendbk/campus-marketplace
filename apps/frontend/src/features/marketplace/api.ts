@@ -1,6 +1,8 @@
 import { ApiClient, ApiError } from '../../services/api';
 import { canReadMarketplacePosts, type AuthSession, type VerificationStatus } from '../auth/types';
 import type {
+  AdminUser,
+  AdminUserStatusUpdate,
   AdminVerification,
   AdminVerificationDetail,
   EvidenceFields,
@@ -10,6 +12,7 @@ import type {
   PostSearchQuery,
   PreferencesUpdate,
   ProfileUpdate,
+  ReputationEvent,
   SearchPost,
   VerificationFilter,
   VerificationReview,
@@ -37,6 +40,10 @@ function isFeedItem(item: unknown): item is FeedItem {
   );
 }
 
+function isMatchReasonList(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every((reason) => typeof reason === 'string');
+}
+
 function isSearchPost(item: unknown): item is SearchPost {
   if (!isFeedItem(item)) return false;
   const { categoryId, province, status, price, budgetMin, budgetMax, matchedReasons } =
@@ -49,9 +56,7 @@ function isSearchPost(item: unknown): item is SearchPost {
       (amount) =>
         amount == null || (typeof amount === 'number' && Number.isFinite(amount) && amount >= 0),
     ) &&
-    (matchedReasons === undefined ||
-      (Array.isArray(matchedReasons) &&
-        matchedReasons.every((reason) => typeof reason === 'string')))
+    (matchedReasons === undefined || isMatchReasonList(matchedReasons))
   );
 }
 
@@ -65,21 +70,43 @@ function isDate(value: unknown): value is string {
   return typeof value === 'string' && Number.isFinite(Date.parse(value));
 }
 
+function isReputationScore(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 5;
+}
+
+function optionalProfileText(value: unknown): string | undefined {
+  return typeof value === 'string' ? value.trim() || undefined : undefined;
+}
+
 function readPersonalProfile(value: unknown): PersonalProfile {
   if (value && typeof value === 'object') {
-    const { id, displayName, schoolEmail, province, verificationStatus } = value as Record<
-      string,
-      unknown
-    >;
+    const {
+      id, displayName, schoolEmail, province, phoneNumber, verificationStatus,
+      school, major, className, cohort, reputationScore, createdAt,
+    } = value as Record<string, unknown>;
     if (
       typeof id === 'string' &&
       id &&
       typeof displayName === 'string' &&
       typeof schoolEmail === 'string' &&
       (province === null || typeof province === 'string') &&
+      (phoneNumber == null || typeof phoneNumber === 'string') &&
       isVerificationStatus(verificationStatus)
     ) {
-      return { id, displayName, schoolEmail, province, verificationStatus };
+      return {
+        id,
+        displayName,
+        schoolEmail,
+        province,
+        phoneNumber: phoneNumber ?? null,
+        verificationStatus,
+        school: optionalProfileText(school),
+        major: optionalProfileText(major),
+        className: optionalProfileText(className),
+        cohort: optionalProfileText(cohort),
+        reputationScore: isReputationScore(reputationScore) ? reputationScore : undefined,
+        createdAt: isDate(createdAt) ? createdAt : undefined,
+      };
     }
   }
   throw new ApiError('Invalid profile response', 200, 'INVALID_RESPONSE_DATA');
@@ -107,6 +134,7 @@ function adminVerification(value: unknown, expectedId?: string): AdminVerificati
   }
   const {
     id,
+    userId,
     status,
     schoolEmail,
     displayName,
@@ -120,6 +148,8 @@ function adminVerification(value: unknown, expectedId?: string): AdminVerificati
     typeof id !== 'string' ||
     !id ||
     (expectedId !== undefined && expectedId !== id) ||
+    typeof userId !== 'string' ||
+    !userId ||
     !isVerificationStatus(status) ||
     typeof schoolEmail !== 'string' ||
     typeof displayName !== 'string' ||
@@ -134,6 +164,7 @@ function adminVerification(value: unknown, expectedId?: string): AdminVerificati
   // Keep evidence URLs out of list and review responses.
   return {
     id,
+    userId,
     status,
     schoolEmail,
     displayName,
@@ -145,8 +176,58 @@ function adminVerification(value: unknown, expectedId?: string): AdminVerificati
   };
 }
 
+function newestVerificationFirst(first: AdminVerification, second: AdminVerification) {
+  return Date.parse(second.submittedAt) - Date.parse(first.submittedAt) ||
+    second.id.localeCompare(first.id);
+}
+
+function readAdminUser(value: unknown): AdminUser {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    throw new ApiError('Invalid admin user response', 200, 'INVALID_RESPONSE_DATA');
+  }
+  const { id, displayName, schoolEmail, role, verificationStatus, reputationScore, noResponseCount } =
+    value as Record<string, unknown>;
+  if (
+    typeof id !== 'string' ||
+    !id ||
+    typeof displayName !== 'string' ||
+    typeof schoolEmail !== 'string' ||
+    (role !== 'ADMIN' && role !== 'USER') ||
+    !isVerificationStatus(verificationStatus) ||
+    !isReputationScore(reputationScore) ||
+    typeof noResponseCount !== 'number' ||
+    !Number.isSafeInteger(noResponseCount) ||
+    noResponseCount < 0
+  ) {
+    throw new ApiError('Invalid admin user response', 200, 'INVALID_RESPONSE_DATA');
+  }
+  return { id, displayName, schoolEmail, role, verificationStatus, reputationScore, noResponseCount };
+}
+
+const adminUsersPath = '/admin/users';
 const adminVerificationsPath = '/admin/verifications';
+const adminReputationEventsPath = '/admin/reputation-events';
 const evidenceImageTypes = ['image/jpeg', 'image/png', 'image/webp'];
+
+function readReputationEvent(value: unknown): ReputationEvent {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    throw new ApiError('Invalid reputation event response', 200, 'INVALID_RESPONSE_DATA');
+  }
+  const { id, sellerId, reportCycleKey, delta, beforeScore, afterScore, reason, createdAt } =
+    value as Record<string, unknown>;
+  if (
+    typeof id !== 'string' || !id ||
+    typeof sellerId !== 'string' || !sellerId ||
+    typeof reportCycleKey !== 'string' || !reportCycleKey ||
+    typeof delta !== 'number' || !Number.isFinite(delta) ||
+    !isReputationScore(beforeScore) || !isReputationScore(afterScore) ||
+    typeof reason !== 'string' ||
+    !isDate(createdAt)
+  ) {
+    throw new ApiError('Invalid reputation event response', 200, 'INVALID_RESPONSE_DATA');
+  }
+  return { id, sellerId, reportCycleKey, delta, beforeScore, afterScore, reason, createdAt };
+}
 
 function adminVerificationPath(id: string) {
   return `${adminVerificationsPath}/${encodeURIComponent(id)}`;
@@ -187,11 +268,14 @@ export function createMarketplaceApi(client: ApiClient) {
         await client.request<unknown>('/me', { method: 'GET', cache: 'no-store', signal }),
       );
     },
-    async updatePersonalProfile({ displayName, province }: ProfileUpdate, signal?: AbortSignal) {
+    async updatePersonalProfile(
+      { displayName, province, phoneNumber }: ProfileUpdate,
+      signal?: AbortSignal,
+    ) {
       return readPersonalProfile(
         await client.request<unknown>('/me', {
           method: 'PATCH',
-          body: JSON.stringify({ displayName, province }),
+          body: JSON.stringify({ displayName, province, phoneNumber }),
           cache: 'no-store',
           signal,
         }),
@@ -228,21 +312,42 @@ export function createMarketplaceApi(client: ApiClient) {
       const page = await activePostPage(`/posts/${encodeURIComponent(id)}/matches?limit=4`, signal);
       return page.data;
     },
-    async getFeed(signal?: AbortSignal) {
-      const page = await client.requestPaginated<unknown>('/feed', { method: 'GET', signal });
-      if (!page.data.every(isFeedItem)) {
-        throw new ApiError('Invalid feed response', 200, 'INVALID_RESPONSE_DATA');
-      }
-      // This landing screen deliberately uses only the summary fields shared with PendingFeedItem.
+    async getFeed(
+      signal?: AbortSignal,
+      options: { page?: number; limit?: number; verificationStatus?: VerificationStatus } = {},
+    ) {
+      const { page, limit, verificationStatus } = options;
+      const params = new URLSearchParams();
+      if (page !== undefined) params.set('page', String(page));
+      if (limit !== undefined) params.set('limit', String(limit));
+      const query = params.toString();
+      const result = await client.requestPaginated<unknown>(query ? `/feed?${query}` : '/feed', {
+        method: 'GET',
+        signal,
+      });
       return {
-        ...page,
-        data: page.data.map(({ id, title, postType, thumbnailUrl, createdAt }) => ({
-          id,
-          title,
-          postType,
-          thumbnailUrl,
-          createdAt,
-        })),
+        ...result,
+        data: result.data.map((item) => {
+          if (!isFeedItem(item)) {
+            throw new ApiError('Invalid feed response', 200, 'INVALID_RESPONSE_DATA');
+          }
+          const { id, title, postType, thumbnailUrl, createdAt } = item;
+          const matchedReasons =
+            verificationStatus === 'APPROVED' && 'matchedReasons' in item
+              ? item.matchedReasons
+              : undefined;
+          if (matchedReasons !== undefined && !isMatchReasonList(matchedReasons)) {
+            throw new ApiError('Invalid feed response', 200, 'INVALID_RESPONSE_DATA');
+          }
+          return {
+            id,
+            title,
+            postType,
+            thumbnailUrl,
+            createdAt,
+            ...(matchedReasons === undefined ? {} : { matchedReasons }),
+          };
+        }),
       };
     },
     async getVerification(signal?: AbortSignal) {
@@ -259,7 +364,22 @@ export function createMarketplaceApi(client: ApiClient) {
         await client.request<unknown>('/me/evidence', { method: 'POST', body, signal }),
       );
     },
-    async listAdminVerifications(
+    async listReputationEvents(sellerId: string, page: number, signal?: AbortSignal, limit = 20) {
+      const query = new URLSearchParams({ page: String(page), limit: String(limit) });
+      const seller = sellerId.trim().toLowerCase();
+      if (seller) query.set('sellerId', seller);
+      const result = await client.requestPaginated<unknown>(`${adminReputationEventsPath}?${query}`, {
+        method: 'GET',
+        cache: 'no-store',
+        signal,
+      });
+      const data = result.data.map(readReputationEvent);
+      if (seller && data.some((event) => event.sellerId.toLowerCase() !== seller)) {
+        throw new ApiError('Unexpected seller in reputation events', 200, 'INVALID_RESPONSE_DATA');
+      }
+      return { ...result, data };
+    },
+    async listAdminUsers(
       filter: VerificationFilter,
       page: number,
       signal?: AbortSignal,
@@ -267,12 +387,58 @@ export function createMarketplaceApi(client: ApiClient) {
     ) {
       const query = new URLSearchParams({ page: String(page), limit: String(limit) });
       if (filter !== 'ALL') query.set('status', filter);
-      const result = await client.requestPaginated<unknown>(`${adminVerificationsPath}?${query}`, {
+      const result = await client.requestPaginated<unknown>(`${adminUsersPath}?${query}`, {
         method: 'GET',
         cache: 'no-store',
         signal,
       });
-      return { data: result.data.map((record) => adminVerification(record)), meta: result.meta };
+      return { data: result.data.map(readAdminUser), meta: result.meta };
+    },
+    async updateAdminUserStatus(
+      id: string,
+      { verificationStatus, reason }: AdminUserStatusUpdate,
+      signal?: AbortSignal,
+    ) {
+      const result = readAdminUser(
+        await client.request<unknown>(`${adminUsersPath}/${encodeURIComponent(id)}/status`, {
+          method: 'PATCH',
+          body: JSON.stringify({ verificationStatus, reason: reason.trim() }),
+          cache: 'no-store',
+          signal,
+        }),
+      );
+      if (result.id.toLowerCase() !== id.toLowerCase() || result.verificationStatus !== verificationStatus) {
+        throw new ApiError('Unexpected admin user status', 200, 'INVALID_RESPONSE_DATA');
+      }
+      return result;
+    },
+    async listLatestAdminVerifications(filter: VerificationFilter, signal?: AbortSignal) {
+      const latestByUser = new Map<string, AdminVerification>();
+      const query = new URLSearchParams({ page: '1', limit: '100' });
+      if (filter !== 'ALL') query.set('status', filter);
+
+      for (let page = 1; ; page += 1) {
+        signal?.throwIfAborted();
+        query.set('page', String(page));
+        const { data, meta } = await client.requestPaginated<unknown>(`${adminVerificationsPath}?${query}`, {
+          method: 'GET',
+          cache: 'no-store',
+          signal,
+        });
+        if (meta.page !== page || !Number.isSafeInteger(meta.totalPages) || meta.totalPages < 0) {
+          throw new ApiError('Invalid verification pagination', 200, 'INVALID_RESPONSE_DATA');
+        }
+        for (const row of data) {
+          const record = adminVerification(row);
+          const key = record.userId.toLowerCase();
+          const current = latestByUser.get(key);
+          if (!current || newestVerificationFirst(record, current) < 0) {
+            latestByUser.set(key, record);
+          }
+        }
+        if (page >= meta.totalPages) break;
+      }
+      return [...latestByUser.values()].sort(newestVerificationFirst);
     },
     async getAdminVerification(id: string, signal?: AbortSignal): Promise<AdminVerificationDetail> {
       const response = await client.request<unknown>(adminVerificationPath(id), {
