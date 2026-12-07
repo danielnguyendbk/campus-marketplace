@@ -285,6 +285,8 @@ export class VerificationService {
         row.user_id,
         {
           verificationId,
+          previousStatus: row.verification_status,
+          newStatus: dto.decision,
           decision: dto.decision,
           reason: trimmedReason ?? null,
         },

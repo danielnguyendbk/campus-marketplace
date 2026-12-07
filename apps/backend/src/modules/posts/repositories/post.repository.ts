@@ -327,4 +327,21 @@ export class PostRepository extends BaseRepository<PostRow> {
     );
     return res.rows[0] ?? null;
   }
+
+  async insertStatusAuditLog(
+    params: {
+      actorId: string;
+      action: string;
+      postId: string;
+      details: Record<string, unknown>;
+    },
+    client?: PoolClient,
+  ): Promise<void> {
+    await this.executeQuery(
+      `INSERT INTO "audit_logs" ("actor_type", "actor_id", "action", "target_type", "target_id", "details")
+       VALUES ('USER', $1, $2, 'POST', $3, $4::jsonb);`,
+      [params.actorId, params.action, params.postId, JSON.stringify(params.details)],
+      client,
+    );
+  }
 }

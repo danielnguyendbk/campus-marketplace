@@ -4,10 +4,13 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
+import { PoolClient } from 'pg';
 import { AuthenticatedUser } from '../../common/auth/authenticated-user.interface';
+import { PostgresService } from '../../database/postgres.service';
 import { ClosePostDto } from './dto/close-post.dto';
-import { PostDetailDto } from './posts.types';
+import { PostDetailDto, PostStatus, PostType } from './posts.types';
 import { PostsService } from './posts.service';
 import { PostRepository } from './repositories/post.repository';
 
@@ -16,7 +19,58 @@ export class PostLifecycleService {
   constructor(
     private readonly postRepository: PostRepository,
     private readonly postsService: PostsService,
+    @Optional() private readonly postgresService?: PostgresService,
   ) {}
+
+  private async runInTransaction<T>(fn: (client?: PoolClient) => Promise<T>): Promise<T> {
+    if (this.postgresService) {
+      return this.postgresService.withTransaction((client) => fn(client));
+    }
+    return fn(undefined);
+  }
+
+  private async applyStatusTransition(params: {
+    postId: string;
+    user: AuthenticatedUser;
+    action: string;
+    previousStatus: PostStatus;
+    newStatus: PostStatus;
+    postType: PostType;
+    options?: {
+      closeReason?: string | null;
+      endedAt?: Date | null;
+    };
+  }): Promise<void> {
+    await this.runInTransaction(async (client) => {
+      if (client) {
+        await this.postRepository.updatePostStatus(
+          params.postId,
+          params.newStatus,
+          params.options,
+          client,
+        );
+      } else if (params.options) {
+        await this.postRepository.updatePostStatus(params.postId, params.newStatus, params.options);
+      } else {
+        await this.postRepository.updatePostStatus(params.postId, params.newStatus);
+      }
+      await this.postRepository.insertStatusAuditLog?.(
+        {
+          actorId: params.user.id,
+          action: params.action,
+          postId: params.postId,
+          details: {
+            previousStatus: params.previousStatus,
+            newStatus: params.newStatus,
+            postType: params.postType,
+            actorRole: params.user.role,
+            ...(params.options?.closeReason ? { reason: params.options.closeReason } : {}),
+          },
+        },
+        client,
+      );
+    });
+  }
 
   async hidePost(postId: string, user: AuthenticatedUser): Promise<PostDetailDto> {
     const found = await this.postRepository.findPostDetailById(postId);
@@ -49,7 +103,14 @@ export class PostLifecycleService {
       });
     }
 
-    await this.postRepository.updatePostStatus(postId, 'HIDDEN');
+    await this.applyStatusTransition({
+      postId,
+      user,
+      action: 'POST_HIDE',
+      previousStatus: post.status,
+      newStatus: 'HIDDEN',
+      postType: post.post_type,
+    });
 
     const updated = await this.postRepository.findPostDetailById(postId);
     return this.postsService.mapPostDetailRow(updated!.post, updated!.images);
@@ -86,7 +147,14 @@ export class PostLifecycleService {
       });
     }
 
-    await this.postRepository.updatePostStatus(postId, 'ACTIVE');
+    await this.applyStatusTransition({
+      postId,
+      user,
+      action: 'POST_ACTIVATE',
+      previousStatus: post.status,
+      newStatus: 'ACTIVE',
+      postType: post.post_type,
+    });
 
     const updated = await this.postRepository.findPostDetailById(postId);
     return this.postsService.mapPostDetailRow(updated!.post, updated!.images);
@@ -130,8 +198,14 @@ export class PostLifecycleService {
       });
     }
 
-    await this.postRepository.updatePostStatus(postId, 'SOLD', {
-      endedAt: new Date(),
+    await this.applyStatusTransition({
+      postId,
+      user,
+      action: 'POST_MARK_SOLD',
+      previousStatus: post.status,
+      newStatus: 'SOLD',
+      postType: post.post_type,
+      options: { endedAt: new Date() },
     });
 
     const updated = await this.postRepository.findPostDetailById(postId);
@@ -182,9 +256,17 @@ export class PostLifecycleService {
       });
     }
 
-    await this.postRepository.updatePostStatus(postId, 'CLOSED', {
-      closeReason: reason,
-      endedAt: new Date(),
+    await this.applyStatusTransition({
+      postId,
+      user,
+      action: 'POST_CLOSE',
+      previousStatus: post.status,
+      newStatus: 'CLOSED',
+      postType: post.post_type,
+      options: {
+        closeReason: reason,
+        endedAt: new Date(),
+      },
     });
 
     const updated = await this.postRepository.findPostDetailById(postId);
