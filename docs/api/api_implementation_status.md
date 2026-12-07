@@ -51,7 +51,7 @@ Tài liệu này theo dõi trạng thái triển khai thực tế của toàn b�
 | 30 | `PATCH` | `/admin/reports/{reportId}` | Admin Reports | Quyết định xử lý tố cáo (RESOLVED/DISMISSED) | **Implemented & Tested (CMP-20)** | `CMP-20` |
 | 31 | `GET` | `/admin/users` | Admin Users & Audit | Danh sách người dùng hệ thống | **Implemented & Tested (CMP-18)** | `CMP-18` |
 | 32 | `PATCH` | `/admin/users/{userId}/status` | Admin Users & Audit | Khóa/Mở khóa tài khoản (SUSPENDED) | **Implemented & Tested (CMP-18)** | `CMP-18` |
-| 33 | `GET` | `/admin/audit-logs` | Admin Users & Audit | Xem nhật ký thao tác quản trị | Contract Defined | `TASK-BE-AUDIT-01` |
+| 33 | `GET` | `/admin/audit-logs` | Admin Users & Audit | Xem nhật ký thao tác quản trị | **Implemented & Tested (CMP-25)** | `CMP-25` |
 | 34 | `GET` | `/admin/reputation-events` | Admin Users & Audit | Lịch sử biến động điểm uy tín | **Implemented & Tested (CMP-24)** | `BE-02-T09` |
 | 35 | `GET` | `/admin/reports/{reportId}` | Admin Reports | Chi tiết hồ sơ tố cáo kèm bằng chứng | **Implemented & Tested (CMP-20)** | `CMP-20` |
 
@@ -73,8 +73,8 @@ Tài liệu này theo dõi trạng thái triển khai thực tế của toàn b�
 | 10 | `GET` | `/admin/reports` | Admin Reports | Danh sách báo cáo vi phạm phân trang cho Admin | **Implemented & Tested (CMP-20)** |
 | 11 | `GET` | `/admin/configs` | Admin Users & Audit | Xem danh sách cấu hình hệ thống (điểm phạt, timeout) | Chờ duyệt nhóm |
 | 12 | `PATCH` | `/admin/configs/{configKey}` | Admin Users & Audit | Điều chỉnh tham số hệ thống runtime | Chờ duyệt nhóm |
-| 13 | `GET` | `/me/notifications` | Notifications | Danh sách thông báo (bị tố cáo, kết quả duyệt thẻ) | Chờ duyệt nhóm |
-| 14 | `PATCH` | `/me/notifications/{id}/read` | Notifications | Đánh dấu đã đọc thông báo | Chờ duyệt nhóm |
+| 13 | `GET` | `/me/notifications` | Notifications | Danh sách thông báo (bị tố cáo, kết quả duyệt thẻ) | **Implemented & Tested (CMP-25)** |
+| 14 | `PATCH` | `/me/notifications/{id}/read` | Notifications | Đánh dấu đã đọc thông báo | **Implemented & Tested (CMP-25)** |
 
 ---
 

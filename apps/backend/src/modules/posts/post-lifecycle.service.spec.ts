@@ -15,6 +15,7 @@ describe('PostLifecycleService', () => {
   let mockPostRepository: {
     findPostDetailById: jest.Mock;
     updatePostStatus: jest.Mock;
+    insertStatusAuditLog: jest.Mock;
   };
   let mockPostsService: {
     mapPostDetailRow: jest.Mock;
@@ -72,6 +73,7 @@ describe('PostLifecycleService', () => {
     mockPostRepository = {
       findPostDetailById: jest.fn(),
       updatePostStatus: jest.fn(),
+      insertStatusAuditLog: jest.fn(),
     };
 
     mockPostsService = {
@@ -107,6 +109,15 @@ describe('PostLifecycleService', () => {
       const result = await service.hidePost('post-1', ownerUser);
 
       expect(mockPostRepository.updatePostStatus).toHaveBeenCalledWith('post-1', 'HIDDEN');
+      expect(mockPostRepository.insertStatusAuditLog).toHaveBeenCalledWith(
+        expect.objectContaining({
+          actorId: 'user-owner',
+          action: 'POST_HIDE',
+          postId: 'post-1',
+          details: expect.objectContaining({ previousStatus: 'ACTIVE', newStatus: 'HIDDEN' }),
+        }),
+        undefined,
+      );
       expect(result.status).toBe('HIDDEN');
     });
 
@@ -170,6 +181,15 @@ describe('PostLifecycleService', () => {
       const result = await service.activatePost('post-1', ownerUser);
 
       expect(mockPostRepository.updatePostStatus).toHaveBeenCalledWith('post-1', 'ACTIVE');
+      expect(mockPostRepository.insertStatusAuditLog).toHaveBeenCalledWith(
+        expect.objectContaining({
+          actorId: 'user-owner',
+          action: 'POST_ACTIVATE',
+          postId: 'post-1',
+          details: expect.objectContaining({ previousStatus: 'HIDDEN', newStatus: 'ACTIVE' }),
+        }),
+        undefined,
+      );
       expect(result.status).toBe('ACTIVE');
     });
 
@@ -232,6 +252,15 @@ describe('PostLifecycleService', () => {
         'post-1',
         'SOLD',
         expect.objectContaining({ endedAt: expect.any(Date) }),
+      );
+      expect(mockPostRepository.insertStatusAuditLog).toHaveBeenCalledWith(
+        expect.objectContaining({
+          actorId: 'user-owner',
+          action: 'POST_MARK_SOLD',
+          postId: 'post-1',
+          details: expect.objectContaining({ previousStatus: 'ACTIVE', newStatus: 'SOLD' }),
+        }),
+        undefined,
       );
       expect(result.status).toBe('SOLD');
       expect(result.endedAt).toBeDefined();
@@ -316,6 +345,19 @@ describe('PostLifecycleService', () => {
           closeReason: 'Đã tìm được người mua ngoài đời',
           endedAt: expect.any(Date),
         }),
+      );
+      expect(mockPostRepository.insertStatusAuditLog).toHaveBeenCalledWith(
+        expect.objectContaining({
+          actorId: 'user-owner',
+          action: 'POST_CLOSE',
+          postId: 'post-1',
+          details: expect.objectContaining({
+            previousStatus: 'ACTIVE',
+            newStatus: 'CLOSED',
+            reason: 'Đã tìm được người mua ngoài đời',
+          }),
+        }),
+        undefined,
       );
       expect(result.status).toBe('CLOSED');
       expect(result.closeReason).toBe('Đã tìm được người mua ngoài đời');

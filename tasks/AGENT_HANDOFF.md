@@ -4,6 +4,35 @@ Tài liệu này là kênh bàn giao trạng thái công việc giữa các AI A
 
 ---
 
+### Cập nhật Backend — `CMP-25` (Sprint 6, `FR-17` / `BR-18`): Nhật ký Kiểm toán (`GET /admin/audit-logs`), Thông báo Nghiệp vụ (`GET /me/notifications`, `PATCH /me/notifications/:id/read`) & Hoàn thiện Audit Đổi Trạng thái Tin (2026-12-07)
+
+- **Người thực hiện:** Quốc Thái Nguyễn (`BE-01` — Backend Tech Lead).
+- **Branch:** `feat/be-cmp-25-audit-notifications` (tạo từ `develop` tại `57d7451`; chỉ phạm vi Backend + tài liệu, chưa commit/push/PR).
+- **Kết quả rà soát tránh làm trùng:**
+  - `AdminUsersService.setUserStatus` (`CMP-18`), `AdminReportsService.resolveReport` (`CMP-20`), `ReportsService` (`CMP-19`, `CMP-23`), `VerificationService.reviewVerification` (`CMP-8`), `ReportDeadlineJob` (`actor_type = 'SYSTEM'`, `CMP-23`), và `ReputationService.applyCycle` (`actor_type = 'SYSTEM'`, `CMP-24`) đã ghi `audit_logs` và `notifications` đầy đủ.
+  - Phần còn thiếu được bổ sung ở bản này gồm: 3 API đọc (`GET /admin/audit-logs`, `GET /me/notifications`, `PATCH /me/notifications/:id/read`), audit log cho 4 thao tác đổi trạng thái tin (`PostLifecycleService`), và trường `previousStatus` / `newStatus` trong audit log duyệt xác minh (`VerificationService.reviewVerification`).
+- **Nội dung đã triển khai:**
+  1. **`AdminAuditLogsModule` (`apps/backend/src/modules/admin/admin-audit-logs*`):**
+     - `GET /api/v1/admin/audit-logs`: Phân trang (`page`, `limit` 1–100), lọc tùy chọn `targetType` (`LOWER("target_type") = LOWER(...)`) và `targetId` (UUID v4), sắp xếp `created_at DESC, id DESC`, trả về `AuditLogPage` chuẩn OpenAPI v1.2 (`additionalProperties: false`; ẩn `actorId` khi `actorType = 'SYSTEM'`/`actor_id IS NULL`; tự động loại bỏ các khóa nhạy cảm như `password`, `token`, `secret`, `otp`, `codeHash`, `cardImageRef`, `messageContent` trong `details`).
+     - Bảo vệ bởi `JwtAuthGuard` + `ActiveAccountGuard` + `RolesGuard` (`@Roles('ADMIN')`): chặn Guest (`401`), user thường (`403`), và tài khoản `SUSPENDED` (`403 ACCOUNT_SUSPENDED`).
+  2. **`NotificationsModule` (`apps/backend/src/modules/notifications/`):**
+     - `GET /api/v1/me/notifications`: Chỉ trả thông báo của `user.id` (`recipient_id`), hỗ trợ `page`, `limit` và lọc `isRead` (`true`/`false`), trả về `NotificationPage` chuẩn OpenAPI v1.2 (`additionalProperties: false`, ẩn `referenceId` khi null).
+     - `PATCH /api/v1/me/notifications/:id/read`: Validate UUID v4 (`400 VALIDATION_FAILED`), trả `404 NOTIFICATION_NOT_FOUND` nếu không tồn tại, chặn IDOR (`403 FORBIDDEN_RESOURCE`) nếu không phải người nhận, cập nhật `is_read = true` idempotent và trả `NotificationResponse`.
+     - Bảo vệ bởi `JwtAuthGuard` + `ActiveAccountGuard` (cho phép `PENDING`, `REJECTED`, `APPROVED`, `ADMIN` xem thông báo xác minh; chặn `401` Guest và `403 ACCOUNT_SUSPENDED`).
+  3. **Bổ sung Audit Log ở các luồng hiện hữu:**
+     - `PostLifecycleService` & `PostRepository` (`apps/backend/src/modules/posts/`): Ghi `audit_logs` (`POST_HIDE`, `POST_ACTIVATE`, `POST_MARK_SOLD`, `POST_CLOSE`) cùng `withTransaction` (khi có `PostgresService`) kèm `previousStatus`, `newStatus`, `postType`, `actorRole`, và `reason` (khi đóng tin).
+     - `VerificationService.reviewVerification`: Bổ sung `previousStatus` và `newStatus` vào `details` của `audit_logs`.
+- **Kiểm chứng toàn diện (DoD):**
+  - `pnpm lint`: **PASS** (0 warnings, 0 errors trên `@campus/*`).
+  - `pnpm typecheck`: **PASS** (0 errors trên `@campus/*`).
+  - `pnpm build`: **PASS** (`nest build` + `next build` 19/19 routes).
+  - Frontend Vitest (`pnpm --filter @campus/frontend test`): **PASS 131/131 tests** (2 files).
+  - Backend Unit Jest (`npx jest --maxWorkers=2 --testPathIgnorePatterns "modules.verification.services.storage\.service\.spec\.ts"`): **PASS 422/422 tests** (61 suites, gồm `admin-audit-logs.service.spec.ts`, `admin-audit-logs.repository.spec.ts`, `notifications.service.spec.ts`, `notifications.repository.spec.ts` và các case mới trong `post-lifecycle.service.spec.ts`).
+  - Backend E2E Jest (`npx jest --config ./test/jest-e2e.json --maxWorkers=2 --testPathIgnorePatterns "cmp37-otp-race-isolated-db|security-round2"`): **PASS 208/208 tests** (19 suites, gồm `test/audit-notifications.e2e-spec.ts` phủ AC1–AC4 dùng `InMemoryPostgresForAuditAndNotifications`).
+- **File thay đổi / thêm mới:** `apps/backend/src/app.module.ts`, `apps/backend/src/modules/admin/admin-audit-logs.*`, `apps/backend/src/modules/admin/dto/admin-audit-logs.dto.ts`, `apps/backend/src/modules/admin/repositories/admin-audit-logs.repository*`, `apps/backend/src/modules/notifications/**`, `apps/backend/src/modules/posts/post-lifecycle.service.ts`, `apps/backend/src/modules/posts/post-lifecycle.service.spec.ts`, `apps/backend/src/modules/posts/repositories/post.repository.ts`, `apps/backend/src/modules/verification/services/verification.service.ts`, `apps/backend/test/audit-notifications.e2e-spec.ts`, `docs/api/api_implementation_status.md`, `tasks/AGENT_HANDOFF.md`.
+
+---
+
 ### Cập nhật Frontend — Tích hợp Marketplace và Admin (2026-12-06)
 
 - **Nhánh** `feat/fe-marketplace-api-integration`, trên nền `develop` tại `4f1e3bd`.

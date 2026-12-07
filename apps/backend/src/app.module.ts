@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import * as path from 'path';
 import { DatabaseModule } from './database/database.module';
 import { StorageModule } from './common/storage/storage.module';
+import { AdminAuditLogsModule } from './modules/admin/admin-audit-logs.module';
 import { AdminReportsModule } from './modules/admin/admin-reports.module';
 import { AdminUsersModule } from './modules/admin/admin-users.module';
 import { AuthModule } from './modules/auth/auth.module';
@@ -10,6 +11,7 @@ import { CategoriesModule } from './modules/categories/categories.module';
 import { ChatModule } from './modules/chat/chat.module';
 import { FeedModule } from './modules/feed/feed.module';
 import { HealthModule } from './modules/health/health.module';
+import { NotificationsModule } from './modules/notifications/notifications.module';
 import { PostsModule } from './modules/posts/posts.module';
 import { ReportsModule } from './modules/reports/reports.module';
 import { ReputationModule } from './modules/reputation/reputation.module';
@@ -42,6 +44,8 @@ import { JobsModule } from './jobs/jobs.module';
     ReputationModule,
     AdminUsersModule,
     AdminReportsModule,
+    AdminAuditLogsModule,
+    NotificationsModule,
     JobsModule,
   ],
 })
