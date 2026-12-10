@@ -3,10 +3,12 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { AuthenticatedUser } from '../../common/auth/authenticated-user.interface';
 import { PaginatedResult } from '../../common/interfaces/api-response.interface';
 import { PostgresService } from '../../database/postgres.service';
+import { RealtimeService } from '../realtime/realtime.service';
 import { AdminReportDto, AdminReportRow } from './admin-reports.types';
 import { ListAdminReportsDto, ResolveAdminReportDto } from './dto/admin-reports.dto';
 import { AdminReportsRepository } from './repositories/admin-reports.repository';
@@ -16,6 +18,7 @@ export class AdminReportsService {
   constructor(
     private readonly postgresService: PostgresService,
     private readonly adminReportsRepository: AdminReportsRepository,
+    @Optional() private readonly realtimeService?: RealtimeService,
   ) {}
 
   async listReports(query: ListAdminReportsDto): Promise<PaginatedResult<AdminReportDto>> {
@@ -170,7 +173,38 @@ export class AdminReportsService {
       return nextReport;
     });
 
-    return this.toDto(updated);
+    const result = this.toDto(updated);
+    const resolvedIso = result.resolvedAt ?? new Date().toISOString();
+    const notifType = body.decision === 'RESOLVED' ? 'REPORT_RESOLVED' : 'REPORT_DISMISSED';
+    const decisionLabel = body.decision === 'RESOLVED' ? 'đã được xử lý' : 'đã bị bác bỏ';
+
+    this.realtimeService?.emitReportUpdated([updated.buyer_id, updated.seller_id], {
+      reportId: updated.id,
+      status: updated.status,
+      updatedAt: resolvedIso,
+    });
+    this.realtimeService?.emitNotificationCreated(updated.buyer_id, {
+      id: updated.id,
+      userId: updated.buyer_id,
+      title: 'Kết quả xử lý báo cáo vi phạm',
+      content: `Báo cáo của bạn ${decisionLabel}. Ghi chú: ${resolutionNote}`,
+      type: notifType,
+      createdAt: resolvedIso,
+      isRead: false,
+    });
+    if (updated.seller_id !== updated.buyer_id) {
+      this.realtimeService?.emitNotificationCreated(updated.seller_id, {
+        id: updated.id,
+        userId: updated.seller_id,
+        title: 'Kết quả xử lý báo cáo vi phạm',
+        content: `Báo cáo liên quan đến tin đăng của bạn ${decisionLabel}. Ghi chú: ${resolutionNote}`,
+        type: notifType,
+        createdAt: resolvedIso,
+        isRead: false,
+      });
+    }
+
+    return result;
   }
 
   private toDto(row: AdminReportRow): AdminReportDto {

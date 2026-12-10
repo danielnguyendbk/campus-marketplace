@@ -4,6 +4,31 @@ Tài liệu này là kênh bàn giao trạng thái công việc giữa các AI A
 
 ---
 
+### Cập nhật Backend — `BE-01-T08` & `BE-01-T09`: Tích hợp Chat Realtime WebSocket (`/ws`) & Event Stream Broadcaster lên `develop` (2026-12-10)
+
+- **Người thực hiện:** Quốc Thái Nguyễn (`BE-01` — Backend Tech Lead).
+- **Branch:** `feat/be-realtime-websocket` (tạo từ `develop` tại `25e7cc8`, tích hợp các commit `0274f24` và `895a126` từ `feat/be-01-realtime-sprint3` kèm đồng bộ `FR-12` và các module mới).
+- **Nội dung đã triển khai:**
+  1. **`RealtimeModule` (`apps/backend/src/modules/realtime/`):**
+     - `RealtimeGateway` (`/ws`) & `WsAuthGuard` & `SocketIoAdapter`: Xác thực JWT qua `auth.token` hoặc `headers.authorization`, chặn tuyệt đối token qua query parameter (`DISALLOWED_QUERY_AUTH`), kiểm tra live `users` (`deleted_at IS NULL`, chặn `SUSPENDED` / `PENDING` / `REJECTED`), tự động join room `user_{id}`, kiểm soát `join_conversation` / `leave_conversation` theo thành viên hội thoại (hoặc `ADMIN`).
+     - `RealtimeService`: Phát các sự kiện `message.created` (room `conversation_{id}`), `notification.created` (room `user_{id}`), và `report.updated` (room `user_{id}`).
+     - Gắn `SocketIoAdapter(app, config.corsOrigin)` vào `apps/backend/src/main.ts` (giữ nguyên `SanitizedLoggerService` và `trust proxy`), đăng ký `RealtimeModule` trong `apps/backend/src/app.module.ts`, đồng bộ `apps/backend/package.json` & `pnpm-lock.yaml` (`@nestjs/websockets`, `@nestjs/platform-socket.io`, `socket.io`, `socket.io-client`).
+  2. **Tích hợp phát sự kiện sau khi commit DB (`@Optional() RealtimeService`):**
+     - `ChatService` (`sendMessage`, `sendAttachment`): Phát `message.created` (giữ nguyên toàn bộ logic retention `FR-12` / `DELETED` / `EXPIRED`).
+     - `ReportsService` (`createReport`, `submitSellerResponse`): Phát `report.updated` và `notification.created`.
+     - `AdminReportsService` (`resolveReport`): Phát `report.updated` và `notification.created` cho buyer/seller.
+     - `AdminUsersService` (`setUserStatus`): Phát `notification.created` cho người dùng mục tiêu.
+- **Kiểm chứng toàn diện (DoD):**
+  - `pnpm lint`: **PASS** (0 warnings, 0 errors trên `@campus/*`).
+  - `pnpm typecheck`: **PASS** (0 errors trên toàn workspace).
+  - `pnpm build`: **PASS** (`nest build` + `next build` 19/19 routes).
+  - Frontend Vitest (`pnpm --filter @campus/frontend test`): **PASS 131/131 tests** (2 files).
+  - Backend Unit Jest (`npx jest --maxWorkers=2 --testPathIgnorePatterns "modules.verification.services.storage\.service\.spec\.ts"`): **PASS 450/450 tests** (64 suites, gồm `ws-auth.guard.spec.ts`, `realtime.service.spec.ts`, `realtime.gateway.spec.ts` 28 cases).
+  - Backend E2E Jest (`npx jest --config ./test/jest-e2e.json --maxWorkers=2 --testPathIgnorePatterns "cmp37-otp-race-isolated-db|security-round2"`): **PASS 221/221 tests** (20 suites, gồm `test/realtime-gateway.e2e-spec.ts` 13 kịch bản `socket.io-client`).
+- **File thay đổi / thêm mới:** `apps/backend/package.json`, `pnpm-lock.yaml`, `apps/backend/src/main.ts`, `apps/backend/src/app.module.ts`, `apps/backend/src/modules/realtime/**`, `apps/backend/src/modules/chat/chat.{module,service}.ts`, `apps/backend/src/modules/reports/reports.{module,service}.ts`, `apps/backend/src/modules/admin/admin-reports.{module,service}.ts`, `apps/backend/src/modules/admin/admin-users.{module,service}.ts`, `apps/backend/test/realtime-gateway.e2e-spec.ts`, `tasks/BACKLOG.md`, `tasks/AGENT_HANDOFF.md`.
+
+---
+
 ### Cập nhật Backend — `CMP-25` (Sprint 6, `FR-17` / `BR-18`): Nhật ký Kiểm toán (`GET /admin/audit-logs`), Thông báo Nghiệp vụ (`GET /me/notifications`, `PATCH /me/notifications/:id/read`) & Hoàn thiện Audit Đổi Trạng thái Tin (2026-12-07)
 
 - **Người thực hiện:** Quốc Thái Nguyễn (`BE-01` — Backend Tech Lead).

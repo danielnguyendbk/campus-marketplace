@@ -4,11 +4,13 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  Optional,
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { AuthenticatedUser } from '../../common/auth/authenticated-user.interface';
 import { PaginatedResult } from '../../common/interfaces/api-response.interface';
 import { PostgresService } from '../../database/postgres.service';
+import { RealtimeService } from '../realtime/realtime.service';
 import { CreateReportDto } from './dto/create-report.dto';
 import { ListMyReportsDto } from './dto/list-my-reports.dto';
 import { SellerResponseDto } from './dto/seller-response.dto';
@@ -27,6 +29,7 @@ export class ReportsService {
     private readonly postgresService: PostgresService,
     private readonly reportsRepository: ReportsRepository,
     private readonly evidenceStorage: ReportEvidenceStorageService,
+    @Optional() private readonly realtimeService?: RealtimeService,
   ) {}
 
   /**
@@ -188,7 +191,24 @@ export class ReportsService {
       return inserted;
     });
 
-    return this.toDto(created);
+    const result = this.toDto(created);
+    const createdIso = result.createdAt;
+    this.realtimeService?.emitReportUpdated([created.buyer_id, created.seller_id], {
+      reportId: created.id,
+      status: created.status,
+      updatedAt: createdIso,
+    });
+    this.realtimeService?.emitNotificationCreated(created.seller_id, {
+      id: created.id,
+      userId: created.seller_id,
+      title: 'Báo cáo mới',
+      content: `Tin đăng của bạn vừa nhận một báo cáo vi phạm (${dto.reasonCode}).`,
+      type: 'REPORT_CREATED',
+      createdAt: createdIso,
+      isRead: false,
+    });
+
+    return result;
   }
 
   /**
@@ -317,7 +337,7 @@ export class ReportsService {
     );
 
     try {
-      const updated = await this.postgresService.withTransaction(
+      const { nextReport, adminIds } = await this.postgresService.withTransaction(
         async (client) => {
           const report = await this.reportsRepository.findReportById(
             reportId,
@@ -347,13 +367,13 @@ export class ReportsService {
             });
           }
 
-          const nextReport = await this.reportsRepository.submitSellerResponse(
+          const updatedReport = await this.reportsRepository.submitSellerResponse(
             reportId,
             trimmed,
             evidenceKeys,
             client,
           );
-          if (!nextReport) {
+          if (!updatedReport) {
             const latest = await this.reportsRepository.findReportById(
               reportId,
               client,
@@ -371,16 +391,16 @@ export class ReportsService {
             });
           }
 
-          const adminIds =
+          const activeAdminIds =
             await this.reportsRepository.findActiveAdminIds(client);
-          for (const adminId of adminIds) {
+          for (const adminId of activeAdminIds) {
             await this.reportsRepository.insertNotification(
               {
                 recipientId: adminId,
                 type: 'REPORT_SELLER_RESPONDED',
                 title: 'Người bán đã phản hồi báo cáo',
-                content: `Người bán đã gửi giải trình cho báo cáo ${nextReport.id}. Báo cáo đã chuyển sang trạng thái chờ Admin xem xét.`,
-                referenceId: nextReport.id,
+                content: `Người bán đã gửi giải trình cho báo cáo ${updatedReport.id}. Báo cáo đã chuyển sang trạng thái chờ Admin xem xét.`,
+                referenceId: updatedReport.id,
               },
               client,
             );
@@ -390,21 +410,39 @@ export class ReportsService {
             {
               actorId: seller.id,
               action: 'REPORT_SELLER_RESPONDED',
-              targetId: nextReport.id,
+              targetId: updatedReport.id,
               details: {
-                postId: nextReport.post_id,
-                buyerId: nextReport.buyer_id,
+                postId: updatedReport.post_id,
+                buyerId: updatedReport.buyer_id,
                 evidenceCount: evidenceKeys.length,
               },
             },
             client,
           );
 
-          return nextReport;
+          return { nextReport: updatedReport, adminIds: activeAdminIds };
         },
       );
 
-      return this.toDto(updated);
+      const nowIso = new Date().toISOString();
+      this.realtimeService?.emitReportUpdated([nextReport.buyer_id, nextReport.seller_id], {
+        reportId: nextReport.id,
+        status: nextReport.status,
+        updatedAt: nowIso,
+      });
+      for (const adminId of adminIds) {
+        this.realtimeService?.emitNotificationCreated(adminId, {
+          id: nextReport.id,
+          userId: adminId,
+          title: 'Người bán đã phản hồi báo cáo',
+          content: `Người bán đã gửi giải trình cho báo cáo ${nextReport.id}.`,
+          type: 'REPORT_SELLER_RESPONDED',
+          createdAt: nowIso,
+          isRead: false,
+        });
+      }
+
+      return this.toDto(nextReport);
     } catch (error) {
       await Promise.all(
         evidenceKeys.map((key) => this.evidenceStorage.deleteEvidence(key)),
