@@ -2,12 +2,14 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
+  Optional,
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { AuthenticatedUser } from '../../common/auth/authenticated-user.interface';
 import { PaginatedResult } from '../../common/interfaces/api-response.interface';
 import { PostgresService } from '../../database/postgres.service';
 import { VerificationStatus } from '../auth/auth.types';
+import { RealtimeService } from '../realtime/realtime.service';
 import { AdminUserDto, AdminUserRow } from './admin-users.types';
 import { ListAdminUsersDto, SetAdminUserStatusDto } from './dto/admin-users.dto';
 import { AdminUsersRepository } from './repositories/admin-users.repository';
@@ -24,6 +26,7 @@ export class AdminUsersService {
   constructor(
     private readonly postgresService: PostgresService,
     private readonly adminUsersRepository: AdminUsersRepository,
+    @Optional() private readonly realtimeService?: RealtimeService,
   ) {}
 
   async listUsers(query: ListAdminUsersDto): Promise<PaginatedResult<AdminUserDto>> {
@@ -139,7 +142,24 @@ export class AdminUsersService {
       return nextUser;
     });
 
-    return this.toDto(updated);
+    const dto = this.toDto(updated);
+    this.realtimeService?.emitNotificationCreated(userId, {
+      id: userId,
+      userId,
+      title:
+        body.verificationStatus === 'SUSPENDED'
+          ? 'Tài khoản bị tạm khóa'
+          : 'Cập nhật trạng thái tài khoản',
+      content:
+        body.verificationStatus === 'SUSPENDED'
+          ? `Tài khoản của bạn đã bị tạm khóa. Lý do: ${reason}`
+          : `Trạng thái tài khoản của bạn đã được cập nhật thành ${body.verificationStatus}. Lý do: ${reason}`,
+      type: 'ACCOUNT_STATUS_CHANGED',
+      createdAt: new Date().toISOString(),
+      isRead: false,
+    });
+
+    return dto;
   }
 
   private toDto(row: AdminUserRow): AdminUserDto {
