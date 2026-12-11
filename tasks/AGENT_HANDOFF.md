@@ -4,6 +4,18 @@ Tài liệu này là kênh bàn giao trạng thái công việc giữa các AI A
 
 ---
 
+### Cập nhật Frontend — Thông báo, nhật ký kiểm toán và lối mở giải trình (`CMP-25`, `CMP-23`) (2026-12-11)
+
+- **Nhánh** `feat/fe-notifications-audit-reports`, tạo từ `develop` tại `25e7cc8`.
+- **Thông báo** tại `/notifications` đã nối `GET /me/notifications` và `PATCH /me/notifications/{id}/read`, hỗ trợ tất cả/chưa đọc, phân trang, trạng thái tải/rỗng/lỗi, thử lại và đánh dấu từng thông báo đã đọc. Người dùng PENDING vẫn đọc được thông báo. Khi mở nội dung liên quan, thông báo được đánh dấu đã đọc trước khi điều hướng. Loại tham chiếu chưa có màn tương ứng vẫn hiển thị nội dung thông báo.
+- **Điều hướng báo cáo từ thông báo** dùng thông tin vai trò và API chi tiết báo cáo để đưa seller tới `/reports/{id}`, buyer tới `/reports?reportId={id}` và Admin tới `/admin/reports?reportId={id}`. Hai trang danh sách nhận `reportId` để mở đúng chi tiết, kể cả khi báo cáo nằm ngoài trang danh sách hiện tại.
+- **Nhật ký kiểm toán** tại `/admin/audit-logs` đã nối API Admin, có mục điều hướng, lọc `targetType`/UUID v4 `targetId`, phân trang, tác nhân USER/SYSTEM và phần mở rộng xem `details`. Tái sử dụng kiểu giao diện bảng Admin hiện hữu. Chặn USER trước khi gọi API và xử lý lỗi quyền hoặc hết phiên.
+- **Báo cáo của tôi** phân biệt báo cáo đã gửi với báo cáo nhắm vào mình. Chỉ seller liên quan có liên kết mở màn giải trình hiện hữu. Backend tiếp tục kiểm tra quyền, trạng thái và thời hạn khi gửi giải trình.
+- **Kiểm chứng** TypeScript FE và ESLint FE đạt. Toàn bộ Vitest FE đạt **147/147** trên 3 file, gồm **16 ca mới** kiểm tra API qua transport giả lập và tương tác giao diện, phân quyền, điều hướng buyer/seller/Admin, phân trang và lỗi đánh dấu đã đọc. `git diff --check` đạt.
+- **Phần cần nghiệm thu tiếp** production build và luồng trình duyệt với BE/DB thật. Các mục tìm kiếm, lưu sửa tin, tải nội dung tệp chat/chứng cứ và realtime vẫn theo danh sách phụ thuộc BE ở bàn giao trước.
+
+---
+
 ### Cập nhật Backend — `CMP-25` (Sprint 6, `FR-17` / `BR-18`): Nhật ký Kiểm toán (`GET /admin/audit-logs`), Thông báo Nghiệp vụ (`GET /me/notifications`, `PATCH /me/notifications/:id/read`) & Hoàn thiện Audit Đổi Trạng thái Tin (2026-12-07)
 
 - **Người thực hiện:** Quốc Thái Nguyễn (`BE-01` — Backend Tech Lead).

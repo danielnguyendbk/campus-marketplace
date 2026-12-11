@@ -1,6 +1,8 @@
 import { ApiClient, ApiError } from '../../services/api';
 import { canReadMarketplacePosts, type AuthSession, type VerificationStatus } from '../auth/types';
 import type {
+  AdminAuditLog,
+  AuditLogFilter,
   AdminUser,
   AdminUserStatusUpdate,
   AdminVerification,
@@ -207,6 +209,27 @@ function readAdminUser(value: unknown): AdminUser {
 const adminUsersPath = '/admin/users';
 const adminVerificationsPath = '/admin/verifications';
 const adminReputationEventsPath = '/admin/reputation-events';
+
+function readAuditLog(value: unknown): AdminAuditLog {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    throw new ApiError('Invalid audit log response', 200, 'INVALID_RESPONSE_DATA');
+  }
+  const { id, actorType, actorId, action, targetType, targetId, details, createdAt } =
+    value as Record<string, unknown>;
+  if (
+    typeof id !== 'string' || !id || (actorType !== 'USER' && actorType !== 'SYSTEM') ||
+    (actorId !== undefined && typeof actorId !== 'string') ||
+    typeof action !== 'string' || typeof targetType !== 'string' || typeof targetId !== 'string' ||
+    (details !== undefined && (!details || typeof details !== 'object' || Array.isArray(details))) ||
+    !isDate(createdAt)
+  ) throw new ApiError('Invalid audit log response', 200, 'INVALID_RESPONSE_DATA');
+  return {
+    id, actorType, actorId, action, targetType, targetId,
+    details: details as Record<string, unknown> | undefined,
+    createdAt,
+  };
+}
+
 const evidenceImageTypes = ['image/jpeg', 'image/png', 'image/webp'];
 
 function readReputationEvent(value: unknown): ReputationEvent {
@@ -363,6 +386,15 @@ export function createMarketplaceApi(client: ApiClient) {
       return verification(
         await client.request<unknown>('/me/evidence', { method: 'POST', body, signal }),
       );
+    },
+    async listAuditLogs(filter: AuditLogFilter, page: number, signal?: AbortSignal) {
+      const query = new URLSearchParams({ page: String(page), limit: '20' });
+      if (filter.targetType.trim()) query.set('targetType', filter.targetType.trim());
+      if (filter.targetId.trim()) query.set('targetId', filter.targetId.trim());
+      const result = await client.requestPaginated<unknown>(`/admin/audit-logs?${query}`, {
+        method: 'GET', cache: 'no-store', signal,
+      });
+      return { ...result, data: result.data.map(readAuditLog) };
     },
     async listReputationEvents(sellerId: string, page: number, signal?: AbortSignal, limit = 20) {
       const query = new URLSearchParams({ page: String(page), limit: String(limit) });

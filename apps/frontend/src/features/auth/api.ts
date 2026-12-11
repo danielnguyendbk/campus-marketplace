@@ -5,6 +5,7 @@ import type { ChatConversation } from '../chat/types';
 import { createMarketplaceApi } from '../marketplace/api';
 import { createPostsApi } from '../posts/api';
 import { createReportsApi } from '../reports/api';
+import { createNotificationsApi } from '../notifications/api';
 import {
   canPublishMarketplacePosts,
   canReadMarketplacePosts,
@@ -37,6 +38,7 @@ export function createAuthApi(mode: AuthMode = 'live', transport?: ApiTransport)
   const marketplace = createMarketplaceApi(client);
   const posts = createPostsApi(client);
   const reports = createReportsApi(client);
+  const notifications = createNotificationsApi(client);
   const notify = () => listeners.forEach((listener) => listener());
   function clearSession() {
     clearTimeout(expiration);
@@ -124,6 +126,14 @@ export function createAuthApi(mode: AuthMode = 'live', transport?: ApiTransport)
       };
     },
     getFeed: marketplace.getFeed,
+    async listNotifications(...args: Parameters<typeof notifications.listNotifications>) {
+      requireSessionUser();
+      return notifications.listNotifications(...args);
+    },
+    async markNotificationRead(...args: Parameters<typeof notifications.markNotificationRead>) {
+      requireSessionUser();
+      return notifications.markNotificationRead(...args);
+    },
     async getPersonalProfile(signal?: AbortSignal) {
       const user = requireSessionUser();
       const profile = await marketplace.getPersonalProfile(signal);
@@ -178,6 +188,10 @@ export function createAuthApi(mode: AuthMode = 'live', transport?: ApiTransport)
     async listReputationEvents(...args: Parameters<typeof marketplace.listReputationEvents>) {
       requireAdminSession();
       return marketplace.listReputationEvents(...args);
+    },
+    async listAuditLogs(...args: Parameters<typeof marketplace.listAuditLogs>) {
+      requireAdminSession();
+      return marketplace.listAuditLogs(...args);
     },
     async listAdminUsers(...args: Parameters<typeof marketplace.listAdminUsers>) {
       requireAdminSession();
