@@ -29,6 +29,8 @@ const adminSections = [
   { href: '/admin/users', label: 'Quản lý tài khoản', icon: 'person' },
   { href: '/admin/reports', label: 'Xử lý báo cáo', icon: 'message' },
   { href: '/admin/reputation', label: 'Lịch sử uy tín', icon: 'list' },
+  { href: '/admin/audit-logs', label: 'Nhật ký kiểm toán', icon: 'list' },
+  { href: '/notifications', label: 'Thông báo', icon: 'bell' },
 ] as const;
 
 function HeaderIcon({ name }: { name: keyof typeof iconPaths }) {

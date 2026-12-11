@@ -116,6 +116,22 @@ export interface ReputationEvent {
   createdAt: string;
 }
 
+export interface AdminAuditLog {
+  id: string;
+  actorType: 'USER' | 'SYSTEM';
+  actorId?: string;
+  action: string;
+  targetType: string;
+  targetId: string;
+  details?: Record<string, unknown>;
+  createdAt: string;
+}
+
+export interface AuditLogFilter {
+  targetType: string;
+  targetId: string;
+}
+
 export type VerificationFilter = VerificationStatus | 'ALL';
 
 export type VerificationReview =
