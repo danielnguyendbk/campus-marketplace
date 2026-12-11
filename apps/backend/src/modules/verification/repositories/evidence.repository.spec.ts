@@ -110,22 +110,25 @@ describe('EvidenceRepository', () => {
       });
 
       expect(results).toEqual([mockDetailRow]);
-      expect(querySpy).toHaveBeenCalledWith(expect.stringContaining('SELECT'), [
-        'PENDING',
-        20,
-        0,
-      ]);
+      expect(querySpy).toHaveBeenCalledWith(
+        expect.stringContaining('SELECT DISTINCT ON (e."user_id")'),
+        ['PENDING', 20, 0],
+      );
     });
   });
 
   describe('countVerifications', () => {
-    it('should return total count of verifications', async () => {
-      jest
+    it('should return total count of verifications using latest evidence per user', async () => {
+      const querySpy = jest
         .spyOn(postgresService, 'query')
         .mockResolvedValueOnce(createMockQueryResult([{ total: 42 }]));
 
       const total = await repository.countVerifications('PENDING');
       expect(total).toBe(42);
+      expect(querySpy).toHaveBeenCalledWith(
+        expect.stringContaining('SELECT DISTINCT ON (e."user_id")'),
+        ['PENDING'],
+      );
     });
   });
 

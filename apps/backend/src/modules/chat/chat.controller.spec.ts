@@ -12,6 +12,7 @@ describe('ChatController', () => {
     sendMessage: jest.Mock;
     sendAttachment: jest.Mock;
     getAttachmentDownload: jest.Mock;
+    getAttachmentContent: jest.Mock;
   };
 
   const user: AuthenticatedUser = {
@@ -33,6 +34,7 @@ describe('ChatController', () => {
       sendMessage: jest.fn(),
       sendAttachment: jest.fn(),
       getAttachmentDownload: jest.fn(),
+      getAttachmentContent: jest.fn(),
     };
     controller = new ChatController(serviceMock as unknown as ChatService);
   });
@@ -94,5 +96,28 @@ describe('ChatController', () => {
     const res = await controller.getAttachmentDownload(req, 'conv-1', 'att-1');
     expect(res).toEqual({ id: 'att-1' });
     expect(serviceMock.getAttachmentDownload).toHaveBeenCalledWith(user, 'conv-1', 'att-1');
+  });
+
+  it('streams binary bytes from getAttachmentContent with security headers', async () => {
+    const fileBytes = Buffer.from('PDF_BYTES');
+    serviceMock.getAttachmentContent.mockResolvedValueOnce({
+      buffer: fileBytes,
+      mimeType: 'application/pdf',
+      fileName: 'de_cuong.pdf',
+    });
+    const resMock = {
+      setHeader: jest.fn(),
+      send: jest.fn(),
+    };
+
+    await controller.getAttachmentContent(req, 'conv-1', 'att-1', resMock as never);
+    expect(serviceMock.getAttachmentContent).toHaveBeenCalledWith(user, 'conv-1', 'att-1');
+    expect(resMock.setHeader).toHaveBeenCalledWith('Content-Type', 'application/pdf');
+    expect(resMock.setHeader).toHaveBeenCalledWith(
+      'Content-Disposition',
+      'attachment; filename="de_cuong.pdf"',
+    );
+    expect(resMock.setHeader).toHaveBeenCalledWith('X-Content-Type-Options', 'nosniff');
+    expect(resMock.send).toHaveBeenCalledWith(fileBytes);
   });
 });
