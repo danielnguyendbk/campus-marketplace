@@ -445,6 +445,54 @@ export class ChatService {
     conversationId: string,
     attachmentId: string,
   ): Promise<AttachmentDto> {
+    const att = await this.requireAccessibleAttachment(
+      currentUser,
+      conversationId,
+      attachmentId,
+    );
+
+    const fileName = this.chatAttachmentStorageService.extractFileName(att.storage_key);
+
+    return {
+      id: att.id,
+      fileName,
+      mimeType: att.mime_type,
+      sizeBytes: Number(att.size_bytes),
+      status: 'ACTIVE',
+      downloadUrl: this.chatAttachmentStorageService.generateDownloadUrl(
+        conversationId,
+        att.id,
+      ),
+      expiresAt: new Date(att.expires_at).toISOString(),
+    };
+  }
+
+  async getAttachmentContent(
+    currentUser: AuthenticatedUser,
+    conversationId: string,
+    attachmentId: string,
+  ): Promise<{ buffer: Buffer; mimeType: string; fileName: string }> {
+    const att = await this.requireAccessibleAttachment(
+      currentUser,
+      conversationId,
+      attachmentId,
+    );
+    const buffer = await this.chatAttachmentStorageService.readAttachment(att.storage_key);
+    const fileName =
+      this.chatAttachmentStorageService.extractFileName(att.storage_key) || 'attachment.dat';
+
+    return {
+      buffer,
+      mimeType: att.mime_type,
+      fileName,
+    };
+  }
+
+  private async requireAccessibleAttachment(
+    currentUser: AuthenticatedUser,
+    conversationId: string,
+    attachmentId: string,
+  ) {
     const conv = await this.messageRepository.findConversationContext(conversationId);
     if (!conv) {
       throw new NotFoundException({
@@ -479,19 +527,6 @@ export class ChatService {
       });
     }
 
-    const fileName = this.chatAttachmentStorageService.extractFileName(att.storage_key);
-
-    return {
-      id: att.id,
-      fileName,
-      mimeType: att.mime_type,
-      sizeBytes: Number(att.size_bytes),
-      status: 'ACTIVE',
-      downloadUrl: this.chatAttachmentStorageService.generateDownloadUrl(
-        conversationId,
-        att.id,
-      ),
-      expiresAt: new Date(att.expires_at).toISOString(),
-    };
+    return att;
   }
 }

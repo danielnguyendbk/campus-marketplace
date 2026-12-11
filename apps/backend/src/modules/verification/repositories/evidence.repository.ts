@@ -97,23 +97,35 @@ export class EvidenceRepository extends BaseRepository<StudentEvidenceRow> {
   ): Promise<AdminVerificationDetailRow[]> {
     const offset = (params.page - 1) * params.limit;
     const sql = `
-      SELECT 
-        e.id, 
-        e.user_id, 
-        e.card_image_ref, 
-        e.submitted_at, 
-        e.reviewed_by, 
-        e.reviewed_at, 
-        e.reason, 
-        u.school_email, 
-        u.display_name, 
-        u.school, 
-        u.student_code, 
-        u.verification_status
-      FROM "student_evidences" e
-      JOIN "users" u ON e.user_id = u.id
-      WHERE ($1::varchar IS NULL OR u.verification_status = $1::verification_status)
-      ORDER BY e.submitted_at DESC
+      WITH latest_evidences AS (
+        SELECT DISTINCT ON (e."user_id")
+          e."id",
+          e."user_id",
+          e."card_image_ref",
+          e."submitted_at",
+          e."reviewed_by",
+          e."reviewed_at",
+          e."reason"
+        FROM "student_evidences" e
+        ORDER BY e."user_id", e."submitted_at" DESC, e."id" DESC
+      )
+      SELECT
+        le."id",
+        le."user_id",
+        le."card_image_ref",
+        le."submitted_at",
+        le."reviewed_by",
+        le."reviewed_at",
+        le."reason",
+        u."school_email",
+        u."display_name",
+        u."school",
+        u."student_code",
+        u."verification_status"
+      FROM latest_evidences le
+      JOIN "users" u ON le."user_id" = u."id"
+      WHERE ($1::varchar IS NULL OR u."verification_status" = $1::verification_status)
+      ORDER BY le."submitted_at" DESC, le."id" DESC
       LIMIT $2 OFFSET $3;
     `;
     const res = await this.executeQuery<AdminVerificationDetailRow>(
@@ -126,10 +138,17 @@ export class EvidenceRepository extends BaseRepository<StudentEvidenceRow> {
 
   async countVerifications(status?: VerificationStatus, client?: PoolClient): Promise<number> {
     const sql = `
+      WITH latest_evidences AS (
+        SELECT DISTINCT ON (e."user_id")
+          e."id",
+          e."user_id"
+        FROM "student_evidences" e
+        ORDER BY e."user_id", e."submitted_at" DESC, e."id" DESC
+      )
       SELECT COUNT(*)::int AS total
-      FROM "student_evidences" e
-      JOIN "users" u ON e.user_id = u.id
-      WHERE ($1::varchar IS NULL OR u.verification_status = $1::verification_status);
+      FROM latest_evidences le
+      JOIN "users" u ON le."user_id" = u."id"
+      WHERE ($1::varchar IS NULL OR u."verification_status" = $1::verification_status);
     `;
     const res = await this.executeQuery<{ total: number }>(sql, [status ?? null], client);
     return res.rows[0]?.total ?? 0;

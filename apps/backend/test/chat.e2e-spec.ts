@@ -2,6 +2,9 @@ import { INestApplication } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Test, TestingModule } from '@nestjs/testing';
 import { randomUUID } from 'crypto';
+import * as fs from 'fs/promises';
+import * as os from 'os';
+import * as path from 'path';
 import request from 'supertest';
 import { AllExceptionsFilter } from '../src/common/filters/http-exception.filter';
 import { TransformInterceptor } from '../src/common/interceptors/transform.interceptor';
@@ -418,8 +421,13 @@ describe('CMP-15 & CMP-16: Chat Domain (Conversations, Messages, Attachments) (e
   let outsiderToken: string;
   let pendingToken: string;
   let suspendedToken: string;
+  let tempStorageDir: string;
+  const originalStorageDir = process.env.STORAGE_LOCAL_DIR;
 
   beforeAll(async () => {
+    tempStorageDir = await fs.mkdtemp(path.join(os.tmpdir(), 'cm-chat-e2e-'));
+    process.env.STORAGE_LOCAL_DIR = tempStorageDir;
+
     fakeDb.seedUser(sellerUser);
     fakeDb.seedUser(buyerUser);
     fakeDb.seedUser(outsiderUser);
@@ -485,6 +493,12 @@ describe('CMP-15 & CMP-16: Chat Domain (Conversations, Messages, Attachments) (e
 
   afterAll(async () => {
     await app.close();
+    if (originalStorageDir === undefined) {
+      delete process.env.STORAGE_LOCAL_DIR;
+    } else {
+      process.env.STORAGE_LOCAL_DIR = originalStorageDir;
+    }
+    await fs.rm(tempStorageDir, { recursive: true, force: true });
   });
 
   describe('Part 1: CMP-15 Conversations Management', () => {
@@ -741,7 +755,7 @@ describe('CMP-15 & CMP-16: Chat Domain (Conversations, Messages, Attachments) (e
         expect(res.body.data.attachment.mimeType).toBe('application/pdf');
         expect(res.body.data.attachment.status).toBe('ACTIVE');
         expect(res.body.data.attachment.downloadUrl).toBe(
-          `/api/v1/conversations/${createdConvId}/attachments/${res.body.data.attachment.id}/download`,
+          `/api/v1/conversations/${createdConvId}/attachments/${res.body.data.attachment.id}/content`,
         );
 
         createdAttachmentId = res.body.data.attachment.id;
@@ -850,6 +864,107 @@ describe('CMP-15 & CMP-16: Chat Domain (Conversations, Messages, Attachments) (e
             .expect(409);
 
           expect(res.body.error.code).toBe('ATTACHMENT_EXPIRED');
+        });
+      });
+
+      describe('GET /api/v1/conversations/:id/attachments/:attId/content (GAP-05 binary content)', () => {
+        it('AC19: Member downloads binary attachment bytes with security headers', async () => {
+          const attRecord = fakeDb.attachments.find((a) => a.id === createdAttachmentId)!;
+          const filePath = path.join(tempStorageDir, attRecord.storage_key);
+          const expectedBytes = Buffer.from('%PDF-1.4 Mock PDF Content for Campus Marketplace');
+          await fs.mkdir(path.dirname(filePath), { recursive: true });
+          await fs.writeFile(filePath, expectedBytes);
+
+          const res = await request(app.getHttpServer())
+            .get(`/api/v1/conversations/${createdConvId}/attachments/${createdAttachmentId}/content`)
+            .set('Authorization', `Bearer ${sellerToken}`)
+            .expect(200);
+
+          expect(res.headers['content-type']).toContain('application/pdf');
+          expect(res.headers['content-disposition']).toBe(
+            'attachment; filename="de_cuong_on_tap.pdf"',
+          );
+          expect(res.headers['x-content-type-options']).toBe('nosniff');
+          expect(res.headers['cache-control']).toBe(
+            'private, no-cache, no-store, must-revalidate',
+          );
+          expect(Buffer.isBuffer(res.body) ? res.body : Buffer.from(res.text)).toEqual(expectedBytes);
+        });
+
+        it('AC20: Blocks outsider from downloading attachment content (403)', async () => {
+          const res = await request(app.getHttpServer())
+            .get(`/api/v1/conversations/${createdConvId}/attachments/${createdAttachmentId}/content`)
+            .set('Authorization', `Bearer ${outsiderToken}`)
+            .expect(403);
+
+          expect(res.body.error.code).toBe('FORBIDDEN');
+        });
+
+        it('AC21: Blocks PENDING account from downloading attachment content (403)', async () => {
+          await request(app.getHttpServer())
+            .get(`/api/v1/conversations/${createdConvId}/attachments/${createdAttachmentId}/content`)
+            .set('Authorization', `Bearer ${pendingToken}`)
+            .expect(403);
+        });
+
+        it('AC22: Denies binary content for expired attachment (409 ATTACHMENT_EXPIRED)', async () => {
+          const expiredAttId = randomUUID();
+          const expiredMsgId = randomUUID();
+          fakeDb.messages.push({
+            id: expiredMsgId,
+            conversation_id: createdConvId,
+            sender_id: sellerUser.id,
+            type: 'ATTACHMENT',
+            content: null,
+            created_at: new Date('2026-01-01T00:00:00Z'),
+            expires_at: new Date('2026-02-01T00:00:00Z'),
+          });
+          fakeDb.attachments.push({
+            id: expiredAttId,
+            message_id: expiredMsgId,
+            storage_key: `attachments/${createdConvId}/expired.pdf`,
+            mime_type: 'application/pdf',
+            size_bytes: 128,
+            expires_at: new Date('2026-02-01T00:00:00Z'),
+            status: 'ACTIVE',
+          });
+
+          const res = await request(app.getHttpServer())
+            .get(`/api/v1/conversations/${createdConvId}/attachments/${expiredAttId}/content`)
+            .set('Authorization', `Bearer ${buyerToken}`)
+            .expect(409);
+
+          expect(res.body.error.code).toBe('ATTACHMENT_EXPIRED');
+        });
+
+        it('AC23: Returns 404 ATTACHMENT_FILE_NOT_FOUND when active record has no backing file', async () => {
+          const missingAttId = randomUUID();
+          const missingMsgId = randomUUID();
+          fakeDb.messages.push({
+            id: missingMsgId,
+            conversation_id: createdConvId,
+            sender_id: buyerUser.id,
+            type: 'ATTACHMENT',
+            content: null,
+            created_at: new Date(),
+            expires_at: new Date(Date.now() + 30 * 86400000),
+          });
+          fakeDb.attachments.push({
+            id: missingAttId,
+            message_id: missingMsgId,
+            storage_key: `attachments/${createdConvId}/missing-on-disk.pdf`,
+            mime_type: 'application/pdf',
+            size_bytes: 128,
+            expires_at: new Date(Date.now() + 30 * 86400000),
+            status: 'ACTIVE',
+          });
+
+          const res = await request(app.getHttpServer())
+            .get(`/api/v1/conversations/${createdConvId}/attachments/${missingAttId}/content`)
+            .set('Authorization', `Bearer ${buyerToken}`)
+            .expect(404);
+
+          expect(res.body.error.code).toBe('ATTACHMENT_FILE_NOT_FOUND');
         });
       });
     });
