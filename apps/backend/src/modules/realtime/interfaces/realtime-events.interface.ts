@@ -20,6 +20,7 @@ export interface NotificationCreatedPayload {
   title: string;
   content: string;
   type: string;
+  referenceId?: string | null;
   createdAt: string;
   isRead?: boolean;
 }

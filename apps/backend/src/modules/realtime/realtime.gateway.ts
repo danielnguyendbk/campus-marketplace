@@ -1,4 +1,10 @@
-import { Inject, Injectable, Logger, UseGuards } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  Logger,
+  OnModuleDestroy,
+  UseGuards,
+} from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import {
   ConnectedSocket,
@@ -27,6 +33,7 @@ import {
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const MAX_TIMEOUT_MS = 2_147_483_647;
 
 interface UserRow {
   id: string;
@@ -34,6 +41,10 @@ interface UserRow {
   display_name: string;
   role: UserRole;
   verification_status: VerificationStatus;
+}
+
+interface VerifiedAccessTokenPayload extends AccessTokenPayload {
+  exp?: number;
 }
 
 interface ConversationMemberRow {
@@ -51,9 +62,14 @@ interface ConversationMemberRow {
   },
 })
 export class RealtimeGateway
-  implements OnGatewayConnection, OnGatewayDisconnect
+  implements OnGatewayConnection, OnGatewayDisconnect, OnModuleDestroy
 {
   private readonly logger = new Logger(RealtimeGateway.name);
+  private readonly userSockets = new Map<string, Set<AuthenticatedSocket>>();
+  private readonly socketExpiryTimers = new Map<
+    string,
+    ReturnType<typeof setTimeout>
+  >();
 
   @WebSocketServer()
   server!: Server;
@@ -62,6 +78,14 @@ export class RealtimeGateway
     @Inject(ACCESS_TOKEN_JWT) private readonly accessTokenJwt: JwtService,
     private readonly postgresService: PostgresService,
   ) {}
+
+  onModuleDestroy(): void {
+    for (const timer of this.socketExpiryTimers.values()) {
+      clearTimeout(timer);
+    }
+    this.socketExpiryTimers.clear();
+    this.userSockets.clear();
+  }
 
   async handleConnection(client: AuthenticatedSocket): Promise<void> {
     // 1. Strictly forbid token passed in Query Parameter (Security policy: prevent leakage in server logs)
@@ -101,9 +125,9 @@ export class RealtimeGateway
       : rawToken.trim();
 
     // 3. Verify JWT token
-    let payload: AccessTokenPayload;
+    let payload: VerifiedAccessTokenPayload;
     try {
-      payload = await this.accessTokenJwt.verifyAsync<AccessTokenPayload>(
+      payload = await this.accessTokenJwt.verifyAsync<VerifiedAccessTokenPayload>(
         token,
       );
     } catch {
@@ -122,6 +146,20 @@ export class RealtimeGateway
       !payload ||
       payload.typ !== 'access' ||
       typeof payload.sub !== 'string'
+    ) {
+      client.emit('error', {
+        code: 'UNAUTHORIZED',
+        message: 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn.',
+      });
+      client.disconnect(true);
+      return;
+    }
+
+    const tokenExpiresAtMs =
+      typeof payload.exp === 'number' ? payload.exp * 1000 : undefined;
+    if (
+      tokenExpiresAtMs !== undefined &&
+      tokenExpiresAtMs <= Date.now()
     ) {
       client.emit('error', {
         code: 'UNAUTHORIZED',
@@ -185,6 +223,30 @@ export class RealtimeGateway
     };
 
     client.data.user = authUser;
+    client.data.tokenExpiresAtMs = tokenExpiresAtMs;
+
+    let sockets = this.userSockets.get(authUser.id);
+    if (!sockets) {
+      sockets = new Set<AuthenticatedSocket>();
+      this.userSockets.set(authUser.id, sockets);
+    }
+    sockets.add(client);
+
+    if (tokenExpiresAtMs !== undefined) {
+      const remainingMs = tokenExpiresAtMs - Date.now();
+      if (remainingMs > 0 && remainingMs <= MAX_TIMEOUT_MS) {
+        const timer = setTimeout(() => {
+          void this.revokeSocket(
+            client,
+            'UNAUTHORIZED',
+            'Phiên đăng nhập đã hết hạn.',
+          );
+        }, remainingMs);
+        timer.unref?.();
+        this.socketExpiryTimers.set(client.id, timer);
+      }
+    }
+
     const userRoom = `user_${authUser.id}`;
     await client.join(userRoom);
 
@@ -198,9 +260,68 @@ export class RealtimeGateway
     });
   }
 
+  private cleanupSocketTracking(client: AuthenticatedSocket): string | undefined {
+    const timer = this.socketExpiryTimers.get(client.id);
+    if (timer) {
+      clearTimeout(timer);
+      this.socketExpiryTimers.delete(client.id);
+    }
+
+    const userId = client.data?.user?.id;
+    if (userId) {
+      const sockets = this.userSockets.get(userId);
+      if (sockets) {
+        sockets.delete(client);
+        if (sockets.size === 0) {
+          this.userSockets.delete(userId);
+        }
+      }
+    }
+
+    return userId;
+  }
+
   handleDisconnect(client: AuthenticatedSocket): void {
-    const userId = client.data?.user?.id ?? 'anonymous';
-    this.logger.log(`Socket disconnected: ${client.id} [userId=${userId}]`);
+    const userId = this.cleanupSocketTracking(client);
+
+    this.logger.log(
+      `Socket disconnected: ${client.id} [userId=${userId ?? 'anonymous'}]`,
+    );
+  }
+
+  async revokeUserSessions(
+    userId: string,
+    code = 'ACCOUNT_SUSPENDED',
+    message = 'Tài khoản của bạn đã bị khóa.',
+  ): Promise<void> {
+    const sockets = Array.from(this.userSockets.get(userId) ?? []);
+    for (const socket of sockets) {
+      await this.revokeSocket(socket, code, message);
+    }
+  }
+
+  private async revokeSocket(
+    client: AuthenticatedSocket,
+    code: string,
+    message: string,
+  ): Promise<void> {
+    this.cleanupSocketTracking(client);
+
+    if (client.rooms && typeof client.leave === 'function') {
+      for (const room of Array.from(client.rooms)) {
+        if (room !== client.id) {
+          await client.leave(room);
+        }
+      }
+    }
+
+    if (client.data) {
+      client.data.user = undefined;
+      client.data.tokenExpiresAtMs = undefined;
+    }
+
+    client.emit('error', { code, message });
+    client.disconnect(true);
   }
 
   @UseGuards(WsAuthGuard)
@@ -221,35 +342,33 @@ export class RealtimeGateway
 
     const authUser = client.data.user!;
 
-    // Admins can join any conversation room; users must be participants
-    if (authUser.role !== 'ADMIN') {
-      const convRes = await this.postgresService.query<ConversationMemberRow>(
-        `SELECT "id", "member_low_id", "member_high_id"
-         FROM "conversations"
-         WHERE "id" = $1
-         LIMIT 1;`,
-        [conversationId],
-      );
+    // Strictly enforce conversation membership for ALL roles (including ADMIN) per CMP-15
+    const convRes = await this.postgresService.query<ConversationMemberRow>(
+      `SELECT "id", "member_low_id", "member_high_id"
+       FROM "conversations"
+       WHERE "id" = $1
+       LIMIT 1;`,
+      [conversationId],
+    );
 
-      const conv = convRes.rows[0];
-      if (!conv) {
-        client.emit('error', {
-          code: 'CONVERSATION_NOT_FOUND',
-          message: 'Không tìm thấy cuộc trò chuyện.',
-        });
-        return;
-      }
+    const conv = convRes.rows[0];
+    if (!conv) {
+      client.emit('error', {
+        code: 'CONVERSATION_NOT_FOUND',
+        message: 'Không tìm thấy cuộc trò chuyện.',
+      });
+      return;
+    }
 
-      if (
-        authUser.id !== conv.member_low_id &&
-        authUser.id !== conv.member_high_id
-      ) {
-        client.emit('error', {
-          code: 'FORBIDDEN',
-          message: 'Bạn không phải là thành viên của cuộc trò chuyện này.',
-        });
-        return;
-      }
+    if (
+      authUser.id !== conv.member_low_id &&
+      authUser.id !== conv.member_high_id
+    ) {
+      client.emit('error', {
+        code: 'FORBIDDEN',
+        message: 'Bạn không phải là thành viên của cuộc trò chuyện này.',
+      });
+      return;
     }
 
     const room = `conversation_${conversationId}`;

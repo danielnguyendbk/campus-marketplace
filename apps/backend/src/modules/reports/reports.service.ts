@@ -161,7 +161,7 @@ export class ReportsService {
             ? 'CHAT'
             : 'PHONE_REVEAL';
 
-      await this.reportsRepository.insertNotification(
+      const sellerNotif = await this.reportsRepository.insertNotification(
         {
           recipientId: post.owner_id,
           type: 'REPORT_CREATED',
@@ -188,25 +188,31 @@ export class ReportsService {
         client,
       );
 
-      return inserted;
+      return { inserted, sellerNotif };
     });
 
-    const result = this.toDto(created);
+    const result = this.toDto(created.inserted);
     const createdIso = result.createdAt;
-    this.realtimeService?.emitReportUpdated([created.buyer_id, created.seller_id], {
-      reportId: created.id,
-      status: created.status,
-      updatedAt: createdIso,
-    });
-    this.realtimeService?.emitNotificationCreated(created.seller_id, {
-      id: created.id,
-      userId: created.seller_id,
-      title: 'Báo cáo mới',
-      content: `Tin đăng của bạn vừa nhận một báo cáo vi phạm (${dto.reasonCode}).`,
-      type: 'REPORT_CREATED',
-      createdAt: createdIso,
-      isRead: false,
-    });
+    this.realtimeService?.emitReportUpdated(
+      [created.inserted.buyer_id, created.inserted.seller_id],
+      {
+        reportId: created.inserted.id,
+        status: created.inserted.status,
+        updatedAt: createdIso,
+      },
+    );
+    if (created.sellerNotif?.id) {
+      this.realtimeService?.emitNotificationCreated(created.inserted.seller_id, {
+        id: created.sellerNotif.id,
+        userId: created.inserted.seller_id,
+        title: created.sellerNotif.title,
+        content: created.sellerNotif.content,
+        type: created.sellerNotif.type,
+        referenceId: created.sellerNotif.reference_id ?? created.inserted.id,
+        createdAt: new Date(created.sellerNotif.created_at).toISOString(),
+        isRead: created.sellerNotif.is_read ?? false,
+      });
+    }
 
     return result;
   }
@@ -337,7 +343,7 @@ export class ReportsService {
     );
 
     try {
-      const { nextReport, adminIds } = await this.postgresService.withTransaction(
+      const { nextReport, adminNotifs } = await this.postgresService.withTransaction(
         async (client) => {
           const report = await this.reportsRepository.findReportById(
             reportId,
@@ -393,8 +399,9 @@ export class ReportsService {
 
           const activeAdminIds =
             await this.reportsRepository.findActiveAdminIds(client);
+          const createdAdminNotifs = [];
           for (const adminId of activeAdminIds) {
-            await this.reportsRepository.insertNotification(
+            const adminNotif = await this.reportsRepository.insertNotification(
               {
                 recipientId: adminId,
                 type: 'REPORT_SELLER_RESPONDED',
@@ -404,6 +411,9 @@ export class ReportsService {
               },
               client,
             );
+            if (adminNotif?.id) {
+              createdAdminNotifs.push(adminNotif);
+            }
           }
 
           await this.reportsRepository.insertAuditLog(
@@ -420,7 +430,7 @@ export class ReportsService {
             client,
           );
 
-          return { nextReport: updatedReport, adminIds: activeAdminIds };
+          return { nextReport: updatedReport, adminNotifs: createdAdminNotifs };
         },
       );
 
@@ -430,15 +440,16 @@ export class ReportsService {
         status: nextReport.status,
         updatedAt: nowIso,
       });
-      for (const adminId of adminIds) {
-        this.realtimeService?.emitNotificationCreated(adminId, {
-          id: nextReport.id,
-          userId: adminId,
-          title: 'Người bán đã phản hồi báo cáo',
-          content: `Người bán đã gửi giải trình cho báo cáo ${nextReport.id}.`,
-          type: 'REPORT_SELLER_RESPONDED',
-          createdAt: nowIso,
-          isRead: false,
+      for (const notif of adminNotifs) {
+        this.realtimeService?.emitNotificationCreated(notif.recipient_id, {
+          id: notif.id,
+          userId: notif.recipient_id,
+          title: notif.title,
+          content: notif.content,
+          type: notif.type,
+          referenceId: notif.reference_id ?? nextReport.id,
+          createdAt: new Date(notif.created_at).toISOString(),
+          isRead: notif.is_read ?? false,
         });
       }
 

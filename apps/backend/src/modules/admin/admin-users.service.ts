@@ -122,7 +122,7 @@ export class AdminUsersService {
         client,
       );
 
-      await this.adminUsersRepository.insertNotification(
+      const statusNotif = await this.adminUsersRepository.insertNotification(
         {
           recipientId: userId,
           type: 'ACCOUNT_STATUS_CHANGED',
@@ -139,25 +139,37 @@ export class AdminUsersService {
         client,
       );
 
-      return nextUser;
+      return { nextUser, statusNotif };
     });
 
-    const dto = this.toDto(updated);
-    this.realtimeService?.emitNotificationCreated(userId, {
-      id: userId,
-      userId,
-      title:
+    const dto = this.toDto(updated.nextUser);
+
+    if (
+      body.verificationStatus === 'SUSPENDED' ||
+      (body.verificationStatus !== 'APPROVED' &&
+        updated.nextUser.role !== 'ADMIN')
+    ) {
+      await this.realtimeService?.revokeUserSessions(
+        userId,
         body.verificationStatus === 'SUSPENDED'
-          ? 'Tài khoản bị tạm khóa'
-          : 'Cập nhật trạng thái tài khoản',
-      content:
+          ? 'ACCOUNT_SUSPENDED'
+          : 'ACCOUNT_NOT_VERIFIED',
         body.verificationStatus === 'SUSPENDED'
-          ? `Tài khoản của bạn đã bị tạm khóa. Lý do: ${reason}`
-          : `Trạng thái tài khoản của bạn đã được cập nhật thành ${body.verificationStatus}. Lý do: ${reason}`,
-      type: 'ACCOUNT_STATUS_CHANGED',
-      createdAt: new Date().toISOString(),
-      isRead: false,
-    });
+          ? 'Tài khoản của bạn đã bị khóa.'
+          : 'Tài khoản của bạn không còn quyền truy cập WebSocket.',
+      );
+    } else if (updated.statusNotif?.id) {
+      this.realtimeService?.emitNotificationCreated(userId, {
+        id: updated.statusNotif.id,
+        userId,
+        title: updated.statusNotif.title,
+        content: updated.statusNotif.content,
+        type: updated.statusNotif.type,
+        referenceId: updated.statusNotif.reference_id ?? userId,
+        createdAt: new Date(updated.statusNotif.created_at).toISOString(),
+        isRead: updated.statusNotif.is_read ?? false,
+      });
+    }
 
     return dto;
   }

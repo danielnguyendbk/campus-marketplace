@@ -4,6 +4,7 @@ import { AuthenticatedUser } from '../../common/auth/authenticated-user.interfac
 export interface AuthenticatedSocket extends Socket {
   data: {
     user?: AuthenticatedUser;
+    tokenExpiresAtMs?: number;
     [key: string]: unknown;
   };
 }

@@ -33,6 +33,14 @@ export class RealtimeService {
     }
   }
 
+  async revokeUserSessions(
+    userId: string,
+    code = 'ACCOUNT_SUSPENDED',
+    message = 'Tài khoản của bạn đã bị khóa.',
+  ): Promise<void> {
+    await this.gateway.revokeUserSessions(userId, code, message);
+  }
+
   emitMessageCreated(conversationId: string, message: MessageDto): void {
     const payload: MessageCreatedPayload = {
       conversationId,

@@ -146,7 +146,7 @@ export class AdminReportsService {
       const notifType = body.decision === 'RESOLVED' ? 'REPORT_RESOLVED' : 'REPORT_DISMISSED';
       const decisionLabel = body.decision === 'RESOLVED' ? 'đã được xử lý' : 'đã bị bác bỏ';
 
-      await this.adminReportsRepository.insertNotification(
+      const buyerNotif = await this.adminReportsRepository.insertNotification(
         {
           recipientId: report.buyer_id,
           type: notifType,
@@ -157,8 +157,11 @@ export class AdminReportsService {
         client,
       );
 
+      let sellerNotif: Awaited<
+        ReturnType<AdminReportsRepository['insertNotification']>
+      > | null = null;
       if (report.seller_id !== report.buyer_id) {
-        await this.adminReportsRepository.insertNotification(
+        sellerNotif = await this.adminReportsRepository.insertNotification(
           {
             recipientId: report.seller_id,
             type: notifType,
@@ -170,37 +173,42 @@ export class AdminReportsService {
         );
       }
 
-      return nextReport;
+      return { nextReport, buyerNotif, sellerNotif };
     });
 
-    const result = this.toDto(updated);
+    const result = this.toDto(updated.nextReport);
     const resolvedIso = result.resolvedAt ?? new Date().toISOString();
-    const notifType = body.decision === 'RESOLVED' ? 'REPORT_RESOLVED' : 'REPORT_DISMISSED';
-    const decisionLabel = body.decision === 'RESOLVED' ? 'đã được xử lý' : 'đã bị bác bỏ';
 
-    this.realtimeService?.emitReportUpdated([updated.buyer_id, updated.seller_id], {
-      reportId: updated.id,
-      status: updated.status,
-      updatedAt: resolvedIso,
-    });
-    this.realtimeService?.emitNotificationCreated(updated.buyer_id, {
-      id: updated.id,
-      userId: updated.buyer_id,
-      title: 'Kết quả xử lý báo cáo vi phạm',
-      content: `Báo cáo của bạn ${decisionLabel}. Ghi chú: ${resolutionNote}`,
-      type: notifType,
-      createdAt: resolvedIso,
-      isRead: false,
-    });
-    if (updated.seller_id !== updated.buyer_id) {
-      this.realtimeService?.emitNotificationCreated(updated.seller_id, {
-        id: updated.id,
-        userId: updated.seller_id,
-        title: 'Kết quả xử lý báo cáo vi phạm',
-        content: `Báo cáo liên quan đến tin đăng của bạn ${decisionLabel}. Ghi chú: ${resolutionNote}`,
-        type: notifType,
-        createdAt: resolvedIso,
-        isRead: false,
+    this.realtimeService?.emitReportUpdated(
+      [updated.nextReport.buyer_id, updated.nextReport.seller_id],
+      {
+        reportId: updated.nextReport.id,
+        status: updated.nextReport.status,
+        updatedAt: resolvedIso,
+      },
+    );
+    if (updated.buyerNotif?.id) {
+      this.realtimeService?.emitNotificationCreated(updated.nextReport.buyer_id, {
+        id: updated.buyerNotif.id,
+        userId: updated.nextReport.buyer_id,
+        title: updated.buyerNotif.title,
+        content: updated.buyerNotif.content,
+        type: updated.buyerNotif.type,
+        referenceId: updated.buyerNotif.reference_id ?? updated.nextReport.id,
+        createdAt: new Date(updated.buyerNotif.created_at).toISOString(),
+        isRead: updated.buyerNotif.is_read ?? false,
+      });
+    }
+    if (updated.sellerNotif?.id) {
+      this.realtimeService?.emitNotificationCreated(updated.nextReport.seller_id, {
+        id: updated.sellerNotif.id,
+        userId: updated.nextReport.seller_id,
+        title: updated.sellerNotif.title,
+        content: updated.sellerNotif.content,
+        type: updated.sellerNotif.type,
+        referenceId: updated.sellerNotif.reference_id ?? updated.nextReport.id,
+        createdAt: new Date(updated.sellerNotif.created_at).toISOString(),
+        isRead: updated.sellerNotif.is_read ?? false,
       });
     }
 

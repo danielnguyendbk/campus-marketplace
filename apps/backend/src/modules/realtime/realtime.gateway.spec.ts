@@ -19,9 +19,11 @@ describe('RealtimeGateway', () => {
     auth?: Record<string, string>;
     headers?: Record<string, string>;
     user?: unknown;
+    rooms?: Set<string>;
   }): jest.Mocked<AuthenticatedSocket> => {
     return {
       id: 'mock-socket-1',
+      rooms: options.rooms ?? new Set(['mock-socket-1']),
       handshake: {
         query: options.query ?? {},
         auth: options.auth ?? {},
@@ -36,6 +38,10 @@ describe('RealtimeGateway', () => {
       leave: jest.fn().mockResolvedValue(undefined),
     } as unknown as jest.Mocked<AuthenticatedSocket>;
   };
+
+  afterEach(() => {
+    gateway.onModuleDestroy();
+  });
 
   beforeEach(() => {
     jwtService = {
@@ -319,18 +325,99 @@ describe('RealtimeGateway', () => {
       });
     });
 
-    it('should allow ADMIN to join conversation room without participant check', async () => {
+    it('should reject non-member ADMIN with FORBIDDEN when trying to join conversation room (CMP-15)', async () => {
       const client = createMockSocket({
         user: { id: validUserId, role: 'ADMIN', verificationStatus: 'APPROVED' },
       });
+
+      postgresService.query.mockResolvedValue({
+        rows: [
+          {
+            id: validConvId,
+            member_low_id: 'other-user-1',
+            member_high_id: 'other-user-2',
+          },
+        ],
+      } as never);
 
       const result = await gateway.handleJoinConversation(client, {
         conversationId: validConvId,
       });
 
-      expect(postgresService.query).not.toHaveBeenCalled();
+      expect(result).toBeUndefined();
+      expect(client.emit).toHaveBeenCalledWith('error', {
+        code: 'FORBIDDEN',
+        message: 'Bạn không phải là thành viên của cuộc trò chuyện này.',
+      });
+      expect(client.join).not.toHaveBeenCalled();
+    });
+
+    it('should allow ADMIN to join conversation room when ADMIN is an actual member', async () => {
+      const client = createMockSocket({
+        user: { id: validUserId, role: 'ADMIN', verificationStatus: 'APPROVED' },
+      });
+
+      postgresService.query.mockResolvedValue({
+        rows: [
+          {
+            id: validConvId,
+            member_low_id: validUserId,
+            member_high_id: 'other-user-2',
+          },
+        ],
+      } as never);
+
+      const result = await gateway.handleJoinConversation(client, {
+        conversationId: validConvId,
+      });
+
       expect(client.join).toHaveBeenCalledWith(`conversation_${validConvId}`);
-      expect(result).toBeDefined();
+      expect(result).toEqual({
+        conversationId: validConvId,
+        room: `conversation_${validConvId}`,
+      });
+    });
+
+    it('should evict active socket from all rooms and disconnect on revokeUserSessions', async () => {
+      const client = createMockSocket({
+        auth: { token: 'Bearer valid-token' },
+        rooms: new Set(['mock-socket-1', `user_${validUserId}`, `conversation_${validConvId}`]),
+      });
+      jwtService.verifyAsync.mockResolvedValue({
+        sub: validUserId,
+        email: 'student@example.edu.vn',
+        role: 'USER',
+        verificationStatus: 'APPROVED',
+        typ: 'access',
+        exp: Math.floor(Date.now() / 1000) + 3600,
+      } as AccessTokenPayload);
+      postgresService.query.mockResolvedValue({
+        rows: [
+          {
+            id: validUserId,
+            school_email: 'student@example.edu.vn',
+            display_name: 'Sinh Viên A',
+            role: 'USER',
+            verification_status: 'APPROVED',
+          },
+        ],
+      } as never);
+
+      await gateway.handleConnection(client);
+      await gateway.revokeUserSessions(
+        validUserId,
+        'ACCOUNT_SUSPENDED',
+        'Tài khoản của bạn đã bị khóa.',
+      );
+
+      expect(client.leave).toHaveBeenCalledWith(`user_${validUserId}`);
+      expect(client.leave).toHaveBeenCalledWith(`conversation_${validConvId}`);
+      expect(client.emit).toHaveBeenCalledWith('error', {
+        code: 'ACCOUNT_SUSPENDED',
+        message: 'Tài khoản của bạn đã bị khóa.',
+      });
+      expect(client.disconnect).toHaveBeenCalledWith(true);
+      expect(client.data.user).toBeUndefined();
     });
   });
 

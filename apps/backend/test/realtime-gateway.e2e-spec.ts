@@ -104,6 +104,22 @@ describe('Realtime Socket.IO Gateway E2E (BE-01-T08 / CMP-15)', () => {
     verification_status: 'APPROVED',
   };
 
+  const adminUser: FakeUserRecord = {
+    id: randomUUID(),
+    school_email: 'admin.reviewer@ptit.edu.vn',
+    display_name: 'Quản Trị Viên',
+    role: 'ADMIN',
+    verification_status: 'APPROVED',
+  };
+
+  const ephemSuspendedUser: FakeUserRecord = {
+    id: randomUUID(),
+    school_email: 'student.revoke@ptit.edu.vn',
+    display_name: 'Tài Khoản Sắp Khóa',
+    role: 'USER',
+    verification_status: 'APPROVED',
+  };
+
   const conversation1: FakeConversationRecord = {
     id: randomUUID(),
     member_low_id:
@@ -124,6 +140,7 @@ describe('Realtime Socket.IO Gateway E2E (BE-01-T08 / CMP-15)', () => {
   let partnerToken: string;
   let pendingToken: string;
   let suspendedToken: string;
+  let adminToken: string;
   const activeSockets: Socket[] = [];
 
   const createClientSocket = (options: {
@@ -150,6 +167,8 @@ describe('Realtime Socket.IO Gateway E2E (BE-01-T08 / CMP-15)', () => {
     fakeDb.seedUser(pendingUser);
     fakeDb.seedUser(suspendedUser);
     fakeDb.seedUser(outsiderUser);
+    fakeDb.seedUser(adminUser);
+    fakeDb.seedUser(ephemSuspendedUser);
     fakeDb.seedConversation(conversation1);
     fakeDb.seedConversation(conversationSecret);
 
@@ -197,6 +216,13 @@ describe('Realtime Socket.IO Gateway E2E (BE-01-T08 / CMP-15)', () => {
       email: suspendedUser.school_email,
       role: suspendedUser.role,
       verificationStatus: suspendedUser.verification_status,
+      typ: 'access',
+    });
+    adminToken = jwtService.sign({
+      sub: adminUser.id,
+      email: adminUser.school_email,
+      role: adminUser.role,
+      verificationStatus: adminUser.verification_status,
       typ: 'access',
     });
   });
@@ -487,6 +513,192 @@ describe('Realtime Socket.IO Gateway E2E (BE-01-T08 / CMP-15)', () => {
       socketB.on('report.updated', onReportUpdated);
 
       socketA.connect();
+    });
+  });
+
+  describe('Part 4: PM Review Regressions (Strict Membership & Active Session Revocation)', () => {
+    it('PM-1: rejects non-member ADMIN from joining conversation room with FORBIDDEN and excludes ADMIN from broadcasts', (done) => {
+      const adminSocket = createClientSocket({ auth: { token: adminToken } });
+      let receivedBroadcast = false;
+
+      adminSocket.on('connected', () => {
+        adminSocket.emit('join_conversation', {
+          conversationId: conversation1.id,
+        });
+      });
+
+      adminSocket.on('message.created', () => {
+        receivedBroadcast = true;
+      });
+
+      adminSocket.on('error', (err: { code: string }) => {
+        expect(err.code).toBe('FORBIDDEN');
+        realtimeService.emitMessageCreated(conversation1.id, {
+          id: 'msg-admin-test',
+          conversationId: conversation1.id,
+          senderId: approvedUser.id,
+          type: 'TEXT',
+          content: 'Tin nhắn riêng tư',
+          createdAt: new Date().toISOString(),
+          expiresAt: new Date(Date.now() + 86400000).toISOString(),
+        });
+        setTimeout(() => {
+          expect(receivedBroadcast).toBe(false);
+          done();
+        }, 120);
+      });
+
+      adminSocket.connect();
+    });
+
+    it('PM-2a: revokes active socket in conversation room immediately when account is suspended', (done) => {
+      const targetConvId = randomUUID();
+      fakeDb.seedConversation({
+        id: targetConvId,
+        member_low_id:
+          ephemSuspendedUser.id < partnerUser.id
+            ? ephemSuspendedUser.id
+            : partnerUser.id,
+        member_high_id:
+          ephemSuspendedUser.id < partnerUser.id
+            ? partnerUser.id
+            : ephemSuspendedUser.id,
+      });
+
+      const victimToken = jwtService.sign({
+        sub: ephemSuspendedUser.id,
+        email: ephemSuspendedUser.school_email,
+        role: ephemSuspendedUser.role,
+        verificationStatus: ephemSuspendedUser.verification_status,
+        typ: 'access',
+      });
+      const victimSocket = createClientSocket({ auth: { token: victimToken } });
+      let receivedAfterSuspend = false;
+
+      victimSocket.on('connected', () => {
+        victimSocket.emit('join_conversation', { conversationId: targetConvId });
+      });
+
+      victimSocket.on('joined_conversation', async () => {
+        ephemSuspendedUser.verification_status = 'SUSPENDED';
+        await realtimeService.revokeUserSessions(
+          ephemSuspendedUser.id,
+          'ACCOUNT_SUSPENDED',
+          'Tài khoản của bạn đã bị khóa.',
+        );
+      });
+
+      victimSocket.on('message.created', () => {
+        receivedAfterSuspend = true;
+      });
+
+      victimSocket.on('error', (err: { code: string }) => {
+        expect(err.code).toBe('ACCOUNT_SUSPENDED');
+      });
+
+      victimSocket.on('disconnect', () => {
+        realtimeService.emitMessageCreated(targetConvId, {
+          id: 'msg-after-suspend',
+          conversationId: targetConvId,
+          senderId: partnerUser.id,
+          type: 'TEXT',
+          content: 'Không được gửi tới user đã bị khóa',
+          createdAt: new Date().toISOString(),
+          expiresAt: new Date(Date.now() + 86400000).toISOString(),
+        });
+        setTimeout(() => {
+          expect(receivedAfterSuspend).toBe(false);
+          done();
+        }, 120);
+      });
+
+      victimSocket.connect();
+    });
+
+    it('PM-2b: rejects subsequent join_conversation via WsAuthGuard and disconnects when DB marks account SUSPENDED mid-session', (done) => {
+      const dynamicUser: FakeUserRecord = {
+        id: randomUUID(),
+        school_email: 'dynamic.suspend@ptit.edu.vn',
+        display_name: 'Dynamic Suspend',
+        role: 'USER',
+        verification_status: 'APPROVED',
+      };
+      fakeDb.seedUser(dynamicUser);
+
+      const dynToken = jwtService.sign({
+        sub: dynamicUser.id,
+        email: dynamicUser.school_email,
+        role: dynamicUser.role,
+        verificationStatus: dynamicUser.verification_status,
+        typ: 'access',
+      });
+      const socket = createClientSocket({ auth: { token: dynToken } });
+
+      socket.on('connected', () => {
+        // Suspended directly in DB without explicit gateway kick yet
+        dynamicUser.verification_status = 'SUSPENDED';
+        socket.emit('join_conversation', { conversationId: conversation1.id });
+      });
+
+      socket.on('error', (err: { code: string }) => {
+        expect(err.code).toBe('ACCOUNT_SUSPENDED');
+      });
+
+      socket.on('disconnect', () => {
+        done();
+      });
+
+      socket.connect();
+    });
+
+    it('PM-2c: disconnects active socket automatically when short-lived JWT expires', (done) => {
+      const shortToken = jwtService.sign(
+        {
+          sub: approvedUser.id,
+          email: approvedUser.school_email,
+          role: approvedUser.role,
+          verificationStatus: approvedUser.verification_status,
+          typ: 'access',
+        },
+        { expiresIn: '1s' },
+      );
+
+      const socket = createClientSocket({ auth: { token: shortToken } });
+      let sawExpiredError = false;
+      let receivedAfterExpiry = false;
+
+      socket.on('connected', () => {
+        socket.emit('join_conversation', { conversationId: conversation1.id });
+      });
+
+      socket.on('message.created', () => {
+        receivedAfterExpiry = true;
+      });
+
+      socket.on('error', (err: { code: string }) => {
+        if (err.code === 'UNAUTHORIZED') {
+          sawExpiredError = true;
+        }
+      });
+
+      socket.on('disconnect', () => {
+        realtimeService.emitMessageCreated(conversation1.id, {
+          id: 'msg-after-expiry',
+          conversationId: conversation1.id,
+          senderId: partnerUser.id,
+          type: 'TEXT',
+          content: 'Tin nhắn sau khi JWT hết hạn',
+          createdAt: new Date().toISOString(),
+          expiresAt: new Date(Date.now() + 86400000).toISOString(),
+        });
+        setTimeout(() => {
+          expect(sawExpiredError).toBe(true);
+          expect(receivedAfterExpiry).toBe(false);
+          done();
+        }, 120);
+      });
+
+      socket.connect();
     });
   });
 });

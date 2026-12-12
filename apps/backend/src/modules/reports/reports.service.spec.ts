@@ -480,4 +480,113 @@ describe('ReportsService', () => {
       'report-evidences/report-1/late.pdf',
     );
   });
+
+  it('PM-3: emits notification.created using actual DB notification id (not reportId) on createReport & submitSellerResponse', async () => {
+    const realtimeMock = {
+      emitReportUpdated: jest.fn(),
+      emitNotificationCreated: jest.fn(),
+    };
+    const serviceWithRealtime = new ReportsService(
+      postgresMock,
+      repoMock,
+      evidenceStorageMock,
+      realtimeMock as never,
+    );
+
+    const createdReport: ReportRow = {
+      id: 'report-uuid-999',
+      buyer_id: 'buyer-1',
+      seller_id: 'seller-1',
+      post_id: 'post-1',
+      reason_code: 'STALE_SOLD_POST',
+      description: 'Sản phẩm đã bán.',
+      status: 'WAITING_SELLER_RESPONSE',
+      response_deadline_at: new Date(Date.now() + 86400000),
+      seller_response: null,
+      seller_evidence_keys: [],
+      seller_responded_at: null,
+      resolved_by: null,
+      resolution_note: null,
+      is_early_reviewed: false,
+      reputation_event_id: null,
+      created_at: new Date('2026-12-12T10:00:00.000Z'),
+      resolved_at: null,
+    };
+
+    repoMock.getResponseDeadlineHours.mockResolvedValueOnce(24);
+    repoMock.findPostForReport.mockResolvedValueOnce({
+      id: 'post-1',
+      owner_id: 'seller-1',
+      post_type: 'SELL',
+      title: 'Sách cũ',
+      status: 'ACTIVE',
+    });
+    repoMock.checkInteractionEligibility.mockResolvedValueOnce({
+      has_valid_chat: true,
+      has_phone_reveal: false,
+    });
+    repoMock.hasActiveReportForBuyerAndPost.mockResolvedValueOnce(false);
+    repoMock.insertReport.mockResolvedValueOnce(createdReport);
+    repoMock.insertNotification.mockResolvedValueOnce({
+      id: 'notif-db-create-1',
+      recipient_id: 'seller-1',
+      type: 'REPORT_CREATED',
+      title: 'Báo cáo mới',
+      content: 'Nội dung thông báo',
+      reference_id: 'report-uuid-999',
+      is_read: false,
+      created_at: new Date('2026-12-12T10:00:00.000Z'),
+    });
+
+    await serviceWithRealtime.createReport(buyerUser, {
+      postId: 'post-1',
+      reasonCode: 'STALE_SOLD_POST',
+      description: 'Sản phẩm đã bán.',
+    });
+
+    expect(realtimeMock.emitNotificationCreated).toHaveBeenCalledWith(
+      'seller-1',
+      expect.objectContaining({
+        id: 'notif-db-create-1',
+        referenceId: 'report-uuid-999',
+        userId: 'seller-1',
+        type: 'REPORT_CREATED',
+      }),
+    );
+
+    realtimeMock.emitNotificationCreated.mockClear();
+    const updatedReport = { ...createdReport, status: 'UNDER_REVIEW' as const };
+    repoMock.findReportById
+      .mockResolvedValueOnce(createdReport)
+      .mockResolvedValueOnce(createdReport);
+    repoMock.submitSellerResponse.mockResolvedValueOnce(updatedReport);
+    repoMock.findActiveAdminIds.mockResolvedValueOnce(['admin-1']);
+    repoMock.insertNotification.mockResolvedValueOnce({
+      id: 'notif-db-respond-1',
+      recipient_id: 'admin-1',
+      type: 'REPORT_SELLER_RESPONDED',
+      title: 'Người bán đã phản hồi báo cáo',
+      content: 'Giải trình mới',
+      reference_id: 'report-uuid-999',
+      is_read: false,
+      created_at: new Date('2026-12-12T11:00:00.000Z'),
+    });
+
+    await serviceWithRealtime.submitSellerResponse(
+      'report-uuid-999',
+      sellerUser,
+      { response: 'Tôi vẫn còn hàng.' },
+      [],
+    );
+
+    expect(realtimeMock.emitNotificationCreated).toHaveBeenCalledWith(
+      'admin-1',
+      expect.objectContaining({
+        id: 'notif-db-respond-1',
+        referenceId: 'report-uuid-999',
+        userId: 'admin-1',
+        type: 'REPORT_SELLER_RESPONDED',
+      }),
+    );
+  });
 });
