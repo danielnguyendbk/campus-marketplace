@@ -11,44 +11,11 @@ import {
   ValidateIf,
 } from 'class-validator';
 
-const trimString = ({ value }: { value: unknown }): unknown =>
-  typeof value === 'string' ? value.trim() : value;
-
-const parseBooleanDefaultTrue = ({ value }: { value: unknown }): unknown => {
-  // Keep absent values absent so the default is applied once, in PostsService.
-  if (value === undefined || value === null) {
-    return undefined;
-  }
-  if (value === '') {
-    return true;
-  }
-  if (typeof value === 'boolean') {
-    return value;
-  }
-  if (typeof value === 'string') {
-    const normalized = value.trim().toLowerCase();
-    if (normalized === 'true' || normalized === '1') return true;
-    if (normalized === 'false' || normalized === '0') return false;
-  }
-  return value;
-};
-
-const parseStrictNumber = ({ value }: { value: unknown }): unknown => {
-  // Preserve absence instead of coercing it to NaN, so optional-field
-  // semantics stay correct regardless of class-transformer configuration.
-  if (value === undefined || value === null) {
-    return undefined;
-  }
-  if (typeof value === 'number') {
-    return value;
-  }
-  if (typeof value === 'string') {
-    const trimmed = value.trim();
-    if (!trimmed) return NaN;
-    return Number(trimmed);
-  }
-  return NaN;
-};
+import {
+  parseBooleanDefaultTrue,
+  parseStrictNumber,
+  trimString,
+} from './post-dto.transforms';
 
 export class CreatePostDto {
   @Transform(trimString)

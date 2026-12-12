@@ -38,6 +38,10 @@ class InMemoryPostgresForPosts {
   public buyRequestDetails = new Map<string, Record<string, unknown>>();
   public postImages: Array<Record<string, unknown>> = [];
   public phoneRevealEvents: Array<Record<string, unknown>> = [];
+  public userPreferences = new Map<
+    string,
+    { favorite_category_ids: string[]; interest_keywords: string[] }
+  >();
 
   seedUser(user: FakeUserRecord) {
     this.users.set(user.id, user);
@@ -154,6 +158,14 @@ class InMemoryPostgresForPosts {
     }
 
     if (
+      normalized.includes('FROM "user_preferences"') &&
+      normalized.includes('WHERE "user_id" = $1')
+    ) {
+      const pref = this.userPreferences.get(String(params[0]));
+      return { rows: pref ? [pref] : [] };
+    }
+
+    if (
       normalized.includes('FROM "posts" p') &&
       normalized.includes('sd."allow_phone_reveal"') &&
       normalized.includes('u."phone_number"')
@@ -175,6 +187,105 @@ class InMemoryPostgresForPosts {
           },
         ],
       };
+    }
+
+    if (
+      normalized.includes('FROM "posts" p INNER JOIN "users" u') &&
+      normalized.includes('p."status" = \'ACTIVE\'')
+    ) {
+      const filterSearchPosts = () => {
+        let items = this.posts.filter((p) => {
+          const owner = this.users.get(String(p.owner_id));
+          return (
+            p.status === 'ACTIVE' &&
+            owner &&
+            owner.verification_status === 'APPROVED'
+          );
+        });
+
+        // Parse filter params in SQL condition order
+        let pIdx = 0;
+        if (normalized.includes('p."post_type" = $')) {
+          const typeVal = String(params[pIdx++]);
+          items = items.filter((p) => p.post_type === typeVal);
+        }
+        if (normalized.includes('p."category_id" = $')) {
+          const catVal = String(params[pIdx++]);
+          items = items.filter((p) => p.category_id === catVal);
+        }
+        if (normalized.includes('LOWER(TRIM(p."province"))')) {
+          const provVal = String(params[pIdx++]).trim().toLowerCase();
+          items = items.filter(
+            (p) => String(p.province).trim().toLowerCase() === provVal,
+          );
+        }
+        if (normalized.includes('p."title" ILIKE')) {
+          const rawLike = String(params[pIdx++]).replace(/^%|%$/g, '').toLowerCase();
+          items = items.filter(
+            (p) =>
+              String(p.title).toLowerCase().includes(rawLike) ||
+              String(p.description).toLowerCase().includes(rawLike),
+          );
+        }
+        if (normalized.includes('sd."price" >=')) {
+          const minVal = Number(params[pIdx++]);
+          items = items.filter((p) => {
+            if (p.post_type === 'SELL') {
+              const sd = this.sellDetails.get(String(p.id));
+              return Number(sd?.price ?? 0) >= minVal;
+            }
+            const brd = this.buyRequestDetails.get(String(p.id));
+            return Number(brd?.budget_max ?? 0) >= minVal;
+          });
+        }
+        if (normalized.includes('sd."price" <=')) {
+          const maxVal = Number(params[pIdx++]);
+          items = items.filter((p) => {
+            if (p.post_type === 'SELL') {
+              const sd = this.sellDetails.get(String(p.id));
+              return Number(sd?.price ?? 0) <= maxVal;
+            }
+            const brd = this.buyRequestDetails.get(String(p.id));
+            return Number(brd?.budget_min ?? 0) <= maxVal;
+          });
+        }
+
+        return items.sort(
+          (a, b) =>
+            new Date(String(b.created_at)).getTime() -
+            new Date(String(a.created_at)).getTime(),
+        );
+      };
+
+      const matched = filterSearchPosts();
+      if (normalized.includes('COUNT(*)::int AS total')) {
+        return { rows: [{ total: matched.length }] };
+      }
+
+      const limit = Number(params[params.length - 2]);
+      const offset = Number(params[params.length - 1]);
+      const rows = matched.slice(offset, offset + limit).map((p) => {
+        const sd = this.sellDetails.get(String(p.id));
+        const brd = this.buyRequestDetails.get(String(p.id));
+        const firstImg = this.postImages
+          .filter((img) => img.post_id === p.id)
+          .sort((a, b) => Number(a.sort_order) - Number(b.sort_order))[0];
+        return {
+          id: p.id,
+          post_type: p.post_type,
+          title: p.title,
+          description: p.description,
+          category_id: p.category_id,
+          province: p.province,
+          status: p.status,
+          created_at: p.created_at,
+          price: sd ? sd.price : null,
+          budget_min: brd ? brd.budget_min : null,
+          budget_max: brd ? brd.budget_max : null,
+          thumbnail_storage_key: firstImg ? firstImg.storage_key : null,
+        };
+      });
+      return { rows };
     }
 
     if (normalized.includes('FROM "posts" p INNER JOIN "users" u')) {
@@ -238,6 +349,43 @@ class InMemoryPostgresForPosts {
     if (normalized.includes('COUNT(*)::int AS total FROM "posts" p')) {
       const ownerPosts = this.posts.filter((p) => p.owner_id === params[0]);
       return { rows: [{ total: ownerPosts.length }] };
+    }
+
+    if (normalized.startsWith('UPDATE "posts" SET ')) {
+      const postId = String(params[params.length - 1]);
+      const post = this.posts.find((p) => p.id === postId);
+      if (!post) return { rows: [] };
+      const setSection = normalized.slice('UPDATE "posts" SET '.length).split(' WHERE ')[0];
+      let idx = 0;
+      if (setSection.includes('"title" =')) post.title = params[idx++];
+      if (setSection.includes('"description" =')) post.description = params[idx++];
+      if (setSection.includes('"category_id" =')) post.category_id = params[idx++];
+      if (setSection.includes('"province" =')) post.province = params[idx++];
+      post.updated_at = new Date();
+      return { rows: [post] };
+    }
+
+    if (normalized.startsWith('UPDATE "sell_details" SET ')) {
+      const postId = String(params[params.length - 1]);
+      const sd = this.sellDetails.get(postId);
+      if (!sd) return { rows: [] };
+      const setSection = normalized.slice('UPDATE "sell_details" SET '.length).split(' WHERE ')[0];
+      let idx = 0;
+      if (setSection.includes('"price" =')) sd.price = Number(params[idx++]).toFixed(2);
+      if (setSection.includes('"condition" =')) sd.condition = params[idx++];
+      if (setSection.includes('"allow_phone_reveal" =')) sd.allow_phone_reveal = Boolean(params[idx++]);
+      return { rows: [sd] };
+    }
+
+    if (normalized.startsWith('UPDATE "buy_request_details" SET ')) {
+      const postId = String(params[params.length - 1]);
+      const brd = this.buyRequestDetails.get(postId);
+      if (!brd) return { rows: [] };
+      const setSection = normalized.slice('UPDATE "buy_request_details" SET '.length).split(' WHERE ')[0];
+      let idx = 0;
+      if (setSection.includes('"budget_min" =')) brd.budget_min = Number(params[idx++]).toFixed(2);
+      if (setSection.includes('"budget_max" =')) brd.budget_max = Number(params[idx++]).toFixed(2);
+      return { rows: [brd] };
     }
 
     if (normalized.startsWith('UPDATE "posts"')) {
@@ -1243,6 +1391,183 @@ describe('CMP-9 SELL & CMP-10 BUY_REQUEST Post Creation (e2e)', () => {
         expect(Object.keys(res.body).sort()).toEqual(['data', 'success', 'timestamp'].sort());
         expect(res.body.success).toBe(true);
         expect(res.body.data.status).toBe('HIDDEN');
+      });
+    });
+
+    describe('GET /api/v1/posts (CMP-13 Search & Filters)', () => {
+      it('AC1: Searches ACTIVE posts of APPROVED owners with keyword, type, category, min/max, province and matchedReasons', async () => {
+        fakeDb.userPreferences.set(buyerApprovedUser.id, {
+          favorite_category_ids: ['TEXTBOOK'],
+          interest_keywords: ['Giải tích'],
+        });
+
+        const searchActive = await request(app.getHttpServer())
+          .post('/api/v1/posts')
+          .set('Authorization', `Bearer ${approvedToken}`)
+          .field('postType', 'SELL')
+          .field('title', 'Giáo trình Giải tích 1 Bách Khoa')
+          .field('description', 'Sách sạch đẹp còn mới')
+          .field('categoryId', 'TEXTBOOK')
+          .field('province', 'TP. Hồ Chí Minh')
+          .field('price', '120000')
+          .field('condition', 'Như mới')
+          .attach('images', Buffer.from('FAKE_BYTES'), 'gt1.jpg')
+          .expect(201);
+
+        const res = await request(app.getHttpServer())
+          .get('/api/v1/posts')
+          .query({
+            q: 'Giải tích',
+            type: 'SELL',
+            categoryId: 'TEXTBOOK',
+            min: '50000',
+            max: '150000',
+            province: 'TP. Hồ Chí Minh',
+            page: '1',
+            limit: '12',
+          })
+          .set('Authorization', `Bearer ${buyerToken}`)
+          .expect(200);
+
+        expect(res.body.success).toBe(true);
+        expect(res.body.meta.total).toBeGreaterThanOrEqual(1);
+        const found = res.body.data.find(
+          (item: { id: string }) => item.id === searchActive.body.data.id,
+        );
+        expect(found).toBeDefined();
+        expect(found.price).toBe(120000);
+        expect(found.matchedReasons).toEqual([
+          'Phù hợp danh mục yêu thích',
+          'Khớp từ khóa quan tâm',
+          'Cùng khu vực với bạn',
+        ]);
+        // Must never return HIDDEN/SOLD/CLOSED posts
+        expect(
+          res.body.data.every((item: { status: string }) => item.status === 'ACTIVE'),
+        ).toBe(true);
+      });
+
+      it('AC2: Blocks PENDING account (403) and rejects min > max (400)', async () => {
+        await request(app.getHttpServer())
+          .get('/api/v1/posts')
+          .set('Authorization', `Bearer ${pendingToken}`)
+          .expect(403);
+
+        const badRange = await request(app.getHttpServer())
+          .get('/api/v1/posts?min=300000&max=100000')
+          .set('Authorization', `Bearer ${buyerToken}`)
+          .expect(400);
+
+        expect(badRange.body.error.code).toBe('VALIDATION_FAILED');
+      });
+    });
+
+    describe('PATCH /api/v1/posts/:id (CMP-11 Edit Post)', () => {
+      it('AC3: Owner updates SELL post fields and rejects disallowed fields (status/postType/ownerId)', async () => {
+        const created = await request(app.getHttpServer())
+          .post('/api/v1/posts')
+          .set('Authorization', `Bearer ${approvedToken}`)
+          .field('postType', 'SELL')
+          .field('title', 'Máy tính cũ cần sửa tiêu đề')
+          .field('description', 'Mô tả ban đầu')
+          .field('categoryId', 'ELECTRONICS')
+          .field('province', 'Hà Nội')
+          .field('price', '300000')
+          .field('condition', 'Cũ')
+          .attach('images', Buffer.from('FAKE_BYTES'), 'calc.jpg')
+          .expect(201);
+
+        const postId = created.body.data.id as string;
+
+        // Disallowed property per PatchPostBody additionalProperties: false
+        await request(app.getHttpServer())
+          .patch(`/api/v1/posts/${postId}`)
+          .set('Authorization', `Bearer ${approvedToken}`)
+          .send({ status: 'SOLD' })
+          .expect(400);
+
+        // Non-owner blocked with 403
+        await request(app.getHttpServer())
+          .patch(`/api/v1/posts/${postId}`)
+          .set('Authorization', `Bearer ${buyerToken}`)
+          .send({ title: 'Sửa hộ' })
+          .expect(403);
+
+        // Owner succeeds
+        const patched = await request(app.getHttpServer())
+          .patch(`/api/v1/posts/${postId}`)
+          .set('Authorization', `Bearer ${approvedToken}`)
+          .send({
+            title: 'Máy tính Casio fx-580VN X đã cập nhật',
+            price: 250000,
+            allowPhoneReveal: false,
+          })
+          .expect(200);
+
+        expect(patched.body.success).toBe(true);
+        expect(patched.body.data.title).toBe('Máy tính Casio fx-580VN X đã cập nhật');
+        expect(patched.body.data.sellDetail.price).toBe(250000);
+        expect(patched.body.data.sellDetail.allowPhoneReveal).toBe(false);
+      });
+
+      it('AC4: Rejects editing SOLD post (409) and validates BUY_REQUEST budget range (422)', async () => {
+        const buyCreated = await request(app.getHttpServer())
+          .post('/api/v1/posts')
+          .set('Authorization', `Bearer ${approvedToken}`)
+          .field('postType', 'BUY_REQUEST')
+          .field('title', 'Cần mua bàn học')
+          .field('description', 'Bàn gỗ nhỏ')
+          .field('categoryId', 'FURNITURE')
+          .field('province', 'Hà Nội')
+          .field('budgetMin', '100000')
+          .field('budgetMax', '300000')
+          .expect(201);
+
+        const buyId = buyCreated.body.data.id as string;
+
+        await request(app.getHttpServer())
+          .patch(`/api/v1/posts/${buyId}`)
+          .set('Authorization', `Bearer ${approvedToken}`)
+          .send({ budgetMin: 400000 })
+          .expect(422);
+
+        const buyUpdated = await request(app.getHttpServer())
+          .patch(`/api/v1/posts/${buyId}`)
+          .set('Authorization', `Bearer ${approvedToken}`)
+          .send({ budgetMax: 350000, title: 'Cần mua bàn học gỗ thông' })
+          .expect(200);
+
+        expect(buyUpdated.body.data.buyRequestDetail).toEqual({
+          budgetMin: 100000,
+          budgetMax: 350000,
+        });
+
+        // Mark a sell post SOLD and verify PATCH returns 409
+        const sellForSold = await request(app.getHttpServer())
+          .post('/api/v1/posts')
+          .set('Authorization', `Bearer ${approvedToken}`)
+          .field('postType', 'SELL')
+          .field('title', 'Đèn bàn học')
+          .field('description', 'Còn sáng tốt')
+          .field('categoryId', 'APPLIANCES')
+          .field('province', 'Hà Nội')
+          .field('price', '90000')
+          .field('condition', 'Tốt')
+          .attach('images', Buffer.from('FAKE_BYTES'), 'lamp.jpg')
+          .expect(201);
+
+        await request(app.getHttpServer())
+          .post(`/api/v1/posts/${sellForSold.body.data.id}/sold`)
+          .set('Authorization', `Bearer ${approvedToken}`)
+          .expect(200);
+
+        const afterSold = await request(app.getHttpServer())
+          .patch(`/api/v1/posts/${sellForSold.body.data.id}`)
+          .set('Authorization', `Bearer ${approvedToken}`)
+          .send({ title: 'Thử sửa tin đã bán' })
+          .expect(409);
+
+        expect(afterSold.body.error.code).toBe('INVALID_POST_STATUS');
       });
     });
   });

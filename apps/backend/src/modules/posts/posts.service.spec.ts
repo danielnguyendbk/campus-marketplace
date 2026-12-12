@@ -1,8 +1,10 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   HttpException,
   NotFoundException,
+  UnprocessableEntityException,
 } from '@nestjs/common';
 import { AuthenticatedUser } from '../../common/auth/authenticated-user.interface';
 import { StorageService } from '../../common/storage/storage.service';
@@ -64,6 +66,11 @@ describe('PostsService', () => {
   const insertPostImagesMock = jest.fn();
   const findPostDetailByIdMock = jest.fn();
   const findMyPostsPaginatedMock = jest.fn();
+  const findUserSearchSignalsMock = jest.fn();
+  const searchActivePostsPaginatedMock = jest.fn();
+  const updatePostContentMock = jest.fn();
+  const updateSellDetailsMock = jest.fn();
+  const updateBuyRequestDetailsMock = jest.fn();
   const findPostForPhoneRevealMock = jest.fn();
   const insertPhoneRevealEventMock = jest.fn();
   const postRepoMock = {
@@ -73,6 +80,11 @@ describe('PostsService', () => {
     insertPostImages: insertPostImagesMock,
     findPostDetailById: findPostDetailByIdMock,
     findMyPostsPaginated: findMyPostsPaginatedMock,
+    findUserSearchSignals: findUserSearchSignalsMock,
+    searchActivePostsPaginated: searchActivePostsPaginatedMock,
+    updatePostContent: updatePostContentMock,
+    updateSellDetails: updateSellDetailsMock,
+    updateBuyRequestDetails: updateBuyRequestDetailsMock,
     findPostForPhoneReveal: findPostForPhoneRevealMock,
     insertPhoneRevealEvent: insertPhoneRevealEventMock,
   } as unknown as PostRepository;
@@ -651,6 +663,169 @@ describe('PostsService', () => {
       expect((err?.getResponse() as Record<string, unknown>)?.code).toBe(
         'POST_NOT_FOUND',
       );
+    });
+  });
+
+  describe('searchPosts (CMP-13)', () => {
+    it('returns paginated search results with computed matchedReasons', async () => {
+      searchActivePostsPaginatedMock.mockResolvedValueOnce({
+        rows: [
+          {
+            id: 'post-1',
+            post_type: 'SELL',
+            title: 'Giáo trình Java nâng cao',
+            description: 'Sách sạch đẹp',
+            category_id: 'TEXTBOOK',
+            province: 'TP. Hồ Chí Minh',
+            status: 'ACTIVE',
+            price: '120000',
+            budget_min: null,
+            budget_max: null,
+            thumbnail_storage_key: 'posts/post-1/0.jpg',
+            created_at: new Date('2026-12-10T00:00:00.000Z'),
+          },
+        ],
+        total: 1,
+      });
+      findUserSearchSignalsMock.mockResolvedValueOnce({
+        favoriteCategoryIds: ['TEXTBOOK'],
+        interestKeywords: ['Java'],
+      });
+
+      const res = await service.searchPosts(verifiedUser, {
+        page: 1,
+        limit: 12,
+        q: 'Java',
+        type: 'SELL',
+      });
+
+      expect(searchActivePostsPaginatedMock).toHaveBeenCalledWith({
+        page: 1,
+        limit: 12,
+        q: 'Java',
+        type: 'SELL',
+        categoryId: undefined,
+        min: undefined,
+        max: undefined,
+        province: undefined,
+      });
+      expect(res.meta).toEqual({ page: 1, limit: 12, total: 1, totalPages: 1 });
+      expect(res.data[0].matchedReasons).toEqual([
+        'Phù hợp danh mục yêu thích',
+        'Khớp từ khóa quan tâm',
+        'Cùng khu vực với bạn',
+      ]);
+    });
+
+    it('rejects min > max with 400 VALIDATION_FAILED', async () => {
+      await expect(
+        service.searchPosts(verifiedUser, { min: 500000, max: 100000 }),
+      ).rejects.toThrow(BadRequestException);
+    });
+  });
+
+  describe('updatePost (CMP-11)', () => {
+    const existingSell = {
+      post: {
+        id: 'post-sell-1',
+        owner_id: 'user-approved-1',
+        post_type: 'SELL' as const,
+        title: 'Sách cũ',
+        description: 'Mô tả cũ',
+        category_id: 'TEXTBOOK',
+        province: 'Hà Nội',
+        status: 'ACTIVE' as const,
+        close_reason: null,
+        ended_at: null,
+        created_at: new Date('2026-12-01T00:00:00.000Z'),
+        updated_at: new Date('2026-12-01T00:00:00.000Z'),
+        owner_display_name: 'Sinh viên A',
+        owner_verification_status: 'APPROVED' as const,
+        owner_reputation_score: 5,
+        owner_province: 'Hà Nội',
+        price: 100000,
+        condition: 'Tốt',
+        allow_phone_reveal: true,
+        budget_min: null,
+        budget_max: null,
+      },
+      images: [],
+    };
+
+    it('rejects empty update body with 400 VALIDATION_FAILED', async () => {
+      await expect(
+        service.updatePost('post-sell-1', verifiedUser, {}),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('rejects non-owner edits with 403 FORBIDDEN', async () => {
+      findPostDetailByIdMock.mockResolvedValueOnce(existingSell);
+      await expect(
+        service.updatePost(
+          'post-sell-1',
+          { ...verifiedUser, id: 'other-user-2' },
+          { title: 'Cố sửa bài người khác' },
+        ),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('rejects editing SOLD or CLOSED post with 409 INVALID_POST_STATUS', async () => {
+      findPostDetailByIdMock.mockResolvedValueOnce({
+        post: { ...existingSell.post, status: 'SOLD' },
+        images: [],
+      });
+      await expect(
+        service.updatePost('post-sell-1', verifiedUser, { title: 'Sửa tin đã bán' }),
+      ).rejects.toThrow(ConflictException);
+    });
+
+    it('rejects budgetMin > budgetMax when updating BUY_REQUEST post', async () => {
+      findPostDetailByIdMock.mockResolvedValueOnce({
+        post: {
+          ...existingSell.post,
+          post_type: 'BUY_REQUEST',
+          price: null,
+          condition: null,
+          allow_phone_reveal: null,
+          budget_min: 100000,
+          budget_max: 200000,
+        },
+        images: [],
+      });
+      await expect(
+        service.updatePost('post-buy-1', verifiedUser, { budgetMin: 250000 }),
+      ).rejects.toThrow(UnprocessableEntityException);
+    });
+
+    it('updates SELL post fields atomically and returns refreshed PostDetailDto', async () => {
+      findPostDetailByIdMock
+        .mockResolvedValueOnce(existingSell)
+        .mockResolvedValueOnce({
+          post: {
+            ...existingSell.post,
+            title: 'Sách mới cập nhật',
+            price: 85000,
+            allow_phone_reveal: false,
+          },
+          images: [],
+        });
+      findActiveByIdMock.mockResolvedValueOnce({ id: 'ELECTRONICS', is_active: true });
+
+      const updated = await service.updatePost('post-sell-1', verifiedUser, {
+        title: 'Sách mới cập nhật',
+        categoryId: 'ELECTRONICS',
+        price: 85000,
+        allowPhoneReveal: false,
+      });
+
+      expect(updatePostContentMock).toHaveBeenCalled();
+      expect(updateSellDetailsMock).toHaveBeenCalledWith(
+        'post-sell-1',
+        { price: 85000, condition: undefined, allowPhoneReveal: false },
+        expect.anything(),
+      );
+      expect(updated.title).toBe('Sách mới cập nhật');
+      expect(updated.sellDetail?.price).toBe(85000);
     });
   });
 });

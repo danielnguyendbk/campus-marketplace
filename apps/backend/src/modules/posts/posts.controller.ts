@@ -7,6 +7,7 @@ import {
   HttpStatus,
   Param,
   ParseUUIDPipe,
+  Patch,
   Post,
   Query,
   Req,
@@ -22,9 +23,21 @@ import { VerificationGuard } from '../../common/auth/verification.guard';
 import { PaginatedResult } from '../../common/interfaces/api-response.interface';
 import { ClosePostDto } from './dto/close-post.dto';
 import { CreatePostDto } from './dto/create-post.dto';
+import { SearchPostsQueryDto } from './dto/search-posts-query.dto';
+import { UpdatePostDto } from './dto/update-post.dto';
 import { PostLifecycleService } from './post-lifecycle.service';
 import { PostsService } from './posts.service';
 import { PhoneRevealDto, PostDetailDto, PostSummaryDto } from './posts.types';
+
+const postIdUuidPipe = new ParseUUIDPipe({
+  version: '4',
+  exceptionFactory: () =>
+    new BadRequestException({
+      code: 'VALIDATION_FAILED',
+      message: 'ID bài đăng không đúng định dạng UUID.',
+      details: [{ field: 'id', message: 'id phải là UUID hợp lệ.' }],
+    }),
+});
 
 @Controller()
 export class PostsController {
@@ -32,6 +45,15 @@ export class PostsController {
     private readonly postsService: PostsService,
     private readonly postLifecycleService: PostLifecycleService,
   ) {}
+
+  @Get('posts')
+  @UseGuards(JwtAuthGuard, VerificationGuard)
+  async searchPosts(
+    @Req() req: AuthenticatedRequest,
+    @Query() query: SearchPostsQueryDto,
+  ): Promise<PaginatedResult<PostSummaryDto>> {
+    return this.postsService.searchPosts(req.user!, query);
+  }
 
   @Post('posts')
   @HttpCode(HttpStatus.CREATED)
@@ -53,22 +75,21 @@ export class PostsController {
   @Get('posts/:id')
   @UseGuards(JwtAuthGuard, VerificationGuard)
   async getPostById(
-    @Param(
-      'id',
-      new ParseUUIDPipe({
-        version: '4',
-        exceptionFactory: () =>
-          new BadRequestException({
-            code: 'VALIDATION_FAILED',
-            message: 'ID bài đăng không đúng định dạng UUID.',
-            details: [{ field: 'id', message: 'id phải là UUID hợp lệ.' }],
-          }),
-      }),
-    )
-    id: string,
+    @Param('id', postIdUuidPipe) id: string,
     @Req() req: AuthenticatedRequest,
   ): Promise<PostDetailDto> {
     return this.postsService.getPostById(id, req.user!);
+  }
+
+  @Patch('posts/:id')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(JwtAuthGuard, VerificationGuard)
+  async patchPost(
+    @Param('id', postIdUuidPipe) id: string,
+    @Req() req: AuthenticatedRequest,
+    @Body() dto: UpdatePostDto,
+  ): Promise<PostDetailDto> {
+    return this.postsService.updatePost(id, req.user!, dto);
   }
 
   @Get('me/posts')

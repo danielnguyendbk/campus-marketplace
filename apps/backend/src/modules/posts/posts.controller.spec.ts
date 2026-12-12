@@ -2,6 +2,8 @@ import { AuthenticatedRequest } from '../../common/auth/jwt-auth.guard';
 import { AuthenticatedUser } from '../../common/auth/authenticated-user.interface';
 import { ClosePostDto } from './dto/close-post.dto';
 import { CreatePostDto } from './dto/create-post.dto';
+import { SearchPostsQueryDto } from './dto/search-posts-query.dto';
+import { UpdatePostDto } from './dto/update-post.dto';
 import { PostLifecycleService } from './post-lifecycle.service';
 import { PostsController } from './posts.controller';
 import { PostsService } from './posts.service';
@@ -9,8 +11,10 @@ import { PostsService } from './posts.service';
 describe('PostsController', () => {
   let controller: PostsController;
   let serviceMock: {
+    searchPosts: jest.Mock;
     createPost: jest.Mock;
     getPostById: jest.Mock;
+    updatePost: jest.Mock;
     getMyPosts: jest.Mock;
     revealSellerPhone: jest.Mock;
   };
@@ -34,8 +38,10 @@ describe('PostsController', () => {
 
   beforeEach(() => {
     serviceMock = {
+      searchPosts: jest.fn(),
       createPost: jest.fn(),
       getPostById: jest.fn(),
+      updatePost: jest.fn(),
       getMyPosts: jest.fn(),
       revealSellerPhone: jest.fn(),
     };
@@ -112,6 +118,24 @@ describe('PostsController', () => {
     const res = await controller.markPostSold('p1', req);
     expect(res).toEqual({ id: 'p1', status: 'SOLD' });
     expect(lifecycleMock.markPostSold).toHaveBeenCalledWith('p1', user);
+  });
+
+  it('delegates searchPosts to service', async () => {
+    const query: SearchPostsQueryDto = { q: 'Java', type: 'SELL', page: 1, limit: 12 };
+    serviceMock.searchPosts.mockResolvedValueOnce({ data: [], meta: {} });
+
+    const res = await controller.searchPosts(req, query);
+    expect(res).toEqual({ data: [], meta: {} });
+    expect(serviceMock.searchPosts).toHaveBeenCalledWith(user, query);
+  });
+
+  it('delegates patchPost to service', async () => {
+    const dto: UpdatePostDto = { title: 'Tiêu đề mới', price: 150000 };
+    serviceMock.updatePost.mockResolvedValueOnce({ id: 'p1', title: 'Tiêu đề mới' });
+
+    const res = await controller.patchPost('p1', req, dto);
+    expect(res).toEqual({ id: 'p1', title: 'Tiêu đề mới' });
+    expect(serviceMock.updatePost).toHaveBeenCalledWith('p1', user, dto);
   });
 
   it('delegates closePost to lifecycle service', async () => {
