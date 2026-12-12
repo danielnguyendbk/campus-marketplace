@@ -127,13 +127,18 @@ class InMemoryPostgresForAdminUsers {
     }
 
     if (norm.startsWith('INSERT INTO "notifications"')) {
-      this.notifications.push({
+      const notif = {
+        id: randomUUID(),
         recipient_id: String(params[0]),
         type: String(params[1]),
         title: String(params[2]),
         content: String(params[3]),
-      });
-      return { rows: [] };
+        reference_id: params[4] ? String(params[4]) : null,
+        is_read: false,
+        created_at: new Date(),
+      };
+      this.notifications.push(notif);
+      return { rows: [notif] };
     }
 
     return { rows: [] };

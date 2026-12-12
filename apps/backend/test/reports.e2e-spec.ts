@@ -486,7 +486,7 @@ class InMemoryPostgresForReports {
     }
 
     if (normalized.startsWith('INSERT INTO "notifications"')) {
-      this.notifications.push({
+      const notif = {
         id: randomUUID(),
         recipient_id: String(params[0]),
         type: String(params[1]),
@@ -494,9 +494,11 @@ class InMemoryPostgresForReports {
         content: String(params[3]),
         reference_type: 'REPORT',
         reference_id: String(params[4]),
+        is_read: false,
         created_at: new Date(),
-      });
-      return { rows: [] };
+      };
+      this.notifications.push(notif);
+      return { rows: [notif] };
     }
 
     if (normalized.startsWith('INSERT INTO "audit_logs"')) {

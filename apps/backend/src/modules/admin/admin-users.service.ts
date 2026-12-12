@@ -2,12 +2,14 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
+  Optional,
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { AuthenticatedUser } from '../../common/auth/authenticated-user.interface';
 import { PaginatedResult } from '../../common/interfaces/api-response.interface';
 import { PostgresService } from '../../database/postgres.service';
 import { VerificationStatus } from '../auth/auth.types';
+import { RealtimeService } from '../realtime/realtime.service';
 import { AdminUserDto, AdminUserRow } from './admin-users.types';
 import { ListAdminUsersDto, SetAdminUserStatusDto } from './dto/admin-users.dto';
 import { AdminUsersRepository } from './repositories/admin-users.repository';
@@ -24,6 +26,7 @@ export class AdminUsersService {
   constructor(
     private readonly postgresService: PostgresService,
     private readonly adminUsersRepository: AdminUsersRepository,
+    @Optional() private readonly realtimeService?: RealtimeService,
   ) {}
 
   async listUsers(query: ListAdminUsersDto): Promise<PaginatedResult<AdminUserDto>> {
@@ -119,7 +122,7 @@ export class AdminUsersService {
         client,
       );
 
-      await this.adminUsersRepository.insertNotification(
+      const statusNotif = await this.adminUsersRepository.insertNotification(
         {
           recipientId: userId,
           type: 'ACCOUNT_STATUS_CHANGED',
@@ -136,10 +139,39 @@ export class AdminUsersService {
         client,
       );
 
-      return nextUser;
+      return { nextUser, statusNotif };
     });
 
-    return this.toDto(updated);
+    const dto = this.toDto(updated.nextUser);
+
+    if (
+      body.verificationStatus === 'SUSPENDED' ||
+      (body.verificationStatus !== 'APPROVED' &&
+        updated.nextUser.role !== 'ADMIN')
+    ) {
+      await this.realtimeService?.revokeUserSessions(
+        userId,
+        body.verificationStatus === 'SUSPENDED'
+          ? 'ACCOUNT_SUSPENDED'
+          : 'ACCOUNT_NOT_VERIFIED',
+        body.verificationStatus === 'SUSPENDED'
+          ? 'Tài khoản của bạn đã bị khóa.'
+          : 'Tài khoản của bạn không còn quyền truy cập WebSocket.',
+      );
+    } else if (updated.statusNotif?.id) {
+      this.realtimeService?.emitNotificationCreated(userId, {
+        id: updated.statusNotif.id,
+        userId,
+        title: updated.statusNotif.title,
+        content: updated.statusNotif.content,
+        type: updated.statusNotif.type,
+        referenceId: updated.statusNotif.reference_id ?? userId,
+        createdAt: new Date(updated.statusNotif.created_at).toISOString(),
+        isRead: updated.statusNotif.is_read ?? false,
+      });
+    }
+
+    return dto;
   }
 
   private toDto(row: AdminUserRow): AdminUserDto {
