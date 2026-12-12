@@ -389,8 +389,26 @@ export class ReportsRepository {
       referenceId: string;
     },
     client: PoolClient,
-  ): Promise<void> {
-    await this.runQuery(
+  ): Promise<{
+    id: string;
+    recipient_id: string;
+    type: string;
+    title: string;
+    content: string;
+    reference_id: string | null;
+    is_read: boolean;
+    created_at: Date | string;
+  }> {
+    const res = await this.runQuery<{
+      id: string;
+      recipient_id: string;
+      type: string;
+      title: string;
+      content: string;
+      reference_id: string | null;
+      is_read: boolean;
+      created_at: Date | string;
+    }>(
       `INSERT INTO "notifications" (
          "recipient_id",
          "type",
@@ -399,7 +417,8 @@ export class ReportsRepository {
          "reference_type",
          "reference_id"
        )
-       VALUES ($1, $2, $3, $4, 'REPORT', $5);`,
+       VALUES ($1, $2, $3, $4, 'REPORT', $5)
+       RETURNING "id", "recipient_id", "type", "title", "content", "reference_id", "is_read", "created_at";`,
       [
         params.recipientId,
         params.type,
@@ -409,6 +428,7 @@ export class ReportsRepository {
       ],
       client,
     );
+    return res.rows[0];
   }
 
   async insertAuditLog(
