@@ -3,10 +3,12 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { AuthenticatedUser } from '../../common/auth/authenticated-user.interface';
 import { PaginatedResult } from '../../common/interfaces/api-response.interface';
 import { PostgresService } from '../../database/postgres.service';
+import { RealtimeService } from '../realtime/realtime.service';
 import { AdminReportDto, AdminReportRow } from './admin-reports.types';
 import { ListAdminReportsDto, ResolveAdminReportDto } from './dto/admin-reports.dto';
 import { AdminReportsRepository } from './repositories/admin-reports.repository';
@@ -16,6 +18,7 @@ export class AdminReportsService {
   constructor(
     private readonly postgresService: PostgresService,
     private readonly adminReportsRepository: AdminReportsRepository,
+    @Optional() private readonly realtimeService?: RealtimeService,
   ) {}
 
   async listReports(query: ListAdminReportsDto): Promise<PaginatedResult<AdminReportDto>> {
@@ -143,7 +146,7 @@ export class AdminReportsService {
       const notifType = body.decision === 'RESOLVED' ? 'REPORT_RESOLVED' : 'REPORT_DISMISSED';
       const decisionLabel = body.decision === 'RESOLVED' ? 'đã được xử lý' : 'đã bị bác bỏ';
 
-      await this.adminReportsRepository.insertNotification(
+      const buyerNotif = await this.adminReportsRepository.insertNotification(
         {
           recipientId: report.buyer_id,
           type: notifType,
@@ -154,8 +157,11 @@ export class AdminReportsService {
         client,
       );
 
+      let sellerNotif: Awaited<
+        ReturnType<AdminReportsRepository['insertNotification']>
+      > | null = null;
       if (report.seller_id !== report.buyer_id) {
-        await this.adminReportsRepository.insertNotification(
+        sellerNotif = await this.adminReportsRepository.insertNotification(
           {
             recipientId: report.seller_id,
             type: notifType,
@@ -167,10 +173,46 @@ export class AdminReportsService {
         );
       }
 
-      return nextReport;
+      return { nextReport, buyerNotif, sellerNotif };
     });
 
-    return this.toDto(updated);
+    const result = this.toDto(updated.nextReport);
+    const resolvedIso = result.resolvedAt ?? new Date().toISOString();
+
+    this.realtimeService?.emitReportUpdated(
+      [updated.nextReport.buyer_id, updated.nextReport.seller_id],
+      {
+        reportId: updated.nextReport.id,
+        status: updated.nextReport.status,
+        updatedAt: resolvedIso,
+      },
+    );
+    if (updated.buyerNotif?.id) {
+      this.realtimeService?.emitNotificationCreated(updated.nextReport.buyer_id, {
+        id: updated.buyerNotif.id,
+        userId: updated.nextReport.buyer_id,
+        title: updated.buyerNotif.title,
+        content: updated.buyerNotif.content,
+        type: updated.buyerNotif.type,
+        referenceId: updated.buyerNotif.reference_id ?? updated.nextReport.id,
+        createdAt: new Date(updated.buyerNotif.created_at).toISOString(),
+        isRead: updated.buyerNotif.is_read ?? false,
+      });
+    }
+    if (updated.sellerNotif?.id) {
+      this.realtimeService?.emitNotificationCreated(updated.nextReport.seller_id, {
+        id: updated.sellerNotif.id,
+        userId: updated.nextReport.seller_id,
+        title: updated.sellerNotif.title,
+        content: updated.sellerNotif.content,
+        type: updated.sellerNotif.type,
+        referenceId: updated.sellerNotif.reference_id ?? updated.nextReport.id,
+        createdAt: new Date(updated.sellerNotif.created_at).toISOString(),
+        isRead: updated.sellerNotif.is_read ?? false,
+      });
+    }
+
+    return result;
   }
 
   private toDto(row: AdminReportRow): AdminReportDto {

@@ -13,6 +13,7 @@ import { FeedModule } from './modules/feed/feed.module';
 import { HealthModule } from './modules/health/health.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { PostsModule } from './modules/posts/posts.module';
+import { RealtimeModule } from './modules/realtime/realtime.module';
 import { ReportsModule } from './modules/reports/reports.module';
 import { ReputationModule } from './modules/reputation/reputation.module';
 import { UserModule } from './modules/user/user.module';
@@ -46,6 +47,7 @@ import { JobsModule } from './jobs/jobs.module';
     AdminReportsModule,
     AdminAuditLogsModule,
     NotificationsModule,
+    RealtimeModule,
     JobsModule,
   ],
 })

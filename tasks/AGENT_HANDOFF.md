@@ -29,8 +29,44 @@ Tài liệu này là kênh bàn giao trạng thái công việc giữa các AI A
   - Backend E2E Jest (`npx jest --config ./test/jest-e2e.json --maxWorkers=2 --testPathIgnorePatterns "cmp37-otp-race-isolated-db|security-round2"`): **PASS 214/214 tests** (19 suites dùng in-memory DB stub, gồm các ca mới cho `/content` trong `test/chat.e2e-spec.ts` và resubmission trong `test/admin-verification.e2e-spec.ts`; đã loại trừ `cmp37-otp-race-isolated-db` và `security-round2`).
 - **Tồn đọng chờ phối hợp:**
   - `GAP-09` & `UAT_Plan` (`AT-01..13`, `SUP-01..07`): Chưa chạy nghiệm thu end-to-end với PostgreSQL dev/test cô lập (PostgreSQL local chưa mở quyền bằng `PGPASSWORD` hiện tại; không thao tác dữ liệu production Supabase).
-  - `GAP-03`: BE WebSocket `/ws` đang mở ở PR #24; phía FE chưa nối Socket.IO client.
+  - `GAP-03`: BE WebSocket `/ws` đã merge ở PR #24; phía FE chưa nối Socket.IO client.
 - **File thay đổi:** `apps/backend/src/modules/chat/chat.{controller,service}.ts`, `apps/backend/src/modules/chat/services/chat-attachment-storage.service.ts`, `apps/backend/src/modules/chat/*.spec.ts`, `apps/backend/src/modules/chat/services/chat-attachment-storage.service.spec.ts`, `apps/backend/src/modules/verification/repositories/evidence.repository{.spec,}.ts`, `apps/backend/test/chat.e2e-spec.ts`, `apps/backend/test/admin-verification.e2e-spec.ts`, `packages/api-contract/openapi.yaml`, `tasks/AGENT_HANDOFF.md`.
+
+---
+
+### Cập nhật Frontend — Thông báo, nhật ký kiểm toán và lối mở giải trình (`CMP-25`, `CMP-23`) (2026-12-11)
+
+- **Nhánh** `feat/fe-notifications-audit-reports`, tạo từ `develop` tại `25e7cc8`.
+- **Thông báo** tại `/notifications` đã nối `GET /me/notifications` và `PATCH /me/notifications/{id}/read`, hỗ trợ tất cả/chưa đọc, phân trang, trạng thái tải/rỗng/lỗi, thử lại và đánh dấu từng thông báo đã đọc. Người dùng PENDING vẫn đọc được thông báo. Khi mở nội dung liên quan, thông báo được đánh dấu đã đọc trước khi điều hướng. Loại tham chiếu chưa có màn tương ứng vẫn hiển thị nội dung thông báo.
+- **Điều hướng báo cáo từ thông báo** dùng thông tin vai trò và API chi tiết báo cáo để đưa seller tới `/reports/{id}`, buyer tới `/reports?reportId={id}` và Admin tới `/admin/reports?reportId={id}`. Hai trang danh sách nhận `reportId` để mở đúng chi tiết, kể cả khi báo cáo nằm ngoài trang danh sách hiện tại.
+- **Nhật ký kiểm toán** tại `/admin/audit-logs` đã nối API Admin, có mục điều hướng, lọc `targetType`/UUID v4 `targetId`, phân trang, tác nhân USER/SYSTEM và phần mở rộng xem `details`. Tái sử dụng kiểu giao diện bảng Admin hiện hữu. Chặn USER trước khi gọi API và xử lý lỗi quyền hoặc hết phiên.
+- **Báo cáo của tôi** phân biệt báo cáo đã gửi với báo cáo nhắm vào mình. Chỉ seller liên quan có liên kết mở màn giải trình hiện hữu. Backend tiếp tục kiểm tra quyền, trạng thái và thời hạn khi gửi giải trình.
+- **Kiểm chứng** TypeScript FE và ESLint FE đạt. Toàn bộ Vitest FE đạt **147/147** trên 3 file, gồm **16 ca mới** kiểm tra API qua transport giả lập và tương tác giao diện, phân quyền, điều hướng buyer/seller/Admin, phân trang và lỗi đánh dấu đã đọc. `git diff --check` đạt.
+- **Phần cần nghiệm thu tiếp** production build và luồng trình duyệt với BE/DB thật. Các mục tìm kiếm, lưu sửa tin, tải nội dung tệp chat/chứng cứ và realtime vẫn theo danh sách phụ thuộc BE ở bàn giao trước.
+
+---
+
+### Cập nhật Backend — `BE-01-T08` & `BE-01-T09`: Tích hợp Chat Realtime WebSocket (`/ws`) & Event Stream Broadcaster lên `develop` (2026-12-10)
+
+- **Người thực hiện:** Quốc Thái Nguyễn (`BE-01` — Backend Tech Lead).
+- **Branch:** `feat/be-realtime-websocket` (tạo từ `develop` tại `25e7cc8`, tích hợp các commit `0274f24` và `895a126` từ `feat/be-01-realtime-sprint3` kèm đồng bộ `FR-12` và các module mới).
+- **Nội dung đã triển khai:**
+  1. **`RealtimeModule` (`apps/backend/src/modules/realtime/`):**
+     - `RealtimeGateway` (`/ws`) & `WsAuthGuard` & `SocketIoAdapter`: Xác thực JWT qua `auth.token` hoặc `headers.authorization`, chặn tuyệt đối token qua query parameter (`DISALLOWED_QUERY_AUTH`), kiểm tra live `users` (`deleted_at IS NULL`, chặn `SUSPENDED` / `PENDING` / `REJECTED`), tự động join room `user_{id}`, kiểm soát `join_conversation` / `leave_conversation` bắt buộc đúng thành viên hội thoại cho **mọi role (kể cả `ADMIN`, sửa theo PM review)**.
+     - Thu hồi phiên WebSocket đang kết nối (`WsAuthGuard` kiểm tra live `users` + `tokenExpiresAtMs`; `RealtimeGateway` đặt timer tự ngắt kết nối khi JWT `exp` hết hạn và cung cấp `revokeUserSessions` rời toàn bộ room + ngắt socket ngay khi tài khoản bị khóa/hạ quyền).
+     - `RealtimeService`: Phát các sự kiện `message.created` (room `conversation_{id}`), `notification.created` (room `user_{id}`, kèm `id` thật từ bảng `notifications` và `referenceId`), và `report.updated` (room `user_{id}`), kèm `revokeUserSessions`.
+     - Gắn `SocketIoAdapter(app, config.corsOrigin)` vào `apps/backend/src/main.ts` (giữ nguyên `SanitizedLoggerService` và `trust proxy`), đăng ký `RealtimeModule` trong `apps/backend/src/app.module.ts`, đồng bộ `apps/backend/package.json` & `pnpm-lock.yaml` (`@nestjs/websockets`, `@nestjs/platform-socket.io`, `socket.io`, `socket.io-client`).
+  2. **Tích hợp phát sự kiện sau khi commit DB (`@Optional() RealtimeService`):**
+     - `ChatService` (`sendMessage`, `sendAttachment`): Phát `message.created` (giữ nguyên toàn bộ logic retention `FR-12` / `DELETED` / `EXPIRED`).
+     - `ReportsService` (`createReport`, `submitSellerResponse`), `AdminReportsService` (`resolveReport`), `AdminUsersService` (`setUserStatus`): `insertNotification` trả về dòng `notifications` thật (`RETURNING "id", ...`) để phát `notification.created` đúng ID thông báo DB; `AdminUsersService.setUserStatus` gọi `revokeUserSessions` ngay khi tài khoản bị `SUSPENDED` hoặc mất quyền `APPROVED`.
+- **Kiểm chứng toàn diện (DoD):**
+  - `pnpm lint`: **PASS** (0 warnings, 0 errors trên `@campus/*`).
+  - `pnpm typecheck`: **PASS** (0 errors trên toàn workspace).
+  - `pnpm build`: **PASS** (`nest build` + `@campus/api-contract` + `next build` 19/19 routes).
+  - Frontend Vitest (`pnpm --filter @campus/frontend test`): **PASS 131/131 tests** (2 files).
+  - Backend Unit Jest (`npx jest --maxWorkers=2 --testPathIgnorePatterns "modules.verification.services.storage\.service\.spec\.ts"`): **PASS 457/457 tests** (64 suites, gồm regression `WsAuthGuard`, `RealtimeGateway`, `ReportsService`, `AdminReportsService`, `AdminUsersService`; đã loại trừ `storage.service.spec.ts`).
+  - Backend E2E Jest (`npx jest --config ./test/jest-e2e.json --maxWorkers=2 --testPathIgnorePatterns "cmp37-otp-race-isolated-db|security-round2"`): **PASS 225/225 tests** (20 suites dùng in-memory DB stub, gồm `test/realtime-gateway.e2e-spec.ts` 17 kịch bản `socket.io-client`; đã loại trừ `cmp37-otp-race-isolated-db`, `security-round2`).
+- **File thay đổi / thêm mới:** `apps/backend/package.json`, `pnpm-lock.yaml`, `apps/backend/src/main.ts`, `apps/backend/src/app.module.ts`, `apps/backend/src/modules/realtime/**`, `apps/backend/src/modules/chat/chat.{module,service}.ts`, `apps/backend/src/modules/reports/reports.{module,service}.ts`, `apps/backend/src/modules/admin/admin-reports.{module,service}.ts`, `apps/backend/src/modules/admin/admin-users.{module,service}.ts`, `apps/backend/test/realtime-gateway.e2e-spec.ts`, `tasks/BACKLOG.md`, `tasks/AGENT_HANDOFF.md`.
 
 ---
 

@@ -4,11 +4,13 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  Optional,
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { AuthenticatedUser } from '../../common/auth/authenticated-user.interface';
 import { PaginatedResult } from '../../common/interfaces/api-response.interface';
 import { PostgresService } from '../../database/postgres.service';
+import { RealtimeService } from '../realtime/realtime.service';
 import { CreateReportDto } from './dto/create-report.dto';
 import { ListMyReportsDto } from './dto/list-my-reports.dto';
 import { SellerResponseDto } from './dto/seller-response.dto';
@@ -27,6 +29,7 @@ export class ReportsService {
     private readonly postgresService: PostgresService,
     private readonly reportsRepository: ReportsRepository,
     private readonly evidenceStorage: ReportEvidenceStorageService,
+    @Optional() private readonly realtimeService?: RealtimeService,
   ) {}
 
   /**
@@ -158,7 +161,7 @@ export class ReportsService {
             ? 'CHAT'
             : 'PHONE_REVEAL';
 
-      await this.reportsRepository.insertNotification(
+      const sellerNotif = await this.reportsRepository.insertNotification(
         {
           recipientId: post.owner_id,
           type: 'REPORT_CREATED',
@@ -185,10 +188,33 @@ export class ReportsService {
         client,
       );
 
-      return inserted;
+      return { inserted, sellerNotif };
     });
 
-    return this.toDto(created);
+    const result = this.toDto(created.inserted);
+    const createdIso = result.createdAt;
+    this.realtimeService?.emitReportUpdated(
+      [created.inserted.buyer_id, created.inserted.seller_id],
+      {
+        reportId: created.inserted.id,
+        status: created.inserted.status,
+        updatedAt: createdIso,
+      },
+    );
+    if (created.sellerNotif?.id) {
+      this.realtimeService?.emitNotificationCreated(created.inserted.seller_id, {
+        id: created.sellerNotif.id,
+        userId: created.inserted.seller_id,
+        title: created.sellerNotif.title,
+        content: created.sellerNotif.content,
+        type: created.sellerNotif.type,
+        referenceId: created.sellerNotif.reference_id ?? created.inserted.id,
+        createdAt: new Date(created.sellerNotif.created_at).toISOString(),
+        isRead: created.sellerNotif.is_read ?? false,
+      });
+    }
+
+    return result;
   }
 
   /**
@@ -317,7 +343,7 @@ export class ReportsService {
     );
 
     try {
-      const updated = await this.postgresService.withTransaction(
+      const { nextReport, adminNotifs } = await this.postgresService.withTransaction(
         async (client) => {
           const report = await this.reportsRepository.findReportById(
             reportId,
@@ -347,13 +373,13 @@ export class ReportsService {
             });
           }
 
-          const nextReport = await this.reportsRepository.submitSellerResponse(
+          const updatedReport = await this.reportsRepository.submitSellerResponse(
             reportId,
             trimmed,
             evidenceKeys,
             client,
           );
-          if (!nextReport) {
+          if (!updatedReport) {
             const latest = await this.reportsRepository.findReportById(
               reportId,
               client,
@@ -371,40 +397,63 @@ export class ReportsService {
             });
           }
 
-          const adminIds =
+          const activeAdminIds =
             await this.reportsRepository.findActiveAdminIds(client);
-          for (const adminId of adminIds) {
-            await this.reportsRepository.insertNotification(
+          const createdAdminNotifs = [];
+          for (const adminId of activeAdminIds) {
+            const adminNotif = await this.reportsRepository.insertNotification(
               {
                 recipientId: adminId,
                 type: 'REPORT_SELLER_RESPONDED',
                 title: 'Người bán đã phản hồi báo cáo',
-                content: `Người bán đã gửi giải trình cho báo cáo ${nextReport.id}. Báo cáo đã chuyển sang trạng thái chờ Admin xem xét.`,
-                referenceId: nextReport.id,
+                content: `Người bán đã gửi giải trình cho báo cáo ${updatedReport.id}. Báo cáo đã chuyển sang trạng thái chờ Admin xem xét.`,
+                referenceId: updatedReport.id,
               },
               client,
             );
+            if (adminNotif?.id) {
+              createdAdminNotifs.push(adminNotif);
+            }
           }
 
           await this.reportsRepository.insertAuditLog(
             {
               actorId: seller.id,
               action: 'REPORT_SELLER_RESPONDED',
-              targetId: nextReport.id,
+              targetId: updatedReport.id,
               details: {
-                postId: nextReport.post_id,
-                buyerId: nextReport.buyer_id,
+                postId: updatedReport.post_id,
+                buyerId: updatedReport.buyer_id,
                 evidenceCount: evidenceKeys.length,
               },
             },
             client,
           );
 
-          return nextReport;
+          return { nextReport: updatedReport, adminNotifs: createdAdminNotifs };
         },
       );
 
-      return this.toDto(updated);
+      const nowIso = new Date().toISOString();
+      this.realtimeService?.emitReportUpdated([nextReport.buyer_id, nextReport.seller_id], {
+        reportId: nextReport.id,
+        status: nextReport.status,
+        updatedAt: nowIso,
+      });
+      for (const notif of adminNotifs) {
+        this.realtimeService?.emitNotificationCreated(notif.recipient_id, {
+          id: notif.id,
+          userId: notif.recipient_id,
+          title: notif.title,
+          content: notif.content,
+          type: notif.type,
+          referenceId: notif.reference_id ?? nextReport.id,
+          createdAt: new Date(notif.created_at).toISOString(),
+          isRead: notif.is_read ?? false,
+        });
+      }
+
+      return this.toDto(nextReport);
     } catch (error) {
       await Promise.all(
         evidenceKeys.map((key) => this.evidenceStorage.deleteEvidence(key)),

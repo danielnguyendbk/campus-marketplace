@@ -1,0 +1,25 @@
+.page :is(button, input, summary):focus-visible {
+  outline: 2px solid var(--campus-primary);
+  outline-offset: 3px;
+}
+
+.details {
+  min-width: 180px;
+  max-width: 440px;
+}
+
+.details summary {
+  min-height: 40px;
+  color: var(--campus-primary);
+  cursor: pointer;
+}
+
+.details pre {
+  max-height: 300px;
+  overflow: auto;
+  padding: 10px;
+  border-radius: 8px;
+  background: var(--campus-surface);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

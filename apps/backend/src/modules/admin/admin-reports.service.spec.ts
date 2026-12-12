@@ -294,5 +294,79 @@ describe('AdminReportsService (CMP-20)', () => {
       }),
     ).rejects.toBeInstanceOf(ConflictException);
   });
+
+  it('PM-3: emits notification.created using actual DB notification IDs for buyer and seller', async () => {
+    const realtimeMock = {
+      emitReportUpdated: jest.fn(),
+      emitNotificationCreated: jest.fn(),
+    };
+    const postgresMock = {
+      withTransaction: jest
+        .fn()
+        .mockImplementation(async (cb: (client: PoolClient) => Promise<unknown>) =>
+          cb({} as PoolClient),
+        ),
+    } as unknown as PostgresService;
+    const serviceWithRealtime = new AdminReportsService(
+      postgresMock,
+      repo,
+      realtimeMock as never,
+    );
+
+    repo.findReportById.mockResolvedValueOnce(makeRow());
+    repo.resolveReport.mockResolvedValueOnce(
+      makeRow({
+        status: 'RESOLVED',
+        resolved_by: 'admin-1',
+        resolution_note: 'Đã xử lý',
+        resolved_at: new Date('2026-12-12T12:00:00.000Z'),
+      }),
+    );
+    repo.insertNotification
+      .mockResolvedValueOnce({
+        id: 'notif-buyer-1',
+        recipient_id: 'buyer-1',
+        type: 'REPORT_RESOLVED',
+        title: 'Kết quả xử lý báo cáo vi phạm',
+        content: 'Báo cáo của bạn đã được xử lý.',
+        reference_id: 'rep-1',
+        is_read: false,
+        created_at: new Date('2026-12-12T12:00:00.000Z'),
+      })
+      .mockResolvedValueOnce({
+        id: 'notif-seller-1',
+        recipient_id: 'seller-1',
+        type: 'REPORT_RESOLVED',
+        title: 'Kết quả xử lý báo cáo vi phạm',
+        content: 'Báo cáo liên quan đến tin đăng của bạn đã được xử lý.',
+        reference_id: 'rep-1',
+        is_read: false,
+        created_at: new Date('2026-12-12T12:00:00.000Z'),
+      });
+
+    await serviceWithRealtime.resolveReport(admin, 'rep-1', {
+      decision: 'RESOLVED',
+      resolutionNote: 'Đã xử lý',
+    });
+
+    expect(realtimeMock.emitNotificationCreated).toHaveBeenNthCalledWith(
+      1,
+      'buyer-1',
+      expect.objectContaining({
+        id: 'notif-buyer-1',
+        referenceId: 'rep-1',
+        userId: 'buyer-1',
+      }),
+    );
+    expect(realtimeMock.emitNotificationCreated).toHaveBeenNthCalledWith(
+      2,
+      'seller-1',
+      expect.objectContaining({
+        id: 'notif-seller-1',
+        referenceId: 'rep-1',
+        userId: 'seller-1',
+      }),
+    );
+  });
 });
 

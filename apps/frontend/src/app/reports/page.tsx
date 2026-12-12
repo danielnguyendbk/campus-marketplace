@@ -7,6 +7,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function Page() {
-  return <MyReportsPage />;
+export default function Page({ searchParams }: { searchParams: { reportId?: string | string[] } }) {
+  const reportId = typeof searchParams.reportId === 'string' ? searchParams.reportId : undefined;
+  return <MyReportsPage initialReportId={reportId} />;
 }

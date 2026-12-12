@@ -31,7 +31,7 @@ function ReportStatus({ status }: { status: Report['status'] }) {
   return <span className={styles.status} data-status={status}>{reportStatusLabels[status]}</span>;
 }
 
-function ReportDetail({ client, id }: { client: AuthApi; id: string }) {
+function ReportDetail({ client, id, userId }: { client: AuthApi; id: string; userId: string }) {
   const [load, setLoad] = useState<Load<Report>>({ kind: 'loading' });
   const [attempt, setAttempt] = useState(0);
 
@@ -109,6 +109,11 @@ function ReportDetail({ client, id }: { client: AuthApi; id: string }) {
                 </div>
               )}
             </dl>
+            {load.data.sellerId.toLowerCase() === userId.toLowerCase() && (
+              <Link href={`/reports/${encodeURIComponent(load.data.id)}`}>
+                {load.data.status === 'WAITING_SELLER_RESPONSE' ? 'Giải trình báo cáo' : 'Xem giải trình'}
+              </Link>
+            )}
             <Link href={`/posts/${encodeURIComponent(load.data.postId)}`}>Xem tin liên quan</Link>
           </>
         )}
@@ -117,11 +122,15 @@ function ReportDetail({ client, id }: { client: AuthApi; id: string }) {
   );
 }
 
-function ReportsList({ client }: { client: AuthApi }) {
+function ReportsList({ client, userId, initialReportId }: {
+  client: AuthApi;
+  userId: string;
+  initialReportId?: string;
+}) {
   const [load, setLoad] = useState<Load<PaginatedResult<Report>>>({ kind: 'loading' });
   const [page, setPage] = useState(1);
   const [attempt, setAttempt] = useState(0);
-  const [selectedId, setSelectedId] = useState<string>();
+  const [selectedId, setSelectedId] = useState(initialReportId);
 
   useEffect(() => {
     const request = new AbortController();
@@ -180,6 +189,10 @@ function ReportsList({ client }: { client: AuthApi }) {
                 >
                   <span className={styles.listTitle}>
                     <strong>{reportReasonLabels[report.reasonCode]}</strong>
+                    <span className={styles.relationship}>
+                      {report.sellerId.toLowerCase() === userId.toLowerCase()
+                        ? 'Báo cáo nhắm vào bạn' : 'Bạn đã gửi'}
+                    </span>
                     {timeLabel(report.createdAt)}
                   </span>
                   <ReportStatus status={report.status} />
@@ -203,12 +216,12 @@ function ReportsList({ client }: { client: AuthApi }) {
           </nav>
         )}
       </section>
-      {selectedId && <ReportDetail key={selectedId} client={client} id={selectedId} />}
+      {selectedId && <ReportDetail key={selectedId} client={client} id={selectedId} userId={userId} />}
     </div>
   );
 }
 
-export function MyReportsPage({ client = authApi }: { client?: AuthApi }) {
+export function MyReportsPage({ client = authApi, initialReportId }: { client?: AuthApi; initialReportId?: string }) {
   const session = useSession(client);
   return (
     <MarketplaceShell client={client} section="reports">
@@ -216,12 +229,13 @@ export function MyReportsPage({ client = authApi }: { client?: AuthApi }) {
         <div className={styles.workspace}>
           <header className={styles.pageHeading}>
             <h1>Báo cáo của tôi</h1>
-            <p>Theo dõi trạng thái và kết quả của các báo cáo đã gửi.</p>
+            <p>Theo dõi báo cáo đã gửi và phản hồi báo cáo nhắm vào bạn.</p>
           </header>
           {!canPublishMarketplacePosts(session.user) ? (
             <p role="alert">Chức năng này dành cho tài khoản sinh viên đã xác thực.</p>
           ) : client.mode === 'live' ? (
-            <ReportsList key={session.user.id} client={client} />
+            <ReportsList key={`${session.accessToken}:${initialReportId ?? ''}`} client={client}
+              userId={session.user.id} initialReportId={initialReportId} />
           ) : (
             <p role="status">Báo cáo của tôi cần kết nối API.</p>
           )}
