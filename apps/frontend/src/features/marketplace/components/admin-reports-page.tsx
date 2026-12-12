@@ -176,11 +176,11 @@ function ReportDetails({
   );
 }
 
-function ReportsWorkspace({ client }: { client: AuthApi }) {
+function ReportsWorkspace({ client, initialReportId }: { client: AuthApi; initialReportId?: string }) {
   const [queue, setQueue] = useState<LoadState<PaginatedResult<Report>>>({ kind: 'loading' });
   const [status, setStatus] = useState<ReportStatus | ''>('');
   const [page, setPage] = useState(1);
-  const [selectedId, setSelectedId] = useState<string>();
+  const [selectedId, setSelectedId] = useState(initialReportId);
   const [attempt, setAttempt] = useState(0);
   const [sending, setSending] = useState(false);
   const detailTitleRef = useRef<HTMLHeadingElement>(null);
@@ -316,7 +316,7 @@ function ReportsWorkspace({ client }: { client: AuthApi }) {
   );
 }
 
-export function AdminReportsPage({ client = authApi }: { client?: AuthApi }) {
+export function AdminReportsPage({ client = authApi, initialReportId }: { client?: AuthApi; initialReportId?: string }) {
   const session = useSession(client);
   return (
     <MarketplaceShell client={client} adminArea>
@@ -327,7 +327,7 @@ export function AdminReportsPage({ client = authApi }: { client?: AuthApi }) {
             <p>Rà soát nội dung báo cáo, giải trình và quyết định xử lý.</p>
           </header>
           {session.user.role === 'ADMIN' ? (
-            <ReportsWorkspace key={session.accessToken} client={client} />
+            <ReportsWorkspace key={`${session.accessToken}:${initialReportId ?? ''}`} client={client} initialReportId={initialReportId} />
           ) : (
             <p role="alert">Bạn không có quyền xử lý báo cáo.</p>
           )}

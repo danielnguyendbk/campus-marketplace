@@ -330,6 +330,7 @@
 }
 
 .listTitle time,
+.relationship,
 .metadata dt,
 .pagination span {
   color: var(--report-muted);
