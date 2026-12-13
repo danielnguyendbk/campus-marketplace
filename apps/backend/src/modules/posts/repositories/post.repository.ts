@@ -66,6 +66,15 @@ export interface PostSummaryRow {
   created_at: Date | string;
 }
 
+export interface SearchPostSummaryRow extends PostSummaryRow {
+  description: string;
+}
+
+export interface UserSearchSignals {
+  favoriteCategoryIds: string[];
+  interestKeywords: string[];
+}
+
 export interface PostPhoneRevealRow {
   id: string;
   seller_id: string;
@@ -321,6 +330,262 @@ export class PostRepository extends BaseRepository<PostRow> {
       `UPDATE "posts" p
        SET ${setSql}
        WHERE p."id" = $2 AND p."deleted_at" IS NULL
+       RETURNING *;`,
+      params,
+      client,
+    );
+    return res.rows[0] ?? null;
+  }
+
+  async findUserSearchSignals(userId: string): Promise<UserSearchSignals> {
+    try {
+      const res = await this.executeQuery<{
+        favorite_category_ids: string[] | null;
+        interest_keywords: string[] | null;
+      }>(
+        `SELECT "favorite_category_ids", "interest_keywords"
+         FROM "user_preferences"
+         WHERE "user_id" = $1
+         LIMIT 1;`,
+        [userId],
+      );
+      const row = res.rows[0];
+      return {
+        favoriteCategoryIds: Array.isArray(row?.favorite_category_ids)
+          ? row.favorite_category_ids
+          : [],
+        interestKeywords: Array.isArray(row?.interest_keywords)
+          ? row.interest_keywords
+          : [],
+      };
+    } catch {
+      return { favoriteCategoryIds: [], interestKeywords: [] };
+    }
+  }
+
+  async searchActivePostsPaginated(params: {
+    page: number;
+    limit: number;
+    q?: string;
+    type?: PostType;
+    categoryId?: string;
+    min?: number;
+    max?: number;
+    province?: string;
+  }): Promise<{ rows: SearchPostSummaryRow[]; total: number }> {
+    const queryParams: unknown[] = [];
+    const conditions: string[] = [
+      `p."status" = 'ACTIVE'`,
+      `p."deleted_at" IS NULL`,
+      `u."deleted_at" IS NULL`,
+      `u."verification_status" = 'APPROVED'`,
+    ];
+
+    if (params.type) {
+      queryParams.push(params.type);
+      conditions.push(`p."post_type" = $${queryParams.length}`);
+    }
+
+    if (params.categoryId) {
+      queryParams.push(params.categoryId);
+      conditions.push(`p."category_id" = $${queryParams.length}`);
+    }
+
+    if (params.province) {
+      queryParams.push(params.province.trim());
+      conditions.push(
+        `LOWER(TRIM(p."province")) = LOWER(TRIM($${queryParams.length}))`,
+      );
+    }
+
+    if (params.q) {
+      const escaped = params.q
+        .trim()
+        .replace(/\\/g, '\\\\')
+        .replace(/%/g, '\\%')
+        .replace(/_/g, '\\_');
+      queryParams.push(`%${escaped}%`);
+      conditions.push(
+        `(p."title" ILIKE $${queryParams.length} ESCAPE '\\' OR p."description" ILIKE $${queryParams.length} ESCAPE '\\')`,
+      );
+    }
+
+    if (params.min !== undefined) {
+      queryParams.push(params.min);
+      const minIdx = queryParams.length;
+      conditions.push(
+        `((p."post_type" = 'SELL' AND sd."price" >= $${minIdx}) OR (p."post_type" = 'BUY_REQUEST' AND brd."budget_max" >= $${minIdx}))`,
+      );
+    }
+
+    if (params.max !== undefined) {
+      queryParams.push(params.max);
+      const maxIdx = queryParams.length;
+      conditions.push(
+        `((p."post_type" = 'SELL' AND sd."price" <= $${maxIdx}) OR (p."post_type" = 'BUY_REQUEST' AND brd."budget_min" <= $${maxIdx}))`,
+      );
+    }
+
+    const whereSql = conditions.join(' AND ');
+    const countRes = await this.executeQuery<{ total: number }>(
+      `SELECT COUNT(*)::int AS total
+       FROM "posts" p
+       INNER JOIN "users" u ON u."id" = p."owner_id"
+       LEFT JOIN "sell_details" sd ON sd."post_id" = p."id"
+       LEFT JOIN "buy_request_details" brd ON brd."post_id" = p."id"
+       WHERE ${whereSql};`,
+      queryParams,
+    );
+    const total = countRes.rows[0]?.total ?? 0;
+    if (total === 0) {
+      return { rows: [], total: 0 };
+    }
+
+    const offset = (params.page - 1) * params.limit;
+    const listParams = [...queryParams, params.limit, offset];
+    const limitIdx = queryParams.length + 1;
+    const offsetIdx = queryParams.length + 2;
+
+    const rowsRes = await this.executeQuery<SearchPostSummaryRow>(
+      `SELECT
+         p."id", p."post_type", p."title", p."description", p."category_id", p."province", p."status", p."created_at",
+         sd."price",
+         brd."budget_min", brd."budget_max",
+         img."storage_key" AS "thumbnail_storage_key"
+       FROM "posts" p
+       INNER JOIN "users" u ON u."id" = p."owner_id"
+       LEFT JOIN "sell_details" sd ON sd."post_id" = p."id"
+       LEFT JOIN "buy_request_details" brd ON brd."post_id" = p."id"
+       LEFT JOIN LATERAL (
+         SELECT pi."storage_key"
+         FROM "post_images" pi
+         WHERE pi."post_id" = p."id"
+         ORDER BY pi."sort_order" ASC, pi."id" ASC
+         LIMIT 1
+       ) img ON true
+       WHERE ${whereSql}
+       ORDER BY p."created_at" DESC, p."id" DESC
+       LIMIT $${limitIdx} OFFSET $${offsetIdx};`,
+      listParams,
+    );
+
+    return { rows: rowsRes.rows, total };
+  }
+
+  async updatePostContent(
+    postId: string,
+    data: {
+      title?: string;
+      description?: string;
+      categoryId?: string;
+      province?: string;
+    },
+    client: PoolClient,
+  ): Promise<PostRow | null> {
+    const params: unknown[] = [];
+    const setClauses: string[] = [];
+
+    if (data.title !== undefined) {
+      params.push(data.title);
+      setClauses.push(`"title" = $${params.length}`);
+    }
+    if (data.description !== undefined) {
+      params.push(data.description);
+      setClauses.push(`"description" = $${params.length}`);
+    }
+    if (data.categoryId !== undefined) {
+      params.push(data.categoryId);
+      setClauses.push(`"category_id" = $${params.length}`);
+    }
+    if (data.province !== undefined) {
+      params.push(data.province);
+      setClauses.push(`"province" = $${params.length}`);
+    }
+
+    setClauses.push(`"updated_at" = clock_timestamp()`);
+    params.push(postId);
+
+    const res = await this.executeQuery<PostRow>(
+      `UPDATE "posts"
+       SET ${setClauses.join(', ')}
+       WHERE "id" = $${params.length} AND "deleted_at" IS NULL
+       RETURNING *;`,
+      params,
+      client,
+    );
+    return res.rows[0] ?? null;
+  }
+
+  async updateSellDetails(
+    postId: string,
+    data: {
+      price?: number;
+      condition?: string;
+      allowPhoneReveal?: boolean;
+    },
+    client: PoolClient,
+  ): Promise<SellDetailRow | null> {
+    const params: unknown[] = [];
+    const setClauses: string[] = [];
+
+    if (data.price !== undefined) {
+      params.push(data.price);
+      setClauses.push(`"price" = $${params.length}`);
+    }
+    if (data.condition !== undefined) {
+      params.push(data.condition);
+      setClauses.push(`"condition" = $${params.length}`);
+    }
+    if (data.allowPhoneReveal !== undefined) {
+      params.push(data.allowPhoneReveal);
+      setClauses.push(`"allow_phone_reveal" = $${params.length}`);
+    }
+
+    if (setClauses.length === 0) {
+      return null;
+    }
+
+    params.push(postId);
+    const res = await this.executeQuery<SellDetailRow>(
+      `UPDATE "sell_details"
+       SET ${setClauses.join(', ')}
+       WHERE "post_id" = $${params.length}
+       RETURNING *;`,
+      params,
+      client,
+    );
+    return res.rows[0] ?? null;
+  }
+
+  async updateBuyRequestDetails(
+    postId: string,
+    data: {
+      budgetMin?: number;
+      budgetMax?: number;
+    },
+    client: PoolClient,
+  ): Promise<BuyRequestDetailRow | null> {
+    const params: unknown[] = [];
+    const setClauses: string[] = [];
+
+    if (data.budgetMin !== undefined) {
+      params.push(data.budgetMin);
+      setClauses.push(`"budget_min" = $${params.length}`);
+    }
+    if (data.budgetMax !== undefined) {
+      params.push(data.budgetMax);
+      setClauses.push(`"budget_max" = $${params.length}`);
+    }
+
+    if (setClauses.length === 0) {
+      return null;
+    }
+
+    params.push(postId);
+    const res = await this.executeQuery<BuyRequestDetailRow>(
+      `UPDATE "buy_request_details"
+       SET ${setClauses.join(', ')}
+       WHERE "post_id" = $${params.length}
        RETURNING *;`,
       params,
       client,

@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   NotFoundException,
   PayloadTooLargeException,
@@ -270,6 +271,13 @@ describe('VerificationService', () => {
           reviewed_by: mockAdmin.id,
           reviewed_at: new Date('2026-11-17T10:00:00.000Z'),
         });
+      evidenceRepo.getLatestByUserId.mockResolvedValueOnce({
+        id: mockDetailRow.id,
+        user_id: mockDetailRow.user_id,
+        card_image_ref: mockDetailRow.card_image_ref,
+        submitted_at: mockDetailRow.submitted_at,
+        reason: null,
+      });
 
       const result = await service.reviewVerification(
         mockDetailRow.id,
@@ -309,6 +317,13 @@ describe('VerificationService', () => {
           reviewed_by: mockAdmin.id,
           reviewed_at: new Date('2026-11-17T10:00:00.000Z'),
         });
+      evidenceRepo.getLatestByUserId.mockResolvedValueOnce({
+        id: mockDetailRow.id,
+        user_id: mockDetailRow.user_id,
+        card_image_ref: mockDetailRow.card_image_ref,
+        submitted_at: mockDetailRow.submitted_at,
+        reason: null,
+      });
 
       const result = await service.reviewVerification(
         mockDetailRow.id,
@@ -352,6 +367,53 @@ describe('VerificationService', () => {
       await expect(
         service.reviewVerification('non-existent', { decision: 'APPROVED' }, mockAdmin),
       ).rejects.toThrow(NotFoundException);
+    });
+
+    it('GAP-11: rejects direct review of superseded verification with 409 SUPERSEDED_VERIFICATION', async () => {
+      evidenceRepo.getVerificationDetailById.mockResolvedValueOnce(mockDetailRow);
+      evidenceRepo.getLatestByUserId.mockResolvedValueOnce({
+        id: 'evi-uuid-newer',
+        user_id: mockDetailRow.user_id,
+        card_image_ref: 'evidence/user-uuid-1/new-card.jpg',
+        submitted_at: new Date('2026-12-12T08:00:00.000Z'),
+        reason: null,
+      });
+
+      const promise = service.reviewVerification(
+        mockDetailRow.id,
+        { decision: 'APPROVED' },
+        mockAdmin,
+      );
+      await expect(promise).rejects.toBeInstanceOf(ConflictException);
+      await expect(promise).rejects.toMatchObject({
+        response: { code: 'SUPERSEDED_VERIFICATION' },
+      });
+      expect(evidenceRepo.updateReviewStatus).not.toHaveBeenCalled();
+    });
+
+    it('rejects reviewing verification when account is not PENDING or already reviewed (409 INVALID_VERIFICATION_STATUS)', async () => {
+      evidenceRepo.getVerificationDetailById.mockResolvedValueOnce({
+        ...mockDetailRow,
+        verification_status: 'SUSPENDED',
+      });
+      evidenceRepo.getLatestByUserId.mockResolvedValueOnce({
+        id: mockDetailRow.id,
+        user_id: mockDetailRow.user_id,
+        card_image_ref: mockDetailRow.card_image_ref,
+        submitted_at: mockDetailRow.submitted_at,
+        reason: null,
+      });
+
+      const promise = service.reviewVerification(
+        mockDetailRow.id,
+        { decision: 'APPROVED' },
+        mockAdmin,
+      );
+      await expect(promise).rejects.toBeInstanceOf(ConflictException);
+      await expect(promise).rejects.toMatchObject({
+        response: { code: 'INVALID_VERIFICATION_STATUS' },
+      });
+      expect(evidenceRepo.updateReviewStatus).not.toHaveBeenCalled();
     });
   });
 

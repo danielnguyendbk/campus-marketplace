@@ -33,6 +33,7 @@ describe('ChatService', () => {
     saveAttachment: jest.Mock;
     extractFileName: jest.Mock;
     generateDownloadUrl: jest.Mock;
+    readAttachment: jest.Mock;
   };
 
   const buyerUser: AuthenticatedUser = {
@@ -72,7 +73,8 @@ describe('ChatService', () => {
       isMimeAllowed: jest.fn().mockReturnValue(true),
       saveAttachment: jest.fn(),
       extractFileName: jest.fn().mockImplementation((k: string) => k.split('_').slice(1).join('_') || 'file.dat'),
-      generateDownloadUrl: jest.fn().mockImplementation((c, a) => `/api/v1/conversations/${c}/attachments/${a}/download`),
+      generateDownloadUrl: jest.fn().mockImplementation((c, a) => `/api/v1/conversations/${c}/attachments/${a}/content`),
+      readAttachment: jest.fn(),
     };
 
     service = new ChatService(
@@ -510,7 +512,7 @@ describe('ChatService', () => {
       expect(res.attachment?.fileName).toBe('tailieu.pdf');
       expect(res.attachment?.status).toBe('ACTIVE');
       expect(res.attachment?.downloadUrl).toBe(
-        '/api/v1/conversations/conv-1/attachments/att-1/download',
+        '/api/v1/conversations/conv-1/attachments/att-1/content',
       );
     });
 
@@ -594,7 +596,7 @@ describe('ChatService', () => {
       expect(res.id).toBe('att-1');
       expect(res.fileName).toBe('tailieu.pdf');
       expect(res.status).toBe('ACTIVE');
-      expect(res.downloadUrl).toBe('/api/v1/conversations/conv-1/attachments/att-1/download');
+      expect(res.downloadUrl).toBe('/api/v1/conversations/conv-1/attachments/att-1/content');
     });
 
     it('throws NotFoundException when attachment does not exist', async () => {
@@ -655,5 +657,74 @@ describe('ChatService', () => {
         });
       },
     );
+  });
+
+  describe('getAttachmentContent', () => {
+    const validConvContext = {
+      id: 'conv-1',
+      postId: 'post-1',
+      memberLowId: 'user-buyer-1',
+      memberHighId: 'user-seller-2',
+      status: 'OPEN',
+      postOwnerId: 'user-seller-2',
+      postStatus: 'ACTIVE',
+      postType: 'SELL',
+      memberLowStatus: 'APPROVED',
+      memberHighStatus: 'APPROVED',
+    };
+
+    it('returns file buffer, mimeType and fileName for active member attachment', async () => {
+      const pdfBytes = Buffer.from('%PDF-1.4 payload');
+      msgRepoMock.findConversationContext.mockResolvedValueOnce(validConvContext);
+      msgRepoMock.findAttachmentById.mockResolvedValueOnce({
+        id: 'att-1',
+        message_id: 'msg-1',
+        storage_key: 'attachments/conv-1/uuid_tailieu.pdf',
+        mime_type: 'application/pdf',
+        size_bytes: pdfBytes.length,
+        expires_at: new Date(Date.now() + 86400000),
+        status: 'ACTIVE',
+        conversation_id: 'conv-1',
+      });
+      storageMock.readAttachment.mockResolvedValueOnce(pdfBytes);
+
+      const res = await service.getAttachmentContent(buyerUser, 'conv-1', 'att-1');
+      expect(res).toEqual({
+        buffer: pdfBytes,
+        mimeType: 'application/pdf',
+        fileName: 'tailieu.pdf',
+      });
+      expect(storageMock.readAttachment).toHaveBeenCalledWith(
+        'attachments/conv-1/uuid_tailieu.pdf',
+      );
+    });
+
+    it('throws ForbiddenException when outsider requests attachment content', async () => {
+      msgRepoMock.findConversationContext.mockResolvedValueOnce(validConvContext);
+
+      await expect(
+        service.getAttachmentContent(outsiderUser, 'conv-1', 'att-1'),
+      ).rejects.toThrow(ForbiddenException);
+      expect(storageMock.readAttachment).not.toHaveBeenCalled();
+    });
+
+    it('throws ConflictException when attachment is expired', async () => {
+      msgRepoMock.findConversationContext.mockResolvedValueOnce(validConvContext);
+      msgRepoMock.findAttachmentById.mockResolvedValueOnce({
+        id: 'att-1',
+        message_id: 'msg-1',
+        storage_key: 'attachments/conv-1/uuid_tailieu.pdf',
+        mime_type: 'application/pdf',
+        size_bytes: 100,
+        expires_at: new Date('2026-01-01T00:00:00Z'),
+        status: 'ACTIVE',
+        conversation_id: 'conv-1',
+      });
+
+      await expect(
+        service.getAttachmentContent(buyerUser, 'conv-1', 'att-1'),
+      ).rejects.toThrow(ConflictException);
+      expect(storageMock.readAttachment).not.toHaveBeenCalled();
+    });
   });
 });

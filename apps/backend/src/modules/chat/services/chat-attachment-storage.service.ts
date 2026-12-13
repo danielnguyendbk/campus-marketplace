@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import * as crypto from 'crypto';
 import * as fs from 'fs/promises';
 import * as path from 'path';
@@ -77,7 +77,48 @@ export class ChatAttachmentStorageService {
   }
 
   generateDownloadUrl(conversationId: string, attachmentId: string): string {
-    return `/api/v1/conversations/${conversationId}/attachments/${attachmentId}/download`;
+    return `/api/v1/conversations/${conversationId}/attachments/${attachmentId}/content`;
+  }
+
+  private resolveSafeAttachmentPath(storageKey: string): string | null {
+    const normalizedKey = storageKey.replace(/\\/g, '/').replace(/^\/+/, '');
+    if (!normalizedKey.startsWith('attachments/')) {
+      return null;
+    }
+
+    const attachmentsRoot = path.resolve(this.baseStorageDir, 'attachments');
+    const resolvedTarget = path.resolve(this.baseStorageDir, normalizedKey);
+    if (!resolvedTarget.startsWith(`${attachmentsRoot}${path.sep}`)) {
+      return null;
+    }
+
+    return resolvedTarget;
+  }
+
+  /**
+   * Reads binary attachment bytes from private storage strictly inside `attachments/`.
+   */
+  async readAttachment(storageKey: string): Promise<Buffer> {
+    const resolvedTarget = this.resolveSafeAttachmentPath(storageKey);
+    if (!resolvedTarget) {
+      this.logger.warn(`Blocked unsafe attachment read path: ${storageKey}`);
+      throw new NotFoundException({
+        code: 'ATTACHMENT_FILE_NOT_FOUND',
+        message: 'Không tìm thấy nội dung tệp đính kèm.',
+      });
+    }
+
+    try {
+      return await fs.readFile(resolvedTarget);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException)?.code === 'ENOENT') {
+        throw new NotFoundException({
+          code: 'ATTACHMENT_FILE_NOT_FOUND',
+          message: 'Không tìm thấy nội dung tệp đính kèm.',
+        });
+      }
+      throw error;
+    }
   }
 
   /**
@@ -87,16 +128,9 @@ export class ChatAttachmentStorageService {
    * be removed by chat retention.
    */
   async deleteAttachment(storageKey: string): Promise<boolean> {
-    const normalizedKey = storageKey.replace(/\\/g, '/').replace(/^\/+/, '');
-    if (!normalizedKey.startsWith('attachments/')) {
-      this.logger.warn(`Blocked non-chat attachment deletion key: ${storageKey}`);
-      return false;
-    }
-
-    const attachmentsRoot = path.resolve(this.baseStorageDir, 'attachments');
-    const resolvedTarget = path.resolve(this.baseStorageDir, normalizedKey);
-    if (!resolvedTarget.startsWith(`${attachmentsRoot}${path.sep}`)) {
-      this.logger.warn(`Blocked unsafe attachment deletion path: ${storageKey}`);
+    const resolvedTarget = this.resolveSafeAttachmentPath(storageKey);
+    if (!resolvedTarget) {
+      this.logger.warn(`Blocked non-chat or unsafe attachment deletion key: ${storageKey}`);
       return false;
     }
 

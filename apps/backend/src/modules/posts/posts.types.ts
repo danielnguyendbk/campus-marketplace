@@ -67,6 +67,7 @@ export interface PostSummaryDto {
   budgetMax?: number | null;
   thumbnailUrl?: string | null;
   createdAt: string;
+  matchedReasons?: string[];
 }
 
 export interface PhoneRevealDto {

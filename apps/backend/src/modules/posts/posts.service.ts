@@ -1,10 +1,12 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   HttpException,
   HttpStatus,
   Injectable,
   NotFoundException,
+  UnprocessableEntityException,
 } from '@nestjs/common';
 import { PoolClient } from 'pg';
 import { AuthenticatedUser } from '../../common/auth/authenticated-user.interface';
@@ -13,6 +15,8 @@ import { StorageService } from '../../common/storage/storage.service';
 import { PostgresService } from '../../database/postgres.service';
 import { CategoriesRepository } from '../categories/categories.repository';
 import { CreatePostDto } from './dto/create-post.dto';
+import { SearchPostsQueryDto } from './dto/search-posts-query.dto';
+import { UpdatePostDto } from './dto/update-post.dto';
 import {
   ALLOWED_POST_IMAGE_MIMES,
   MAX_POST_IMAGES_COUNT,
@@ -29,6 +33,9 @@ import {
   PostImageRow,
   PostRepository,
   PostRow,
+  PostSummaryRow,
+  SearchPostSummaryRow,
+  UserSearchSignals,
 } from './repositories/post.repository';
 
 @Injectable()
@@ -238,6 +245,181 @@ export class PostsService {
     return this.mapPostDetailRow(post, images);
   }
 
+  async searchPosts(
+    viewer: AuthenticatedUser,
+    query: SearchPostsQueryDto,
+  ): Promise<PaginatedResult<PostSummaryDto>> {
+    const page =
+      Number.isInteger(query.page) && (query.page as number) >= 1
+        ? (query.page as number)
+        : 1;
+    const limit =
+      Number.isInteger(query.limit) && (query.limit as number) >= 1
+        ? Math.min(query.limit as number, 100)
+        : 20;
+
+    if (
+      query.min !== undefined &&
+      query.max !== undefined &&
+      query.min > query.max
+    ) {
+      throw new BadRequestException({
+        code: 'VALIDATION_FAILED',
+        message: 'Giá trị min không được lớn hơn max.',
+        details: [
+          {
+            field: 'min',
+            message: 'min phải nhỏ hơn hoặc bằng max.',
+          },
+        ],
+      });
+    }
+
+    const [{ rows, total }, signals] = await Promise.all([
+      this.postRepository.searchActivePostsPaginated({
+        page,
+        limit,
+        q: query.q,
+        type: query.type,
+        categoryId: query.categoryId,
+        min: query.min,
+        max: query.max,
+        province: query.province,
+      }),
+      this.postRepository.findUserSearchSignals(viewer.id),
+    ]);
+
+    const data = rows.map((row) =>
+      this.mapPostSummaryRow(
+        row,
+        this.computeMatchedReasons(row, signals, viewer.province),
+      ),
+    );
+
+    return {
+      data,
+      meta: {
+        page,
+        limit,
+        total,
+        totalPages: total === 0 ? 0 : Math.ceil(total / limit),
+      },
+    };
+  }
+
+  async updatePost(
+    postId: string,
+    user: AuthenticatedUser,
+    dto: UpdatePostDto,
+  ): Promise<PostDetailDto> {
+    const hasUpdates =
+      dto.title !== undefined ||
+      dto.description !== undefined ||
+      dto.categoryId !== undefined ||
+      dto.province !== undefined ||
+      dto.price !== undefined ||
+      dto.condition !== undefined ||
+      dto.allowPhoneReveal !== undefined ||
+      dto.budgetMin !== undefined ||
+      dto.budgetMax !== undefined;
+
+    if (!hasUpdates) {
+      throw new BadRequestException({
+        code: 'VALIDATION_FAILED',
+        message: 'Vui lòng cung cấp ít nhất một trường cần cập nhật.',
+      });
+    }
+
+    const found = await this.postRepository.findPostDetailById(postId);
+    if (!found) {
+      throw new NotFoundException({
+        code: 'POST_NOT_FOUND',
+        message: 'Không tìm thấy bài đăng.',
+      });
+    }
+
+    const { post } = found;
+    if (post.owner_id !== user.id) {
+      throw new ForbiddenException({
+        code: 'FORBIDDEN',
+        message: 'Bạn không có quyền chỉnh sửa bài đăng này.',
+      });
+    }
+
+    if (post.status !== 'ACTIVE' && post.status !== 'HIDDEN') {
+      throw new ConflictException({
+        code: 'INVALID_POST_STATUS',
+        message: 'Chỉ có thể chỉnh sửa bài đăng ở trạng thái ACTIVE hoặc HIDDEN.',
+      });
+    }
+
+    if (post.post_type === 'SELL') {
+      this.assertNoBudgetFields(dto);
+    } else {
+      this.assertNoSellFields(dto);
+      if (dto.budgetMin !== undefined || dto.budgetMax !== undefined) {
+        const nextBudgetMin =
+          dto.budgetMin ?? Number(post.budget_min ?? 0);
+        const nextBudgetMax =
+          dto.budgetMax ?? Number(post.budget_max ?? 0);
+        if (nextBudgetMin > nextBudgetMax) {
+          throw new UnprocessableEntityException({
+            code: 'INVALID_BUDGET_RANGE',
+            message: 'Ngân sách tối thiểu không được lớn hơn ngân sách tối đa.',
+          });
+        }
+      }
+    }
+
+    if (dto.categoryId !== undefined) {
+      await this.assertActiveCategory(dto.categoryId);
+    }
+
+    await this.postgresService.withTransaction(async (client) => {
+      await this.postRepository.updatePostContent(
+        postId,
+        {
+          title: dto.title,
+          description: dto.description,
+          categoryId: dto.categoryId,
+          province: dto.province,
+        },
+        client,
+      );
+
+      if (post.post_type === 'SELL') {
+        await this.postRepository.updateSellDetails(
+          postId,
+          {
+            price: dto.price,
+            condition: dto.condition,
+            allowPhoneReveal: dto.allowPhoneReveal,
+          },
+          client,
+        );
+      } else {
+        await this.postRepository.updateBuyRequestDetails(
+          postId,
+          {
+            budgetMin: dto.budgetMin,
+            budgetMax: dto.budgetMax,
+          },
+          client,
+        );
+      }
+    });
+
+    const refreshed = await this.postRepository.findPostDetailById(postId);
+    if (!refreshed) {
+      throw new NotFoundException({
+        code: 'POST_NOT_FOUND',
+        message: 'Không tìm thấy bài đăng.',
+      });
+    }
+
+    return this.mapPostDetailRow(refreshed.post, refreshed.images);
+  }
+
   async getMyPosts(
     user: AuthenticatedUser,
     rawPage?: number,
@@ -277,7 +459,26 @@ export class PostsService {
       status,
     );
 
-    const data: PostSummaryDto[] = rows.map((row) => ({
+    const data: PostSummaryDto[] = rows.map((row) =>
+      this.mapPostSummaryRow(row),
+    );
+
+    return {
+      data,
+      meta: {
+        page,
+        limit,
+        total,
+        totalPages: total === 0 ? 0 : Math.ceil(total / limit),
+      },
+    };
+  }
+
+  private mapPostSummaryRow(
+    row: PostSummaryRow,
+    matchedReasons?: string[],
+  ): PostSummaryDto {
+    return {
       id: row.id,
       postType: row.post_type,
       title: row.title,
@@ -291,20 +492,49 @@ export class PostsService {
         ? this.storageService.getPublicUrl(row.thumbnail_storage_key)
         : null,
       createdAt: this.toIsoString(row.created_at),
-    }));
-
-    return {
-      data,
-      meta: {
-        page,
-        limit,
-        total,
-        totalPages: total === 0 ? 0 : Math.ceil(total / limit),
-      },
+      ...(matchedReasons && matchedReasons.length > 0 ? { matchedReasons } : {}),
     };
   }
 
-  private assertNoBudgetFields(dto: CreatePostDto): void {
+  private computeMatchedReasons(
+    row: SearchPostSummaryRow,
+    signals: UserSearchSignals,
+    viewerProvince?: string | null,
+  ): string[] {
+    const reasons: string[] = [];
+
+    if (
+      signals.favoriteCategoryIds.some(
+        (cat) => cat.toLowerCase() === row.category_id.toLowerCase(),
+      )
+    ) {
+      reasons.push('Phù hợp danh mục yêu thích');
+    }
+
+    const haystack = `${row.title} ${row.description}`.toLowerCase();
+    if (
+      signals.interestKeywords.some(
+        (kw) => kw.trim().length > 0 && haystack.includes(kw.trim().toLowerCase()),
+      )
+    ) {
+      reasons.push('Khớp từ khóa quan tâm');
+    }
+
+    if (
+      viewerProvince &&
+      viewerProvince.trim().length > 0 &&
+      row.province.trim().toLowerCase() === viewerProvince.trim().toLowerCase()
+    ) {
+      reasons.push('Cùng khu vực với bạn');
+    }
+
+    return reasons;
+  }
+
+  private assertNoBudgetFields(dto: {
+    budgetMin?: number;
+    budgetMax?: number;
+  }): void {
     const details: Array<{ field: string; message: string }> = [];
     if (dto.budgetMin !== undefined) {
       details.push({
@@ -329,7 +559,11 @@ export class PostsService {
     }
   }
 
-  private assertNoSellFields(dto: CreatePostDto): void {
+  private assertNoSellFields(dto: {
+    price?: number;
+    condition?: string;
+    allowPhoneReveal?: boolean;
+  }): void {
     const details: Array<{ field: string; message: string }> = [];
     if (dto.price !== undefined) {
       details.push({

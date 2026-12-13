@@ -75,6 +75,7 @@ class InMemoryAdminEvidenceRepository {
       student_code: 'B21DCCN001',
       verification_status: status,
     };
+    this.evidences = this.evidences.filter((e) => e.id !== evidenceId);
     this.evidences.push({
       id: evidenceId,
       user_id: userId,
@@ -86,12 +87,41 @@ class InMemoryAdminEvidenceRepository {
     });
   }
 
+  async getLatestByUserId(userId: string): Promise<StudentEvidenceRow | null> {
+    const userEvidences = this.evidences
+      .filter((e) => e.user_id === userId)
+      .sort((a, b) => {
+        const diff = b.submitted_at.getTime() - a.submitted_at.getTime();
+        if (diff !== 0) return diff;
+        return b.id.localeCompare(a.id);
+      });
+    return userEvidences[0] ?? null;
+  }
+
+  private getLatestEvidencesPerUser(): StudentEvidenceRow[] {
+    const latestByUser = new Map<string, StudentEvidenceRow>();
+    for (const evidence of this.evidences) {
+      const existing = latestByUser.get(evidence.user_id);
+      if (
+        !existing ||
+        evidence.submitted_at.getTime() > existing.submitted_at.getTime() ||
+        (evidence.submitted_at.getTime() === existing.submitted_at.getTime() &&
+          evidence.id > existing.id)
+      ) {
+        latestByUser.set(evidence.user_id, evidence);
+      }
+    }
+    return Array.from(latestByUser.values()).sort(
+      (a, b) => b.submitted_at.getTime() - a.submitted_at.getTime(),
+    );
+  }
+
   async listVerifications(params: {
     page: number;
     limit: number;
     status?: VerificationStatus;
   }): Promise<AdminVerificationDetailRow[]> {
-    let rows = this.evidences.map((e) => {
+    let rows = this.getLatestEvidencesPerUser().map((e) => {
       const u = this.users[e.user_id];
       return {
         id: e.id,
@@ -118,8 +148,9 @@ class InMemoryAdminEvidenceRepository {
   }
 
   async countVerifications(status?: VerificationStatus): Promise<number> {
-    if (!status) return this.evidences.length;
-    return this.evidences.filter(
+    const latest = this.getLatestEvidencesPerUser();
+    if (!status) return latest.length;
+    return latest.filter(
       (e) => this.users[e.user_id]?.verification_status === status,
     ).length;
   }
@@ -359,6 +390,50 @@ describe('Admin Verification Flow (e2e) — CMP-8 / OpenAPI v1.2 Contract', () =
       expect(res.body.data[0].status).toBe('PENDING');
       expect(res.body.timestamp).toBeDefined();
     });
+
+    it('GAP-11: returns only the latest submission per user when resubmitted after REJECTED', async () => {
+      const adminToken = createToken('ADMIN');
+      const userId = 'user-44444444-4444-4444-4444-444444444444';
+      const olderEvidenceId = 'evi-44444444-4444-4444-4444-444444444441';
+      const latestEvidenceId = 'evi-44444444-4444-4444-4444-444444444442';
+
+      adminEvidenceRepo.users[userId] = {
+        school_email: 'resubmit@ptithcm.edu.vn',
+        display_name: 'Sinh vien Nop Lai',
+        school: 'PTIT HCM',
+        student_code: 'B21DCCN099',
+        verification_status: 'PENDING',
+      };
+      adminEvidenceRepo.evidences.push(
+        {
+          id: olderEvidenceId,
+          user_id: userId,
+          card_image_ref: `evidence/${userId}/old.png`,
+          submitted_at: new Date('2026-12-01T08:00:00.000Z'),
+          reviewed_by: 'admin-1',
+          reviewed_at: new Date('2026-12-01T09:00:00.000Z'),
+          reason: 'Ảnh cũ bị mờ',
+        },
+        {
+          id: latestEvidenceId,
+          user_id: userId,
+          card_image_ref: `evidence/${userId}/new.png`,
+          submitted_at: new Date('2026-12-11T08:00:00.000Z'),
+          reviewed_by: null,
+          reviewed_at: null,
+          reason: null,
+        },
+      );
+
+      const res = await request(app.getHttpServer())
+        .get('/api/v1/admin/verifications?status=PENDING')
+        .set('Authorization', `Bearer ${adminToken}`);
+
+      expect(res.status).toBe(200);
+      expect(res.body.meta.total).toBe(1);
+      expect(res.body.data).toHaveLength(1);
+      expect(res.body.data[0].id).toBe(latestEvidenceId);
+    });
   });
 
   describe('GET /api/v1/admin/verifications/{verificationId}', () => {
@@ -496,6 +571,76 @@ describe('Admin Verification Flow (e2e) — CMP-8 / OpenAPI v1.2 Contract', () =
       // Verify notification
       expect(adminEvidenceRepo.notifications).toHaveLength(1);
       expect(adminEvidenceRepo.notifications[0].content).toContain(rejectReason);
+    });
+
+    it('GAP-11: blocks direct PATCH review of older superseded verification with 409 SUPERSEDED_VERIFICATION', async () => {
+      const adminId = 'admin-reviewer-id';
+      const adminToken = createToken('ADMIN', adminId);
+      const resubUserId = '66666666-6666-6666-6666-666666666666';
+      const oldEviId = '77777777-7777-7777-7777-777777777771';
+      const newEviId = '77777777-7777-7777-7777-777777777772';
+
+      adminEvidenceRepo.users[resubUserId] = {
+        school_email: 'resub.direct@ptithcm.edu.vn',
+        display_name: 'Sinh vien Nop Lai 2',
+        school: 'PTIT HCM',
+        student_code: 'B21DCCN100',
+        verification_status: 'PENDING',
+      };
+      adminEvidenceRepo.evidences.push(
+        {
+          id: oldEviId,
+          user_id: resubUserId,
+          card_image_ref: `evidence/${resubUserId}/old.png`,
+          submitted_at: new Date('2026-12-01T08:00:00.000Z'),
+          reviewed_by: 'admin-prev',
+          reviewed_at: new Date('2026-12-01T09:00:00.000Z'),
+          reason: 'Ảnh mờ',
+        },
+        {
+          id: newEviId,
+          user_id: resubUserId,
+          card_image_ref: `evidence/${resubUserId}/new.png`,
+          submitted_at: new Date('2026-12-13T08:00:00.000Z'),
+          reviewed_by: null,
+          reviewed_at: null,
+          reason: null,
+        },
+      );
+
+      const auditsBefore = adminEvidenceRepo.auditLogs.length;
+      const notifsBefore = adminEvidenceRepo.notifications.length;
+
+      // Attempting to approve the superseded older record MUST be rejected with 409
+      const oldAttempt = await request(app.getHttpServer())
+        .patch(`/api/v1/admin/verifications/${oldEviId}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ decision: 'APPROVED' });
+
+      expect(oldAttempt.status).toBe(409);
+      expect(oldAttempt.body.error.code).toBe('SUPERSEDED_VERIFICATION');
+      expect(adminEvidenceRepo.users[resubUserId].verification_status).toBe('PENDING');
+      expect(adminEvidenceRepo.auditLogs.length).toBe(auditsBefore);
+      expect(adminEvidenceRepo.notifications.length).toBe(notifsBefore);
+
+      // Approving the latest record succeeds cleanly (200)
+      const latestAttempt = await request(app.getHttpServer())
+        .patch(`/api/v1/admin/verifications/${newEviId}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ decision: 'APPROVED' });
+
+      expect(latestAttempt.status).toBe(200);
+      expect(latestAttempt.body.data.status).toBe('APPROVED');
+      expect(adminEvidenceRepo.users[resubUserId].verification_status).toBe('APPROVED');
+
+      // Subsequent direct review of an already APPROVED record MUST also be rejected (409)
+      const repeatAttempt = await request(app.getHttpServer())
+        .patch(`/api/v1/admin/verifications/${newEviId}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ decision: 'REJECTED', reason: 'Thử reject lại sau khi đã duyệt' });
+
+      expect(repeatAttempt.status).toBe(409);
+      expect(repeatAttempt.body.error.code).toBe('INVALID_VERIFICATION_STATUS');
     });
   });
 

@@ -1811,6 +1811,57 @@ paths:
                 $ref: '#/components/schemas/ErrorEnvelope'
       x-source: Proposed extension (BR-09/BR-11 signed URL)
       x-required-role: AUTHENTICATED (xem thêm quy tắc APPROVED/PENDING)
+  /conversations/{conversationId}/attachments/{attachmentId}/content:
+    get:
+      tags:
+        - Conversations & Chat
+      summary: Tải nội dung tệp đính kèm chat
+      operationId: getAttachmentContent
+      description:
+        Chỉ thành viên hội thoại APPROVED; từ chối nếu attachment hết hạn hoặc đã bị xóa ngay cả
+        khi job retention chưa dọn tệp.
+      parameters:
+        - *id011
+        - name: attachmentId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Nội dung nhị phân của tệp đính kèm
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '401':
+          description: Chưa đăng nhập hoặc token không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Không đủ quyền hoặc tài khoản chưa APPROVED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '404':
+          description: Không tìm thấy tài nguyên được phép xem
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '409':
+          description: Tệp đính kèm đã hết hạn lưu trữ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      x-source: Proposed extension (GAP-05 BR-09/BR-11 binary content download)
+      x-required-role: AUTHENTICATED (xem thêm quy tắc APPROVED/PENDING)
   /reports:
     post:
       tags:
@@ -1969,7 +2020,10 @@ paths:
         - Reports & Reputation
       summary: Seller phản hồi báo cáo
       operationId: respondToReport
-      description: Chỉ seller bị report, đúng hạn; WAITING_SELLER_RESPONSE -> UNDER_REVIEW; gửi thông báo Admin.
+      description:
+        Chỉ seller bị report, đúng hạn; WAITING_SELLER_RESPONSE -> UNDER_REVIEW; gửi thông báo
+        Admin. Hỗ trợ application/json khi chỉ gửi nội dung hoặc multipart/form-data (response +
+        evidences tối đa 5 tệp JPEG/PNG/WebP/PDF, mỗi tệp <= 5 MB).
       parameters:
         - *id014
       requestBody:
@@ -1978,6 +2032,9 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/SellerResponseBody'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SellerResponseMultipartBody'
       responses:
         '200':
           description: Thành công
@@ -3798,6 +3855,24 @@ components:
       required:
         - response
       description: Seller duy nhất được phản hồi trước deadline.
+      additionalProperties: false
+    SellerResponseMultipartBody:
+      type: object
+      properties:
+        response:
+          type: string
+          minLength: 1
+          maxLength: 10000
+        evidences:
+          type: array
+          maxItems: 5
+          items:
+            type: string
+            format: binary
+          description: Tệp chứng cứ giải trình (JPEG/PNG/WebP/PDF, <= 5 MB/tệp, lưu private).
+      required:
+        - response
+      description: Payload multipart/form-data khi seller gửi giải trình kèm tệp chứng cứ.
       additionalProperties: false
     AdminReportDecision:
       type: object

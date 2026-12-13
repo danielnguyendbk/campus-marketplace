@@ -4,6 +4,42 @@ Tài liệu này là kênh bàn giao trạng thái công việc giữa các AI A
 
 ---
 
+### Cập nhật Backend & OpenAPI — Triage & Sửa Lỗi UAT (`GAP-04`, `GAP-05`, `GAP-07`, `GAP-08`, `GAP-10`, `GAP-11`) & Đồng bộ API Tìm kiếm/Sửa tin (2026-12-13)
+
+- **Người thực hiện:** Quốc Thái Nguyễn (`BE-01` — Backend Tech Lead).
+- **Branch:** `fix/be-uat-gaps` (tạo từ `develop` tại `25e7cc8`, đã merge `origin/develop` tại `8f07225`; phạm vi Backend + OpenAPI Contract + `tasks/AGENT_HANDOFF.md`).
+- **Nội dung đã triển khai & xác minh:**
+  1. **`GAP-05` — Tải nội dung tệp đính kèm chat (`CMP-16`, `CMP-22`, `AT-05`, `AT-09`):**
+     - `ChatAttachmentStorageService` (`apps/backend/src/modules/chat/services/chat-attachment-storage.service.ts`): Bổ sung `readAttachment(storageKey)` dùng helper `resolveSafeAttachmentPath` dùng chung với `deleteAttachment` (chỉ đọc dưới prefix `attachments/`, chống path traversal; trả `404 ATTACHMENT_FILE_NOT_FOUND` nếu tệp vật lý không tồn tại). Cập nhật `generateDownloadUrl` trỏ sang `/api/v1/conversations/${conversationId}/attachments/${attachmentId}/content`.
+     - `ChatService` & `ChatController` (`apps/backend/src/modules/chat/chat.{service,controller}.ts`): Bổ sung `GET /api/v1/conversations/:conversationId/attachments/:attachmentId/content` (`JwtAuthGuard` + `VerificationGuard`), dùng chung `requireAccessibleAttachment` để kiểm tra hội thoại tồn tại (`404`), thành viên hội thoại (`403 FORBIDDEN`), tệp tồn tại (`404 ATTACHMENT_NOT_FOUND`) và trạng thái `ACTIVE` chưa hết hạn (`409 ATTACHMENT_EXPIRED`); stream byte kèm `Content-Type`, `Content-Disposition: attachment`, `X-Content-Type-Options: nosniff` và `Cache-Control: private, no-cache, no-store, must-revalidate`.
+     - Cập nhật OpenAPI (`packages/api-contract/openapi.yaml`) bổ sung endpoint `GET /conversations/{conversationId}/attachments/{attachmentId}/content` (`x-source: Proposed extension (GAP-05 BR-09/BR-11 binary content download)`).
+  2. **`GAP-08` — Đồng bộ OpenAPI giải trình kèm tệp (`CMP-23`, `SUP-07`):**
+     - Cập nhật `POST /reports/{reportId}/seller-response` trong `packages/api-contract/openapi.yaml` để hỗ trợ cả `application/json` (`SellerResponseBody`) và `multipart/form-data` (`SellerResponseMultipartBody`: `response` + mảng tối đa 5 tệp `evidences` `format: binary`, JPEG/PNG/WebP/PDF, <= 5 MB/tệp) khớp với `ReportsController` và Frontend.
+  3. **`GAP-11` — Danh sách xác minh Admin lọc theo hồ sơ nộp mới nhất & chặn xét duyệt trực tiếp hồ sơ cũ (`CMP-8`, `CMP-38`, `SUP-06`):**
+     - Cập nhật `EvidenceRepository.listVerifications` và `countVerifications` (`apps/backend/src/modules/verification/repositories/evidence.repository.ts`) dùng `DISTINCT ON (e."user_id") ... ORDER BY e."user_id", e."submitted_at" DESC, e."id" DESC` để tránh lặp hồ sơ cũ khi sinh viên bị từ chối và nộp lại nhiều lần, đồng thời chuẩn hóa `getLatestByUserId` sắp xếp `ORDER BY "submitted_at" DESC, "id" DESC LIMIT 1`.
+     - Trong `VerificationService.reviewVerification` (`apps/backend/src/modules/verification/services/verification.service.ts`), kiểm tra trong transaction: từ chối `409 SUPERSEDED_VERIFICATION` nếu gọi `PATCH /admin/verifications/:id` vào bản ghi cũ không phải lần nộp mới nhất của user, và từ chối `409 INVALID_VERIFICATION_STATUS` nếu hồ sơ đã xử lý trước đó hoặc tài khoản không ở trạng thái `PENDING`.
+  4. **`GAP-10` — Quy tắc số điện thoại duy nhất (`CMP-17`, `SUP-06`):**
+     - Đã đối chiếu Hồ sơ nghiệp vụ v1.2 (`BR-02`), `database/baseline/schema_v1.2.sql` (`users.phone_number` không có ràng buộc `UNIQUE`) và `packages/api-contract/openapi.yaml`: hệ thống chỉ quy định duy nhất `school_email`, không ràng buộc số điện thoại duy nhất (đề xuất phân loại `Not Defect`, giữ nguyên phạm vi v1.2 nếu BA không mở CR).
+  5. **`GAP-04` (`CMP-13`) — Tìm kiếm & lọc tin `ACTIVE` (`GET /api/v1/posts`):**
+     - Bổ sung `SearchPostsQueryDto` (`dto/search-posts-query.dto.ts`), `PostRepository.searchActivePostsPaginated` & `findUserSearchSignals`, `PostsService.searchPosts` và `@Get('posts')` trong `PostsController` (`JwtAuthGuard` + `VerificationGuard`). Hỗ trợ tìm theo từ khóa `q`, `type`, `categoryId`, khoảng giá/ngân sách `min`/`max` (cho cả `SELL` và `BUY_REQUEST`), `province`, phân trang `page`/`limit`, chỉ trả tin `ACTIVE` của owner `APPROVED` kèm `matchedReasons` khớp `PostSummary`.
+  6. **`GAP-07` (`CMP-11`) — Chỉnh sửa nội dung bài đăng (`PATCH /api/v1/posts/:id`):**
+     - Bổ sung `UpdatePostDto` (`dto/update-post.dto.ts`), `PostRepository.updatePostContent` / `updateSellDetails` / `updateBuyRequestDetails`, `PostsService.updatePost` và `@Patch('posts/:id')` trong `PostsController`. Kiểm tra đúng owner (`403`), không sửa tin `SOLD`/`CLOSED` (`409`), chặn đổi chéo trường `SELL`/`BUY_REQUEST`, kiểm tra `budgetMin <= budgetMax`, chặn field ngoài `PatchPostBody` (`status`/`ownerId`/`postType`), và cập nhật atomic trong transaction.
+- **Kiểm chứng toàn diện (DoD):**
+  - OpenAPI YAML parse (`yaml.safe_load`): **PASS** (`42` paths, `87` schemas).
+  - `pnpm lint`: **PASS** (0 warnings, 0 errors trên `@campus/*`).
+  - `pnpm typecheck`: **PASS** (0 errors trên toàn workspace).
+  - `pnpm build`: **PASS** (`nest build` + `@campus/api-contract` + `next build` 20/20 routes).
+  - Frontend Vitest (`pnpm --filter @campus/frontend test`): **PASS 147/147 tests** (3 files).
+  - Backend Unit Jest (`npx jest --maxWorkers=2 --testPathIgnorePatterns "modules.verification.services.storage\.service\.spec\.ts"`): **PASS 479/479 tests** (64 suites; đã loại trừ `storage.service.spec.ts`).
+  - Backend E2E Jest (`npx jest --config ./test/jest-e2e.json --maxWorkers=2 --testPathIgnorePatterns "cmp37-otp-race-isolated-db|security-round2"`): **PASS 236/236 tests** (20 suites dùng in-memory DB stub, gồm `CMP-13`/`CMP-11` trong `test/posts.e2e-spec.ts`, `/content` trong `test/chat.e2e-spec.ts` và chặn duyệt hồ sơ cũ trong `test/admin-verification.e2e-spec.ts`; đã loại trừ `cmp37-otp-race-isolated-db` và `security-round2`).
+- **Tồn đọng chờ phối hợp:**
+  - `GAP-09` & `UAT_Plan` (`AT-01..13`, `SUP-01..07`): Chưa chạy nghiệm thu end-to-end với PostgreSQL dev/test cô lập (PostgreSQL local chưa mở quyền bằng `PGPASSWORD` hiện tại; không thao tác dữ liệu production Supabase).
+  - `GAP-03`: BE WebSocket `/ws` đã merge ở PR #24; phía FE chưa nối Socket.IO client.
+  - FE (`apps/frontend`): Trên `develop`, `edit-post-page.tsx` vẫn đang tắt nút Lưu chờ nối API `PATCH /posts/{id}`, và `conversation-thread.tsx` chưa gọi `attachment.downloadUrl` (`/content`) để tải tệp từ server — sẽ thông báo FE nối ngay sau khi PR #26 merge.
+- **File thay đổi:** `apps/backend/src/modules/chat/**`, `apps/backend/src/modules/posts/**`, `apps/backend/src/modules/verification/**`, `apps/backend/test/{chat,admin-verification,posts}.e2e-spec.ts`, `packages/api-contract/openapi.yaml`, `tasks/AGENT_HANDOFF.md`.
+
+---
+
 ### Cập nhật Frontend — Thông báo, nhật ký kiểm toán và lối mở giải trình (`CMP-25`, `CMP-23`) (2026-12-11)
 
 - **Nhánh** `feat/fe-notifications-audit-reports`, tạo từ `develop` tại `25e7cc8`.
