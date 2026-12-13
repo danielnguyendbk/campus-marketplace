@@ -87,5 +87,14 @@ describe('DatabaseConfig TLS & SSL verification', () => {
     expect(config.ssl).toBeDefined();
     expect((config.ssl as { rejectUnauthorized: boolean }).rejectUnauthorized).toBe(true);
   });
+
+  it('should verify remote non-Supabase hosts (e.g. Neon) using system CAs without forcing supabase-ca.crt', () => {
+    const ssl = getSslConfig(
+      'postgresql://user:pass@ep-demo-pooler.ap-southeast-1.aws.neon.tech/neondb?sslmode=require',
+    );
+    expect(ssl).toBeDefined();
+    expect(ssl?.rejectUnauthorized).toBe(true);
+    expect(ssl?.ca).toBeUndefined();
+  });
 });
 

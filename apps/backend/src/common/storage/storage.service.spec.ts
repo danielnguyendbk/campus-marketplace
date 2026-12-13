@@ -1,3 +1,6 @@
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
 import { StorageService } from './storage.service';
 
 describe('StorageService', () => {
@@ -6,6 +9,7 @@ describe('StorageService', () => {
   beforeEach(() => {
     process.env = { ...originalEnv, NODE_ENV: 'test', PORT: '4000' };
     delete process.env.PUBLIC_MEDIA_BASE_URL;
+    delete process.env.UPLOADS_LOCAL_DIR;
   });
 
   afterAll(() => {
@@ -33,5 +37,27 @@ describe('StorageService', () => {
     expect(service.getPublicUrl('posts/p1/0-abc.jpg')).toBe(
       'https://cdn.campus.local/posts/p1/0-abc.jpg',
     );
+  });
+
+  it('stores uploaded post images under UPLOADS_LOCAL_DIR when configured', async () => {
+    const tempDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'campus-uploads-uat-'));
+    try {
+      process.env.NODE_ENV = 'development';
+      process.env.UPLOADS_LOCAL_DIR = tempDir;
+      const service = new StorageService();
+      const key = await service.savePostImage(
+        'post-uat-1',
+        {
+          mimetype: 'image/jpeg',
+          buffer: Buffer.from('fake-jpg'),
+        } as Express.Multer.File,
+        0,
+      );
+
+      const expectedFile = path.join(tempDir, key);
+      expect(fs.existsSync(expectedFile)).toBe(true);
+    } finally {
+      await fs.promises.rm(tempDir, { recursive: true, force: true });
+    }
   });
 });

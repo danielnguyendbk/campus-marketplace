@@ -58,6 +58,11 @@ temp/
 # docs
 docs/qa/evidence/
 
-# Local static uploads (dev/demo)
-uploads/
-apps/backend/uploads/
+# Local static uploads & private storage (dev/demo/UAT)
+/uploads/
+/uploads-uat/
+/apps/backend/uploads/
+/apps/backend/uploads-uat/
+/storage/
+/apps/backend/storage/
+/.env.uat*

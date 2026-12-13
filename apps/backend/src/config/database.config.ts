@@ -11,19 +11,21 @@ export interface DatabaseSslOptions {
  * Resolves the CA certificate from environment variables or known project paths.
  * Supports inline PEM (PGSSL_CA) or path to certificate file (PGSSL_CA_PATH).
  */
-export function resolveCaCertificate(): string | undefined {
+export function resolveCaCertificate(explicitOnly = false): string | undefined {
   if (process.env.PGSSL_CA && process.env.PGSSL_CA.trim().length > 0) {
     return process.env.PGSSL_CA.trim();
   }
 
-  const candidatePaths: (string | undefined)[] = [
-    process.env.PGSSL_CA_PATH,
-    path.resolve(__dirname, '../../../../database/supabase-ca.crt'),
-    path.resolve(__dirname, '../../../database/supabase-ca.crt'),
-    path.resolve(__dirname, '../../database/supabase-ca.crt'),
-    path.resolve(process.cwd(), 'database/supabase-ca.crt'),
-    path.resolve(process.cwd(), '../../database/supabase-ca.crt'),
-  ];
+  const candidatePaths: (string | undefined)[] = explicitOnly
+    ? [process.env.PGSSL_CA_PATH]
+    : [
+        process.env.PGSSL_CA_PATH,
+        path.resolve(__dirname, '../../../../database/supabase-ca.crt'),
+        path.resolve(__dirname, '../../../database/supabase-ca.crt'),
+        path.resolve(__dirname, '../../database/supabase-ca.crt'),
+        path.resolve(process.cwd(), 'database/supabase-ca.crt'),
+        path.resolve(process.cwd(), '../../database/supabase-ca.crt'),
+      ];
 
   for (const candidate of candidatePaths) {
     if (candidate && fs.existsSync(candidate)) {
@@ -73,7 +75,12 @@ export function getSslConfig(connectionString?: string): DatabaseSslOptions | un
     // For local non-remote connections testing SSL, allow override if explicitly set
     rejectUnauthorized = process.env.PGSSL_REJECT_UNAUTHORIZED !== 'false';
   }
-  const ca = resolveCaCertificate();
+  const isSupabaseTarget = Boolean(
+    connectionString?.includes('supabase') || process.env.PGHOST?.includes('supabase'),
+  );
+  // Only auto-load the bundled Supabase Root CA for Supabase endpoints; other remote hosts
+  // (e.g., Neon) use system root CAs unless PGSSL_CA / PGSSL_CA_PATH is explicitly set.
+  const ca = resolveCaCertificate(!isSupabaseTarget);
 
   return {
     rejectUnauthorized,
