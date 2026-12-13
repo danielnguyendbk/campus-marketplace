@@ -20,11 +20,20 @@ import { UserModule } from './modules/user/user.module';
 import { VerificationModule } from './modules/verification/verification.module';
 import { JobsModule } from './jobs/jobs.module';
 
+const customEnvFile = process.env.ENV_FILE?.trim();
+
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
       envFilePath: [
+        ...(customEnvFile
+          ? [
+              path.resolve(process.cwd(), customEnvFile),
+              path.resolve(process.cwd(), '../..', customEnvFile),
+              path.resolve(__dirname, '../../..', customEnvFile),
+            ]
+          : []),
         path.resolve(process.cwd(), '.env'),
         path.resolve(process.cwd(), 'apps/backend/.env'),
         path.resolve(__dirname, '../../.env'),

@@ -21,7 +21,8 @@ async function bootstrap() {
   const config = getAppConfig();
 
   // Serve locally uploaded post images in dev/demo mode
-  app.useStaticAssets(path.resolve(process.cwd(), 'uploads'), {
+  const uploadsDir = process.env.UPLOADS_LOCAL_DIR?.trim() || 'uploads';
+  app.useStaticAssets(path.resolve(process.cwd(), uploadsDir), {
     prefix: '/uploads/',
   });
 

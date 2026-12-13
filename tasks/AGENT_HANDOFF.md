@@ -4,6 +4,27 @@ Tài liệu này là kênh bàn giao trạng thái công việc giữa các AI A
 
 ---
 
+### Cập nhật Môi trường UAT Cô lập — Project Supabase `campus-marketplace-uat` (`cistetlwtshhykbwmnik`), Tách Storage & `db:bootstrap:uat` (2026-12-13)
+
+- **Branch:** `fix/be-uat-isolation-and-tls` (tạo từ `develop` tại `51978df`).
+- **Nội dung đã triển khai & xác minh:**
+  1. **Project Supabase UAT riêng (tách biệt hoàn toàn khỏi project chính `ybguidivvmgwxspowkor`):**
+     - Tạo mới **`campus-marketplace-uat`** (`cistetlwtshhykbwmnik`, region `ap-southeast-2`, Free Plan `2/2` active projects).
+     - Nạp `database/baseline/schema_v1.2.sql`, `database/migrations/0001_dbml_review_fixes.sql`, `database/seeds/01_categories_seed.sql` và dữ liệu test giả lập qua `pnpm --filter @campus/backend db:bootstrap:uat` (`apps/backend/src/database/bootstrap-uat.ts`).
+     - Chốt khóa an toàn trong `bootstrap-uat.ts`: từ chối chạy nếu phát hiện ref `ybguidivvmgwxspowkor` hoặc thiếu `CONFIRM_UAT_BOOTSTRAP=true`.
+  2. **Tách Storage & Hỗ trợ Env/TLS cô lập:**
+     - Bổ sung `UPLOADS_LOCAL_DIR` trong `apps/backend/src/common/storage/storage.service.ts` và `apps/backend/src/main.ts` (mặc định `uploads`; dùng `uploads-uat` cho UAT song song với `STORAGE_LOCAL_DIR=storage/uat-private` cho ảnh thẻ SV, tệp chat và chứng cứ báo cáo).
+     - Hỗ trợ biến `ENV_FILE` trong `apps/backend/src/app.module.ts` (ví dụ `ENV_FILE=.env.uat.local`) để nạp cấu hình UAT mà không ghi đè `.env`.
+     - Sửa `apps/backend/src/config/database.config.ts`: chỉ tự nạp `database/supabase-ca.crt` cho hostname Supabase (hoặc khi set `PGSSL_CA` / `PGSSL_CA_PATH`), vẫn ép `rejectUnauthorized: true` cho mọi remote PostgreSQL (tương thích cả Supabase và Neon).
+     - Cập nhật `.env.example` và `.gitignore` (`uploads-uat/`, `storage/`, `.env.uat*`).
+- **Kiểm chứng trực tiếp với `campus-marketplace-uat` (`cistetlwtshhykbwmnik`):**
+  - `db:test` & `db:verify`: **PASS 18/18 bảng v1.2** (`TLS/SSL Verification: ENFORCED (rejectUnauthorized: true)`).
+  - Unit tests (`src/config/database.config.spec.ts`, `src/common/storage/storage.service.spec.ts`): **PASS 13/13 tests**.
+  - Live API smoke test với `ENV_FILE=.env.uat.local`: `GET /api/v1/health` (`connected`), `GET /api/v1/posts?q=PTIT` (`1` bài test), `GET /api/v1/admin/verifications?status=PENDING` (chỉ trả `E2`), `GET .../E1` + tải ảnh PNG (`200`), `PATCH .../E1` bị chặn **`409 SUPERSEDED_VERIFICATION`**.
+  - `pnpm --filter @campus/backend lint` & `typecheck` & `build`: **PASS**.
+
+---
+
 ### Cập nhật Frontend — Nối nốt Sửa bài đăng (`PATCH /posts/:id`), Tải tệp đính kèm chat (`/content`), WebSocket Realtime (`/ws`) & Port Dev `3001` (2026-12-13)
 
 - **Branch:** `fix/fe-wire-remaining-apis` (tạo từ `develop` tại `4c7b072`; phạm vi Frontend `apps/frontend/`, root `pnpm-lock.yaml` & `tasks/AGENT_HANDOFF.md`).

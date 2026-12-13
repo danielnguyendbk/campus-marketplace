@@ -12,6 +12,7 @@
     "db:migrate": "ts-node src/database/run-migrations.ts",
     "db:verify": "ts-node src/database/verify-constraints.ts",
     "db:seed:admin": "ts-node src/database/seed-admin.ts",
+    "db:bootstrap:uat": "ts-node src/database/bootstrap-uat.ts",
     "start:debug": "nest start --debug --watch",
     "start:prod": "node dist/main",
     "lint": "eslint \"{src,apps,libs,test}/**/*.ts\" --max-warnings 0",

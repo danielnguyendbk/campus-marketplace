@@ -20,7 +20,10 @@ export class StorageService {
   private readonly uploadsRoot: string;
 
   constructor() {
-    this.uploadsRoot = path.resolve(process.cwd(), 'uploads');
+    this.uploadsRoot = path.resolve(
+      process.cwd(),
+      process.env.UPLOADS_LOCAL_DIR?.trim() || 'uploads',
+    );
   }
 
   getPublicMediaBaseUrl(): string {
