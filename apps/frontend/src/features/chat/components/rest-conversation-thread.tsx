@@ -52,7 +52,11 @@ function mergeMessages(first: ChatMessage[], second: ChatMessage[]): ChatMessage
   return [...new Map([...first, ...second].map((message) => [message.id, message])).values()];
 }
 
-function messageView(message: ChatMessage, userId: string): ConversationView['messages'][number] {
+export function messageView(
+  message: ChatMessage,
+  userId: string,
+  client?: AuthApi,
+): ConversationView['messages'][number] {
   const common = {
     id: message.id,
     sender: message.senderId.toLowerCase() === userId.toLowerCase() ? 'self' : 'other',
@@ -62,14 +66,33 @@ function messageView(message: ChatMessage, userId: string): ConversationView['me
     return { ...common, type: 'TEXT', text: message.content, expiresAt: message.expiresAt };
   }
   const attachment = message.attachment;
+  const attachmentId = attachment?.id;
+  const canDownload = Boolean(client && attachmentId && attachment?.status === 'ACTIVE');
   return {
     ...common,
     type: 'ATTACHMENT',
     attachment: {
       fileName: attachment?.fileName ?? 'Tệp đính kèm',
+      mimeType: attachment?.mimeType,
       sizeBytes: attachment?.sizeBytes,
       status: attachment?.status,
       expiresAt: attachment?.expiresAt ?? message.expiresAt,
+      onDownload: canDownload
+        ? async () => {
+            try {
+              return await client!.downloadAttachment(
+                message.conversationId,
+                attachmentId!,
+                attachment?.downloadUrl,
+              );
+            } catch (error) {
+              if (error instanceof ApiError && error.status === 401) {
+                client!.clearSession();
+              }
+              throw error;
+            }
+          }
+        : undefined,
     },
   };
 }
@@ -142,6 +165,16 @@ export function RestConversationThread({
       olderRequest.current = null;
     };
   }, [attempt, client, id]);
+
+  useEffect(() => {
+    return client.subscribeConversationMessages(id, (incoming) => {
+      setHistory((current) =>
+        current.kind === 'ready'
+          ? { ...current, messages: mergeMessages(current.messages, [incoming]) }
+          : current,
+      );
+    });
+  }, [client, id]);
 
   useEffect(
     () => () => {
@@ -247,7 +280,9 @@ export function RestConversationThread({
       imageUrl: post?.images[0]?.url,
     },
     messages:
-      history.kind === 'ready' ? history.messages.map((item) => messageView(item, userId)) : [],
+      history.kind === 'ready'
+        ? history.messages.map((item) => messageView(item, userId, client))
+        : [],
   };
 
   return (

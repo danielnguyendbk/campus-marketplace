@@ -60,6 +60,37 @@ function NotificationList({ client, unread }: { client: AuthApi; unread: boolean
     action.current?.abort();
   }, []);
 
+  useEffect(() => {
+    return client.subscribeNotifications((incoming) => {
+      if (unread && incoming.isRead) return;
+      if (page !== 1) {
+        setAttempt((value) => value + 1);
+        return;
+      }
+      setLoad((current) => {
+        if (current.kind !== 'ready') return current;
+        const alreadyPresent = current.result.data.some(
+          (item) => item.id.toLowerCase() === incoming.id.toLowerCase(),
+        );
+        if (alreadyPresent) return current;
+        const nextTotal = current.result.meta.total + 1;
+        const limit = current.result.meta.limit || 20;
+        const nextData = [incoming, ...current.result.data].slice(0, limit);
+        return {
+          kind: 'ready',
+          result: {
+            data: nextData,
+            meta: {
+              ...current.result.meta,
+              total: nextTotal,
+              totalPages: Math.max(1, Math.ceil(nextTotal / limit)),
+            },
+          },
+        };
+      });
+    });
+  }, [client, page, unread]);
+
   function reload() {
     setLoad({ kind: 'loading' });
     setAttempt((value) => value + 1);

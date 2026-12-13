@@ -11,7 +11,7 @@ export interface Notification {
   createdAt: string;
 }
 
-function readNotification(value: unknown): Notification {
+export function readNotification(value: unknown): Notification {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw invalidNotification();
   const { id, type, title, content, referenceType, referenceId, isRead, createdAt } =
     value as Record<string, unknown>;

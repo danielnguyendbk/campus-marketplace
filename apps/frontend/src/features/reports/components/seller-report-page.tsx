@@ -92,6 +92,14 @@ function SellerReportContent({
     return () => request.abort();
   }, [attempt, client, reportId, sellerId]);
 
+  useEffect(() => {
+    return client.subscribeReportUpdates((event) => {
+      if (event.reportId.toLowerCase() === reportId.toLowerCase()) {
+        setAttempt((count) => count + 1);
+      }
+    });
+  }, [client, reportId]);
+
   useEffect(() => () => pending.current?.abort(), []);
 
   useEffect(() => {

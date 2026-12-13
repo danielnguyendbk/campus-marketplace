@@ -50,6 +50,14 @@ function ReportDetail({ client, id, userId }: { client: AuthApi; id: string; use
     return () => request.abort();
   }, [attempt, client, id]);
 
+  useEffect(() => {
+    return client.subscribeReportUpdates((event) => {
+      if (event.reportId.toLowerCase() === id.toLowerCase()) {
+        setAttempt((count) => count + 1);
+      }
+    });
+  }, [client, id]);
+
   return (
     <section className={styles.panel} aria-labelledby="buyer-report-detail">
       <header className={styles.panelHeading}>
@@ -146,6 +154,12 @@ function ReportsList({ client, userId, initialReportId }: {
     );
     return () => request.abort();
   }, [attempt, client, page]);
+
+  useEffect(() => {
+    return client.subscribeReportUpdates(() => {
+      setAttempt((count) => count + 1);
+    });
+  }, [client]);
 
   function changePage(nextPage: number) {
     setSelectedId(undefined);
