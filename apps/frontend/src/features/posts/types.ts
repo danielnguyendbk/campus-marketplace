@@ -45,6 +45,9 @@ export type CreatePostInput = PostFields & {
   images: readonly File[];
 } & (({ postType: 'SELL' } & SellDetail) | ({ postType: 'BUY_REQUEST' } & BuyRequestDetail));
 
+export type UpdatePostInput = PostFields &
+  (({ postType: 'SELL' } & SellDetail) | ({ postType: 'BUY_REQUEST' } & BuyRequestDetail));
+
 export interface PostImage {
   id: string;
   url: string;

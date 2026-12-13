@@ -10,6 +10,19 @@ import { useSession } from '../../auth/use-session';
 import { marketplaceError } from '../../marketplace/api';
 import { MarketplaceShell } from '../../marketplace/components/marketplace-shell';
 import type { CreatePostInput, PostCategory, PostDetail } from '../types';
+import {
+  buildUpdatePostInput,
+  formatPostAmountInput,
+  parsePostAmount,
+  POST_TITLE_LIMIT,
+  postFieldNames,
+  skipPostGroupingSeparator,
+  validatePostForm,
+  type EditablePostType,
+  type PostAmountFieldName,
+  type PostFieldErrors,
+  type PostFieldName,
+} from '../post-form-helpers';
 import styles from './create-post.module.css';
 import { ProvinceSelect } from './province-select';
 
@@ -21,131 +34,26 @@ const postTypes = [
 const imageTypes = ['image/jpeg', 'image/png', 'image/webp'];
 const maxImages = 5;
 const maxImageBytes = 10 * 1024 * 1024;
-const titleLimit = 255;
+const titleLimit = POST_TITLE_LIMIT;
 const currency = new Intl.NumberFormat('vi-VN', {
   style: 'currency',
   currency: 'VND',
   maximumFractionDigits: 2,
 });
 
-type PostType = CreatePostInput['postType'];
-const fieldNames = [
-  'title',
-  'categoryId',
-  'province',
-  'description',
-  'price',
-  'condition',
-  'budgetMin',
-  'budgetMax',
-  'images',
-] as const;
-type FieldName = (typeof fieldNames)[number];
-type AmountName = 'price' | 'budgetMin' | 'budgetMax';
-type FieldErrors = Partial<Record<FieldName, string>>;
+type PostType = EditablePostType;
+const fieldNames = postFieldNames;
+type FieldName = PostFieldName;
+type AmountName = PostAmountFieldName;
+type FieldErrors = PostFieldErrors;
 type PostImage = { id: number; file: File };
 type CategoryLoad =
   { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; data: PostCategory[] };
 
-function fieldValue(fields: FormData, name: FieldName) {
-  return String(fields.get(name) ?? '').trim();
-}
-
-function parseAmount(value: string) {
-  const normalized = value.replace(/\./g, '').replace(',', '.');
-  return /^\d+(?:\.\d*)?$/.test(normalized) ? Number(normalized) : NaN;
-}
-
-function formatAmountInput(input: HTMLInputElement) {
-  const original = input.value;
-  const raw = original.replace(/[.\s]/g, '');
-  if (!/^\d*(?:,\d*)?$/.test(raw)) return false;
-
-  const [whole, fraction] = raw.split(',');
-  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-  const formatted = fraction === undefined ? grouped : `${grouped || '0'},${fraction}`;
-  if (formatted === original) return true;
-
-  // Match the cursor to the digits after it so that inserting a separator does not move it.
-  let digitsAfter = original
-    .slice(input.selectionStart ?? original.length)
-    .replace(/[.\s]/g, '').length;
-  let cursor = formatted.length;
-  while (cursor > 0 && digitsAfter > 0) {
-    cursor -= 1;
-    if (formatted[cursor] !== '.') digitsAfter -= 1;
-  }
-  input.value = formatted;
-  input.setSelectionRange(cursor, cursor);
-  return true;
-}
-
-function skipGroupingSeparator(event: React.KeyboardEvent<HTMLInputElement>) {
-  const { selectionStart, selectionEnd, value } = event.currentTarget;
-  if (selectionStart === null || selectionStart !== selectionEnd) return;
-  if (event.key === 'Backspace' && value[selectionStart - 1] === '.') {
-    event.currentTarget.setSelectionRange(selectionStart - 1, selectionStart - 1);
-  } else if (event.key === 'Delete' && value[selectionStart] === '.') {
-    event.currentTarget.setSelectionRange(selectionStart + 1, selectionStart + 1);
-  }
-}
-
-function validate(
-  fields: FormData,
-  postType: PostType,
-  imageCount: number,
-  categories: PostCategory[],
-) {
-  const value = (name: FieldName) => fieldValue(fields, name);
-  const number = (name: AmountName) => parseAmount(value(name));
-  const errors: FieldErrors = {};
-
-  if (!value('title')) errors.title = 'Nhập tiêu đề tin đăng.';
-  else if (value('title').length > titleLimit) errors.title = 'Tiêu đề tối đa 255 ký tự.';
-  if (!categories.some(({ id }) => id === value('categoryId')))
-    errors.categoryId = 'Chọn một danh mục.';
-  if (!value('province')) errors.province = 'Chọn tỉnh hoặc thành phố.';
-  if (!value('description')) errors.description = 'Nhập mô tả tin đăng.';
-
-  if (postType === 'SELL') {
-    const price = number('price');
-    if (!Number.isFinite(price) || price < 0.01) errors.price = 'Nhập giá bán từ 0,01 ₫.';
-    if (!value('condition')) errors.condition = 'Nhập tình trạng sản phẩm.';
-    if (imageCount === 0) errors.images = 'Thêm ít nhất một ảnh sản phẩm.';
-  } else {
-    const min = number('budgetMin');
-    const max = number('budgetMax');
-    if (!Number.isFinite(min) || min < 0) errors.budgetMin = 'Nhập mức ngân sách từ 0 ₫.';
-    if (!Number.isFinite(max) || max < 0) errors.budgetMax = 'Nhập mức ngân sách đến từ 0 ₫.';
-    else if (!errors.budgetMin && max < min)
-      errors.budgetMax = 'Mức ngân sách đến phải bằng hoặc cao hơn mức bắt đầu.';
-  }
-
-  return errors;
-}
-
 function postInput(fields: FormData, postType: PostType, images: File[]): CreatePostInput {
-  const common = {
-    title: fieldValue(fields, 'title'),
-    categoryId: fieldValue(fields, 'categoryId'),
-    description: fieldValue(fields, 'description'),
-    province: fieldValue(fields, 'province'),
-    images,
-  };
-  if (postType === 'SELL') {
-    return {
-      ...common,
-      postType,
-      price: parseAmount(fieldValue(fields, 'price')),
-      condition: fieldValue(fields, 'condition'),
-      allowPhoneReveal: fields.has('allowPhoneReveal'),
-    };
-  }
   return {
-    ...common,
-    postType,
-    budgetMin: parseAmount(fieldValue(fields, 'budgetMin')),
-    budgetMax: parseAmount(fieldValue(fields, 'budgetMax')),
+    ...buildUpdatePostInput(fields, postType),
+    images,
   };
 }
 
@@ -201,8 +109,8 @@ function CreatePostForm({ client }: { client: AuthApi }) {
   const invalidFields = Object.entries(errors);
   const availableCategories = categories.kind === 'ready' ? categories.data : [];
   const categoryHintId = availableCategories.length ? undefined : 'post-categories-status';
-  const minimum = parseAmount(budgetMin);
-  const maximum = parseAmount(budgetMax);
+  const minimum = parsePostAmount(budgetMin);
+  const maximum = parsePostAmount(budgetMax);
   const validBudget =
     Number.isFinite(minimum) && Number.isFinite(maximum) && minimum >= 0 && maximum >= minimum;
 
@@ -243,7 +151,13 @@ function CreatePostForm({ client }: { client: AuthApi }) {
   }
 
   function validateFields(form: HTMLFormElement, names: FieldName[], imageCount = images.length) {
-    updateErrors(validate(new FormData(form), postType, imageCount, availableCategories), ...names);
+    updateErrors(
+      validatePostForm(new FormData(form), postType, availableCategories, {
+        imageCount,
+        requireImages: true,
+      }),
+      ...names,
+    );
   }
 
   function touchField(name: FieldName, form: HTMLFormElement | null) {
@@ -272,7 +186,7 @@ function CreatePostForm({ client }: { client: AuthApi }) {
         event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>,
       ) => {
         const input = event.currentTarget;
-        if (groupAmount && input instanceof HTMLInputElement && !formatAmountInput(input)) return;
+        if (groupAmount && input instanceof HTMLInputElement && !formatPostAmountInput(input)) return;
         const { value, form } = input;
         updateValue?.(value);
         if (!denied) setSubmitError('');
@@ -290,7 +204,7 @@ function CreatePostForm({ client }: { client: AuthApi }) {
       value,
       inputMode: 'decimal' as const,
       lang: 'vi',
-      onKeyDown: skipGroupingSeparator,
+      onKeyDown: skipPostGroupingSeparator,
     };
   }
 
@@ -337,7 +251,10 @@ function CreatePostForm({ client }: { client: AuthApi }) {
     event.preventDefault();
     if (submitRequest.current || !availableCategories.length || denied) return;
     const fields = new FormData(event.currentTarget);
-    const issues = validate(fields, postType, images.length, availableCategories);
+    const issues = validatePostForm(fields, postType, availableCategories, {
+      imageCount: images.length,
+      requireImages: true,
+    });
     const hasIssues = Object.keys(issues).length > 0;
     setSubmitError('');
     focusErrors.current = hasIssues;

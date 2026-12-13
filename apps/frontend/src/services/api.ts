@@ -98,10 +98,17 @@ export class ApiClient {
     return this.token;
   }
 
-  async requestPrivateImage(
-    resourceUrl: string,
+  private async requestPrivateBlob(
+    resourceUrl: string | undefined,
     endpoint: string,
-    imageTypes: readonly string[],
+    allowedTypes: readonly string[],
+    labels: {
+      invalidUrl: string;
+      requestFailed: string;
+      invalidMediaType: string;
+      emptyBlob: string;
+      invalidCode: string;
+    },
     signal?: AbortSignal,
   ): Promise<Blob> {
     if (!this.token) {
@@ -115,9 +122,10 @@ export class ApiClient {
         this.baseUrl,
         typeof window === 'undefined' ? undefined : window.location.origin,
       );
-      url = new URL(resourceUrl, base.origin);
+      const expectedPath = `${base.pathname.replace(/\/+$/, '')}${endpoint}`;
+      url = new URL(resourceUrl?.trim() || expectedPath, base.origin);
     } catch {
-      throw new ApiError('Invalid private image URL', 0, 'INVALID_RESOURCE_URL');
+      throw new ApiError(labels.invalidUrl, 0, 'INVALID_RESOURCE_URL');
     }
 
     const expectedPath = `${base.pathname.replace(/\/+$/, '')}${endpoint}`;
@@ -129,12 +137,12 @@ export class ApiClient {
       url.password ||
       url.hash
     ) {
-      throw new ApiError('Invalid private image URL', 0, 'INVALID_RESOURCE_URL');
+      throw new ApiError(labels.invalidUrl, 0, 'INVALID_RESOURCE_URL');
     }
 
     const response = await (this.transport ?? fetch)(url.href, {
       method: 'GET',
-      headers: { Authorization: `Bearer ${this.token}`, Accept: imageTypes.join(', ') },
+      headers: { Authorization: `Bearer ${this.token}`, Accept: allowedTypes.join(', ') },
       cache: 'no-store',
       redirect: 'error',
       credentials: 'omit',
@@ -144,22 +152,65 @@ export class ApiClient {
     if (!response.ok) {
       const payload: Partial<ApiErrorEnvelope> | null = await response.json().catch(() => null);
       const code = payload?.error?.code;
+      const message = payload?.error?.message;
       throw new ApiError(
-        'Private image request failed',
+        typeof message === 'string' && message.trim() ? message : labels.requestFailed,
         response.status,
         typeof code === 'string' ? code : 'REQUEST_FAILED',
       );
     }
 
     const mediaType = response.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase();
-    if (!mediaType || !imageTypes.includes(mediaType)) {
-      throw new ApiError('Invalid private image media type', response.status, 'INVALID_IMAGE');
+    if (!mediaType || !allowedTypes.includes(mediaType)) {
+      throw new ApiError(labels.invalidMediaType, response.status, labels.invalidCode);
     }
-    const image = await response.blob();
-    if (image.size === 0) {
-      throw new ApiError('Empty private image', response.status, 'INVALID_IMAGE');
+    const blob = await response.blob();
+    if (blob.size === 0) {
+      throw new ApiError(labels.emptyBlob, response.status, labels.invalidCode);
     }
-    return image;
+    return blob;
+  }
+
+  async requestPrivateImage(
+    resourceUrl: string,
+    endpoint: string,
+    imageTypes: readonly string[],
+    signal?: AbortSignal,
+  ): Promise<Blob> {
+    return this.requestPrivateBlob(
+      resourceUrl,
+      endpoint,
+      imageTypes,
+      {
+        invalidUrl: 'Invalid private image URL',
+        requestFailed: 'Private image request failed',
+        invalidMediaType: 'Invalid private image media type',
+        emptyBlob: 'Empty private image',
+        invalidCode: 'INVALID_IMAGE',
+      },
+      signal,
+    );
+  }
+
+  async requestPrivateAttachment(
+    resourceUrl: string | null | undefined,
+    endpoint: string,
+    allowedTypes: readonly string[],
+    signal?: AbortSignal,
+  ): Promise<Blob> {
+    return this.requestPrivateBlob(
+      resourceUrl ?? undefined,
+      endpoint,
+      allowedTypes,
+      {
+        invalidUrl: 'Invalid private attachment URL',
+        requestFailed: 'Private attachment request failed',
+        invalidMediaType: 'Invalid private attachment media type',
+        emptyBlob: 'Empty private attachment',
+        invalidCode: 'INVALID_ATTACHMENT',
+      },
+      signal,
+    );
   }
 
   /**

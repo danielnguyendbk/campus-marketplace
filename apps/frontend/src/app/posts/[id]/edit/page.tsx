@@ -16,5 +16,5 @@ export default function Page({
 }) {
   const type = searchParams.type;
   const postType = type === 'SELL' || type === 'BUY_REQUEST' ? type : undefined;
-  return <EditPostPage key={`${params.id}:${postType ?? ''}`} postType={postType} />;
+  return <EditPostPage key={`${params.id}:${postType ?? ''}`} postId={params.id} postType={postType} />;
 }

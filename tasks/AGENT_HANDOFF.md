@@ -4,6 +4,29 @@ Tài liệu này là kênh bàn giao trạng thái công việc giữa các AI A
 
 ---
 
+### Cập nhật Frontend — Nối nốt Sửa bài đăng (`PATCH /posts/:id`), Tải tệp đính kèm chat (`/content`), WebSocket Realtime (`/ws`) & Port Dev `3001` (2026-12-13)
+
+- **Branch:** `fix/fe-wire-remaining-apis` (tạo từ `develop` tại `4c7b072`; phạm vi Frontend `apps/frontend/`, root `pnpm-lock.yaml` & `tasks/AGENT_HANDOFF.md`).
+- **Nội dung đã triển khai:**
+  1. **Sửa nội dung bài đăng (`CMP-11` / `GAP-07`):**
+     - Tách helper dùng chung `apps/frontend/src/features/posts/post-form-helpers.ts` (định dạng tiền tệ, validate, build payload) cho cả `CreatePostPage` và `EditPostPage`.
+     - Bổ sung `updatePost` (`PATCH /posts/:id`) trong `apps/frontend/src/features/posts/api.ts` và `apps/frontend/src/features/auth/api.ts`; truyền `postId` từ `apps/frontend/src/app/posts/[id]/edit/page.tsx`.
+     - `EditPostPage` (`apps/frontend/src/features/posts/components/edit-post-page.tsx`) tải `GET /posts/:id` và `GET /categories`, kiểm tra quyền sở hữu và trạng thái `ACTIVE`/`HIDDEN` (khóa chỉnh sửa nếu `SOLD`/`CLOSED`), gửi `PATCH /posts/:id` theo đúng trường `SELL` hoặc `BUY_REQUEST`.
+  2. **Xem / tải tệp đính kèm chat từ server (`CMP-16` / `GAP-05`):**
+     - Hợp nhất cơ chế tải tài nguyên riêng tư `requestPrivateBlob` trong `apps/frontend/src/services/api.ts` (bổ sung `requestPrivateAttachment` kèm `Authorization: Bearer ...` và kiểm tra origin/path/MIME).
+     - Bổ sung `downloadAttachment` trong `apps/frontend/src/features/chat/api.ts` & `auth/api.ts`; nối vào `RestConversationThread` và `AttachmentCard` (`conversation-thread.tsx`) hỗ trợ nút `Xem tệp` / `Tải xuống` và chuyển sang trạng thái hết hạn khi server trả `409 ATTACHMENT_EXPIRED`.
+  3. **Tích hợp WebSocket Realtime (`/ws`, `GAP-03`):**
+     - Cài `socket.io-client@^4.8.4` vào `@campus/frontend`, bổ sung `apps/frontend/src/features/realtime/client.ts` kết nối `path: '/ws'` qua `auth: { token }` (chỉ kích hoạt cho phiên `live` `APPROVED`/`ADMIN`).
+     - Nối `message.created` (kèm `join_conversation`/`leave_conversation`) vào `RestConversationThread`, `notification.created` vào `NotificationsPage`, `report.updated` vào `MyReportsPage` & `SellerReportPage`, và tự động thu hồi phiên khi server phát `error` `UNAUTHORIZED`/`ACCOUNT_SUSPENDED`.
+  4. **Tránh đụng cổng khi dev local:** Cập nhật script `dev` của `apps/frontend/package.json` thành `next dev -p 3001` (khớp `CORS_ORIGIN` trong `.env` và tách khỏi Backend cổng `3000`).
+- **Kiểm chứng Frontend (sau chỉnh sửa):**
+  - `pnpm --filter @campus/frontend lint`: **PASS** (0 warnings, 0 errors).
+  - `pnpm --filter @campus/frontend typecheck`: **PASS**.
+  - `pnpm --filter @campus/frontend test`: **PASS 151/151 tests** trên 4 file (gồm 4 test mới trong `src/test/wire-remaining-apis.test.tsx`).
+  - `pnpm --filter @campus/frontend build`: **PASS** (`next build` 20/20 routes).
+
+---
+
 ### Cập nhật Backend & OpenAPI — Triage & Sửa Lỗi UAT (`GAP-04`, `GAP-05`, `GAP-07`, `GAP-08`, `GAP-10`, `GAP-11`) & Đồng bộ API Tìm kiếm/Sửa tin (2026-12-13)
 
 - **Người thực hiện:** Quốc Thái Nguyễn (`BE-01` — Backend Tech Lead).

@@ -1,4 +1,5 @@
 import { ApiError, type ApiClient } from '../../services/api';
+import { chatAttachmentMimeTypes } from './mock-conversations';
 import type {
   ChatAttachment,
   ChatConversation,
@@ -8,6 +9,7 @@ import type {
 } from './types';
 
 const conversationsPath = '/conversations';
+const attachmentDownloadTypes = [...chatAttachmentMimeTypes, 'application/octet-stream'] as const;
 
 function invalidChatResponse(): ApiError {
   return new ApiError('Invalid chat response', 200, 'INVALID_RESPONSE_DATA');
@@ -79,7 +81,7 @@ function readAttachment(value: unknown): ChatAttachment {
   return { id, fileName, mimeType, sizeBytes, status, downloadUrl, expiresAt };
 }
 
-function readMessage(value: unknown, expectedConversationId: string): ChatMessage {
+export function readChatMessage(value: unknown, expectedConversationId: string): ChatMessage {
   if (!isRecord(value)) throw invalidChatResponse();
   const { id, conversationId, senderId, type, content, attachment, createdAt, expiresAt } = value;
   if (
@@ -146,7 +148,7 @@ export function createChatApi(client: ApiClient) {
         withPagination(messagesPath(conversationId), pagination),
         { method: 'GET', cache: 'no-store', signal },
       );
-      return { ...page, data: page.data.map((message) => readMessage(message, conversationId)) };
+      return { ...page, data: page.data.map((message) => readChatMessage(message, conversationId)) };
     },
     async sendTextMessage(
       conversationId: string,
@@ -158,7 +160,7 @@ export function createChatApi(client: ApiClient) {
         body: JSON.stringify({ content }),
         signal,
       });
-      const message = readMessage(data, conversationId);
+      const message = readChatMessage(data, conversationId);
       if (message.type !== 'TEXT') throw invalidChatResponse();
       return message;
     },
@@ -173,9 +175,23 @@ export function createChatApi(client: ApiClient) {
         `${conversationsPath}/${encodeURIComponent(conversationId)}/attachments`,
         { method: 'POST', body, signal },
       );
-      const message = readMessage(data, conversationId);
+      const message = readChatMessage(data, conversationId);
       if (message.type !== 'ATTACHMENT' || !message.attachment) throw invalidChatResponse();
       return message;
+    },
+    downloadAttachment(
+      conversationId: string,
+      attachmentId: string,
+      downloadUrl?: string | null,
+      signal?: AbortSignal,
+    ): Promise<Blob> {
+      const endpoint = `${conversationsPath}/${encodeURIComponent(conversationId)}/attachments/${encodeURIComponent(attachmentId)}/content`;
+      return client.requestPrivateAttachment(
+        downloadUrl,
+        endpoint,
+        attachmentDownloadTypes,
+        signal,
+      );
     },
   };
 }

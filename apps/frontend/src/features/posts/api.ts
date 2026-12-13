@@ -8,6 +8,7 @@ import type {
   PostImage,
   PostStatus,
   PostStatusChange,
+  UpdatePostInput,
 } from './types';
 
 const postIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -192,6 +193,42 @@ export function createPostsApi(client: ApiClient) {
         await client.request<unknown>(`/posts/${id}`, { method: 'GET', cache: 'no-store', signal }),
       );
       if (detail.id.toLowerCase() !== id.toLowerCase()) throw invalidPost();
+      return detail;
+    },
+    async updatePost(id: string, input: UpdatePostInput, signal?: AbortSignal): Promise<PostDetail> {
+      if (!postIdPattern.test(id)) {
+        throw new ApiError('Invalid post ID', 400, 'VALIDATION_FAILED');
+      }
+      const payload =
+        input.postType === 'SELL'
+          ? {
+              title: input.title.trim(),
+              description: input.description.trim(),
+              categoryId: input.categoryId,
+              province: input.province.trim(),
+              price: input.price,
+              condition: input.condition.trim(),
+              allowPhoneReveal: input.allowPhoneReveal,
+            }
+          : {
+              title: input.title.trim(),
+              description: input.description.trim(),
+              categoryId: input.categoryId,
+              province: input.province.trim(),
+              budgetMin: input.budgetMin,
+              budgetMax: input.budgetMax,
+            };
+      const detail = postDetail(
+        await client.request<unknown>(`/posts/${id}`, {
+          method: 'PATCH',
+          body: JSON.stringify(payload),
+          cache: 'no-store',
+          signal,
+        }),
+      );
+      if (detail.id.toLowerCase() !== id.toLowerCase() || detail.postType !== input.postType) {
+        throw invalidPost();
+      }
       return detail;
     },
     async listMyPosts(filter: MyPostFilter, page: number, signal?: AbortSignal, limit = 20) {

@@ -6,6 +6,7 @@ import { createMarketplaceApi } from '../marketplace/api';
 import { createPostsApi } from '../posts/api';
 import { createReportsApi } from '../reports/api';
 import { createNotificationsApi } from '../notifications/api';
+import { createRealtimeClient, type RealtimeSocketFactory } from '../realtime/client';
 import {
   canPublishMarketplacePosts,
   canReadMarketplacePosts,
@@ -23,7 +24,11 @@ import {
 export const AUTH_MODE: AuthMode =
   process.env.NEXT_PUBLIC_AUTH_API_MODE === 'mock' ? 'mock' : 'live';
 
-export function createAuthApi(mode: AuthMode = 'live', transport?: ApiTransport) {
+export function createAuthApi(
+  mode: AuthMode = 'live',
+  transport?: ApiTransport,
+  realtimeFactory?: RealtimeSocketFactory,
+) {
   const client =
     transport || mode === 'mock'
       ? new ApiClient(API_BASE_URL, transport ?? createAuthMockAdapter())
@@ -40,6 +45,14 @@ export function createAuthApi(mode: AuthMode = 'live', transport?: ApiTransport)
   const reports = createReportsApi(client);
   const notifications = createNotificationsApi(client);
   const notify = () => listeners.forEach((listener) => listener());
+  const realtime = createRealtimeClient({
+    baseUrl: API_BASE_URL,
+    enabled: mode === 'live' && !transport,
+    socketFactory: realtimeFactory,
+    onSessionRevoked: () => {
+      clearSession();
+    },
+  });
   function clearSession() {
     clearTimeout(expiration);
     sessionVersion += 1;
@@ -47,6 +60,7 @@ export function createAuthApi(mode: AuthMode = 'live', transport?: ApiTransport)
     conversationPosts.clear();
     reportInteractions.clear();
     client.setToken(null);
+    realtime.syncSession(null);
     notify();
   }
   function isCurrentRequest(version: number, signal?: AbortSignal) {
@@ -111,6 +125,7 @@ export function createAuthApi(mode: AuthMode = 'live', transport?: ApiTransport)
     clearTimeout(expiration);
     currentSession = result;
     client.setToken(result.accessToken);
+    realtime.syncSession(result);
     expiration = setTimeout(clearSession, Math.min(result.expiresIn * 1000, 2_147_483_647));
     notify();
     return result;
@@ -118,6 +133,18 @@ export function createAuthApi(mode: AuthMode = 'live', transport?: ApiTransport)
   return {
     mode,
     clearSession,
+    subscribeConversationMessages(
+      conversationId: string,
+      listener: Parameters<typeof realtime.subscribeConversationMessages>[1],
+    ) {
+      const version = sessionVersion;
+      return realtime.subscribeConversationMessages(conversationId, (message) => {
+        rememberMessage(conversationId, version);
+        listener(message);
+      });
+    },
+    subscribeNotifications: realtime.subscribeNotifications,
+    subscribeReportUpdates: realtime.subscribeReportUpdates,
     getSession: () => currentSession,
     subscribe: (listener: () => void) => {
       listeners.add(listener);
@@ -222,6 +249,10 @@ export function createAuthApi(mode: AuthMode = 'live', transport?: ApiTransport)
       requireMarketplaceSession();
       return posts.getPostDetail(...args);
     },
+    async updatePost(...args: Parameters<typeof posts.updatePost>) {
+      requirePublishingSession();
+      return posts.updatePost(...args);
+    },
     async listMyPosts(...args: Parameters<typeof posts.listMyPosts>) {
       requirePublishingSession();
       return posts.listMyPosts(...args);
@@ -271,6 +302,10 @@ export function createAuthApi(mode: AuthMode = 'live', transport?: ApiTransport)
       const result = await chat.sendAttachment(...args);
       rememberMessage(result.conversationId, version, args[2]);
       return result;
+    },
+    async downloadAttachment(...args: Parameters<typeof chat.downloadAttachment>) {
+      requirePublishingSession();
+      return chat.downloadAttachment(...args);
     },
     hasReportInteraction(postId: string) {
       return reportInteractions.has(postId.toLowerCase());
@@ -343,6 +378,7 @@ export function createAuthApi(mode: AuthMode = 'live', transport?: ApiTransport)
             ...currentSession,
             user: { ...currentSession.user, verificationStatus: state.status },
           };
+          realtime.syncSession(currentSession);
           notify();
         }
       }
@@ -358,6 +394,7 @@ export function createAuthApi(mode: AuthMode = 'live', transport?: ApiTransport)
             ...currentSession,
             user: { ...currentSession.user, verificationStatus: state.status },
           };
+          realtime.syncSession(currentSession);
           notify();
         }
       }

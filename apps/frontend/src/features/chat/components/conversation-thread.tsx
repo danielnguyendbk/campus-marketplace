@@ -25,11 +25,19 @@ const listingStatusLabels: Record<PostStatus, string> = {
   CLOSED: 'Đã đóng',
 };
 
-type ThreadAttachment = Partial<Pick<ChatAttachment, 'sizeBytes' | 'status'>> & {
+type ThreadAttachment = Partial<Pick<ChatAttachment, 'sizeBytes' | 'status' | 'mimeType'>> & {
   fileName: string;
   expiresAt?: string;
   blob?: Blob;
+  onDownload?: () => Promise<Blob>;
 };
+
+function isViewableMime(mimeType: string | undefined): boolean {
+  return Boolean(
+    mimeType &&
+      (mimeType.startsWith('image/') || ['application/pdf', 'text/plain'].includes(mimeType)),
+  );
+}
 
 type ThreadMessage = {
   id: string;
@@ -83,24 +91,82 @@ function AttachmentCard({
   onRemove?: () => void;
   removeDisabled?: boolean;
 }) {
-  const { fileName, sizeBytes } = attachment;
+  const { fileName, sizeBytes, onDownload } = attachment;
+  const [downloadedBlob, setDownloadedBlob] = useState<Blob>();
+  const [downloading, setDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState<string>();
+  const [markedExpired, setMarkedExpired] = useState(false);
+  const mounted = useRef(true);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
   const isExpiredOrDeleted =
+    markedExpired ||
     attachment.status === 'EXPIRED' ||
     attachment.status === 'DELETED' ||
     expirationTime(attachment.expiresAt) <= now;
-  const blob = attachment.status === 'ACTIVE' && !isExpiredOrDeleted ? attachment.blob : undefined;
+  const activeBlob = attachment.blob ?? downloadedBlob;
+  const blob = attachment.status === 'ACTIVE' && !isExpiredOrDeleted ? activeBlob : undefined;
   const [preview, setPreview] = useState<{ blob: Blob; url: string }>();
   const url = preview?.blob === blob ? preview?.url : undefined;
-  const canView =
-    blob &&
-    (blob.type.startsWith('image/') || ['application/pdf', 'text/plain'].includes(blob.type));
+  const effectiveMime = blob?.type || attachment.mimeType;
+  const canView = Boolean(blob ? isViewableMime(blob.type) : isViewableMime(effectiveMime));
 
   useEffect(() => {
     if (!blob || typeof URL.createObjectURL !== 'function') return;
-    const url = URL.createObjectURL(blob);
-    setPreview({ blob, url });
-    return () => URL.revokeObjectURL(url);
+    const objectUrl = URL.createObjectURL(blob);
+    setPreview({ blob, url: objectUrl });
+    return () => URL.revokeObjectURL(objectUrl);
   }, [blob]);
+
+  async function fetchAndDeliver(mode: 'open' | 'save') {
+    if (!onDownload || downloading || isExpiredOrDeleted) return;
+    setDownloadError(undefined);
+    setDownloading(true);
+    try {
+      const nextBlob = downloadedBlob ?? (await onDownload());
+      if (!mounted.current) return;
+      setDownloadedBlob(nextBlob);
+      if (typeof URL.createObjectURL === 'function') {
+        const objectUrl = URL.createObjectURL(nextBlob);
+        if (mode === 'save') {
+          const anchor = document.createElement('a');
+          anchor.href = objectUrl;
+          anchor.download = fileName;
+          anchor.rel = 'noopener noreferrer';
+          document.body.appendChild(anchor);
+          anchor.click();
+          anchor.remove();
+        } else {
+          window.open(objectUrl, '_blank', 'noopener,noreferrer');
+        }
+        window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
+      }
+    } catch (error) {
+      if (!mounted.current) return;
+      const err = error as { status?: number; code?: string; message?: string };
+      if (err?.code === 'ATTACHMENT_EXPIRED' || err?.status === 409) {
+        setMarkedExpired(true);
+        return;
+      }
+      setDownloadError(
+        typeof err?.message === 'string' && err.message.trim()
+          ? err.message
+          : 'Không thể tải tệp đính kèm.',
+      );
+    } finally {
+      if (mounted.current) setDownloading(false);
+    }
+  }
+
+  const canFetchFromServer = Boolean(
+    !onRemove && !url && attachment.status === 'ACTIVE' && !isExpiredOrDeleted && onDownload,
+  );
 
   return (
     <div className={styles.attachmentCard}>
@@ -118,8 +184,13 @@ function AttachmentCard({
         <strong>{fileName}</strong>
         {sizeBytes !== undefined && <span>{attachmentSize(sizeBytes)}</span>}
         {isExpiredOrDeleted && <span className={styles.expiredFile}>Tệp đã hết hạn lưu trữ</span>}
+        {downloadError && (
+          <span className={styles.expiredFile} role="alert">
+            {downloadError}
+          </span>
+        )}
       </div>
-      {(url || onRemove) && (
+      {(url || onRemove || canFetchFromServer) && (
         <div className={styles.attachmentActions}>
           {url && canView && (
             <a
@@ -135,6 +206,26 @@ function AttachmentCard({
             <a href={url} download={fileName} aria-label={`Tải tệp ${fileName}`}>
               Tải xuống
             </a>
+          )}
+          {canFetchFromServer && canView && (
+            <button
+              type="button"
+              disabled={downloading}
+              aria-label={`Xem tệp ${fileName}`}
+              onClick={() => void fetchAndDeliver('open')}
+            >
+              {downloading ? 'Đang tải…' : 'Xem tệp'}
+            </button>
+          )}
+          {canFetchFromServer && (
+            <button
+              type="button"
+              disabled={downloading}
+              aria-label={`Tải tệp ${fileName}`}
+              onClick={() => void fetchAndDeliver('save')}
+            >
+              {downloading ? 'Đang tải…' : 'Tải xuống'}
+            </button>
           )}
           {onRemove && (
             <button type="button" onClick={onRemove} disabled={removeDisabled}>
