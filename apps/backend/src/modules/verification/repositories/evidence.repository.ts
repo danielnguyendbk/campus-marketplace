@@ -34,7 +34,7 @@ export class EvidenceRepository extends BaseRepository<StudentEvidenceRow> {
       SELECT "id", "user_id", "card_image_ref", "submitted_at", "reviewed_by", "reviewed_at", "reason"
       FROM "student_evidences"
       WHERE "user_id" = $1
-      ORDER BY "submitted_at" DESC
+      ORDER BY "submitted_at" DESC, "id" DESC
       LIMIT 1;
     `;
     const res = await this.executeQuery<StudentEvidenceRow>(sql, [userId], client);

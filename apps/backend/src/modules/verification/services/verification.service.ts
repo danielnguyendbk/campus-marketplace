@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -248,14 +249,6 @@ export class VerificationService {
     dto: ReviewVerificationDto,
     admin: AuthenticatedUser,
   ): Promise<AdminVerification> {
-    const row = await this.evidenceRepository.getVerificationDetailById(verificationId);
-    if (!row) {
-      throw new NotFoundException({
-        code: 'VERIFICATION_NOT_FOUND',
-        message: 'Không tìm thấy hồ sơ xác minh.',
-      });
-    }
-
     if (dto.decision === 'REJECTED' && (!dto.reason || !dto.reason.trim())) {
       throw new BadRequestException({
         code: 'VALIDATION_FAILED',
@@ -267,6 +260,31 @@ export class VerificationService {
     const trimmedReason = dto.reason?.trim();
 
     await this.postgresService.withTransaction(async (client) => {
+      const row = await this.evidenceRepository.getVerificationDetailById(verificationId, client);
+      if (!row) {
+        throw new NotFoundException({
+          code: 'VERIFICATION_NOT_FOUND',
+          message: 'Không tìm thấy hồ sơ xác minh.',
+        });
+      }
+
+      // Guard GAP-11: Reject direct review of superseded (older) submissions
+      const latestEvidence = await this.evidenceRepository.getLatestByUserId(row.user_id, client);
+      if (latestEvidence && latestEvidence.id !== verificationId) {
+        throw new ConflictException({
+          code: 'SUPERSEDED_VERIFICATION',
+          message:
+            'Hồ sơ xác minh này đã bị thay thế bởi lần nộp mới hơn. Vui lòng xét duyệt hồ sơ mới nhất.',
+        });
+      }
+
+      if (row.verification_status !== 'PENDING' || row.reviewed_at !== null) {
+        throw new ConflictException({
+          code: 'INVALID_VERIFICATION_STATUS',
+          message: 'Hồ sơ xác minh không ở trạng thái chờ duyệt (PENDING) hoặc đã được xử lý.',
+        });
+      }
+
       await this.evidenceRepository.updateReviewStatus(
         {
           verificationId,
