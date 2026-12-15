@@ -219,7 +219,7 @@
 
 .row {
   display: grid;
-  grid-template-columns: clamp(116px, 13vw, 182px) minmax(0, 1fr) minmax(118px, max-content) minmax(240px, 28%);
+  grid-template-columns: clamp(116px, 13vw, 182px) minmax(0, 1fr) 156px minmax(260px, 340px);
   align-items: center;
   gap: 10px clamp(12px, 1.5vw, 20px);
   padding: 10px 13px;
@@ -254,7 +254,7 @@
 
 .rowBody h2 {
   font-size: clamp(16px, 1.45vw, 21px);
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.3;
 }
 

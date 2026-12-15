@@ -234,10 +234,13 @@
   font-size: 13px;
 }
 .account > span {
-  max-width: 15ch;
+  max-width: 24ch;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.adminTopbar .account > span {
+  max-width: none;
 }
 .publishLink,
 .account button {
@@ -468,13 +471,13 @@
 }
 .feedTitle {
   font-size: clamp(29px, 4.5vw, 44px);
-  font-weight: 800;
-  letter-spacing: -0.045em;
-  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.16;
 }
 .heroInner .feedTitle {
-  font-size: clamp(34px, 4.1vw, 60px);
-  line-height: 1.08;
+  font-size: clamp(34px, 4.1vw, 56px);
+  line-height: 1.12;
 }
 .heroInner h1 span {
   display: block;
@@ -971,6 +974,12 @@
   background: #fff;
   color: var(--market-ink);
   font: inherit;
+  font-size: 14px;
+  font-weight: 400;
+}
+.searchProvince button[aria-haspopup='dialog'] {
+  font-size: 14px;
+  font-weight: 400;
 }
 .searchFilterForm .textButton {
   justify-self: start;

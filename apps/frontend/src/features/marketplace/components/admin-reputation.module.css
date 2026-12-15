@@ -2,9 +2,10 @@
   --reputation-ink: #182538;
   --reputation-muted: #526172;
   --reputation-line: #e0e5eb;
+  --reputation-control-border: #72899a;
   --reputation-action: #15466a;
-  max-width: 1360px;
-  margin-inline: auto;
+  max-width: 100%;
+  margin-inline: 0;
   color: var(--reputation-ink);
 }
 
@@ -15,7 +16,7 @@
 .heading h1 {
   font-size: clamp(27px, 3.4vw, 38px);
   line-height: 1.15;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.025em;
 }
 
 .panel {
@@ -44,8 +45,8 @@
 .sellerFilter input,
 .button,
 .primaryButton {
-  min-height: 40px;
-  border: 1px solid var(--reputation-line);
+  min-height: 44px;
+  border: 1px solid var(--reputation-control-border);
   border-radius: 8px;
   background: #fff;
   color: var(--reputation-ink);
@@ -56,11 +57,13 @@
 .sellerFilter input {
   width: 100%;
   padding-inline: 10px;
+  font-weight: 400;
 }
 
 .button,
 .primaryButton {
-  padding-inline: 12px;
+  padding-inline: 14px;
+  font-weight: 600;
   cursor: pointer;
 }
 

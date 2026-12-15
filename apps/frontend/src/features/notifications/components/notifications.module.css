@@ -1,13 +1,13 @@
 .page {
-  max-width: 840px;
-  margin-inline: auto;
+  max-width: 100%;
+  margin-inline: 0;
 }
 
 .page h1 {
   margin-bottom: 18px;
   font-size: clamp(28px, 4vw, 38px);
   line-height: 1.15;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.025em;
 }
 
 .panel {
@@ -64,9 +64,15 @@
 }
 
 .readButton {
-  background: var(--campus-surface);
-  color: var(--market-muted);
+  border-color: #9cb3c4;
+  background: #fff;
+  color: var(--campus-primary);
   cursor: pointer;
+}
+
+.readButton:hover:not(:disabled) {
+  border-color: var(--campus-primary);
+  background: var(--campus-surface);
 }
 
 .readButton:disabled {
