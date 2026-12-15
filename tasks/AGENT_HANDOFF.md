@@ -4,6 +4,18 @@ Tài liệu này là kênh bàn giao trạng thái công việc giữa các AI A
 
 ---
 
+### Cập nhật Backend — Sửa `DEF-001`: Lỗi SQL `UPDATE "posts" p SET p."status"` trả 500 khi đổi trạng thái tin (2026-12-15)
+
+- **Branch:** `fix/be-def-001-post-status-sql` (tạo từ `develop` tại `5ed3075`).
+- **Nguyên nhân & Bản sửa:**
+  - `PostRepository.updatePostStatus` (`apps/backend/src/modules/posts/repositories/post.repository.ts`) dùng cú pháp `SET p."status" = $1, p."updated_at" = clock_timestamp()` (có table alias `p.` ở vế `SET` của câu `UPDATE`). PostgreSQL cấm gán alias trước tên cột trong `SET` (lỗi `42703: column "p" of relation "posts" does not exist`), làm cả 4 endpoint `hide`, `activate`, `sold`, `close` trả `500 INTERNAL_SERVER_ERROR` trên DB thật (`DEF-001`, `CMP-11` / `SUP-05`).
+  - Đã bỏ alias `p.` trong vế `SET` (`"status"`, `"updated_at"`, `"ended_at"`, `"close_reason"`), giữ nguyên `WHERE p."id" = $2 AND p."deleted_at" IS NULL`, và cập nhật regression assertion trong `apps/backend/src/modules/posts/repositories/post.repository.spec.ts`.
+- **Kiểm chứng cục bộ:**
+  - `post.repository.spec.ts`: **PASS 6/6 tests**.
+  - `pnpm --filter @campus/backend lint` & `typecheck`: **PASS**.
+
+---
+
 ### Cập nhật Môi trường UAT Cô lập — Project Supabase `campus-marketplace-uat` (`cistetlwtshhykbwmnik`), Tách Storage & `db:bootstrap:uat` (2026-12-13)
 
 - **Branch:** `fix/be-uat-isolation-and-tls` (tạo từ `develop` tại `51978df`).

@@ -190,7 +190,13 @@ describe('PostRepository', () => {
     expect(res).not.toBeNull();
     expect(res?.status).toBe('CLOSED');
     expect(queryMock).toHaveBeenCalledTimes(1);
-    expect(queryMock.mock.calls[0][0]).toContain('UPDATE "posts" p');
-    expect(queryMock.mock.calls[0][0]).toContain('p."status" = $1');
+    const executedSql = queryMock.mock.calls[0][0] as string;
+    expect(executedSql).toContain('UPDATE "posts" p');
+    expect(executedSql).toContain('SET "status" = $1, "updated_at" = clock_timestamp()');
+    expect(executedSql).toContain('"ended_at" = $3');
+    expect(executedSql).toContain('"close_reason" = $4');
+    // PostgreSQL forbids table-qualified column names in UPDATE ... SET targets (DEF-001).
+    const setSection = executedSql.split('WHERE')[0] ?? '';
+    expect(setSection).not.toContain('p."');
   });
 });

@@ -226,7 +226,7 @@ class InMemoryPostgresForRetention {
     // PostLifecycleService.updatePostStatus (hide / activate / sold / close).
     if (
       normalized.startsWith('UPDATE "posts" p') &&
-      normalized.includes('p."status" = $1')
+      normalized.includes('SET "status" = $1')
     ) {
       const post = this.posts.get(String(params[1]));
       if (!post) return { rows: [] };
@@ -234,13 +234,13 @@ class InMemoryPostgresForRetention {
       post.status = String(params[0]) as FakePostRecord['status'];
       post.updated_at = new Date();
 
-      const endedAtMatch = normalized.match(/p\."ended_at" = \$(\d+)/);
+      const endedAtMatch = normalized.match(/"ended_at" = \$(\d+)/);
       if (endedAtMatch) {
         const value = params[Number(endedAtMatch[1]) - 1];
         post.ended_at = value ? new Date(String(value)) : null;
       }
 
-      const closeReasonMatch = normalized.match(/p\."close_reason" = \$(\d+)/);
+      const closeReasonMatch = normalized.match(/"close_reason" = \$(\d+)/);
       if (closeReasonMatch) {
         post.close_reason = (params[Number(closeReasonMatch[1]) - 1] as string) ?? null;
       }
