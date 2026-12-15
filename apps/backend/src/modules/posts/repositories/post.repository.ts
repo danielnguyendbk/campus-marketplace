@@ -314,16 +314,16 @@ export class PostRepository extends BaseRepository<PostRow> {
     client?: PoolClient,
   ): Promise<PostRow | null> {
     const params: unknown[] = [status, postId];
-    let setSql = `p."status" = $1, p."updated_at" = clock_timestamp()`;
+    let setSql = `"status" = $1, "updated_at" = clock_timestamp()`;
 
     if (options?.endedAt !== undefined) {
       params.push(options.endedAt);
-      setSql += `, p."ended_at" = $${params.length}`;
+      setSql += `, "ended_at" = $${params.length}`;
     }
 
     if (options?.closeReason !== undefined) {
       params.push(options.closeReason);
-      setSql += `, p."close_reason" = $${params.length}`;
+      setSql += `, "close_reason" = $${params.length}`;
     }
 
     const res = await this.executeQuery<PostRow>(
