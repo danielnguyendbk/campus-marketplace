@@ -4,6 +4,25 @@ Tài liệu này là kênh bàn giao trạng thái công việc giữa các AI A
 
 ---
 
+### Cập nhật Frontend & UAT Assets — Chuẩn hóa font tiếng Việt (`Be Vietnam Pro`), căn thẳng bố cục và ảnh mẫu AI (2026-12-15)
+
+- **Branch:** `fix/fe-fonts-alignment-and-ai-images` (tạo từ `develop` tại `ab456d4`).
+- **Nội dung đã triển khai:**
+  1. **Font tiếng Việt & Favicon (`apps/frontend/src/app/`):**
+     - Nạp `Be_Vietnam_Pro` (`subsets: ['latin', 'vietnamese']`) qua `next/font/google` trong `layout.tsx`, áp dụng toàn site qua `App.css`, bổ sung `button, input, select, textarea { font: inherit; }` và `-webkit-font-smoothing: antialiased`.
+     - Làm dịu `font-weight: 700` và `letter-spacing: -0.025em` cho các tiêu đề lớn (`auth.module.css`, `marketplace.module.css`, `create-post.module.css`, `notifications.module.css`, `admin-reputation.module.css`) giúp dấu tiếng Việt hiển thị thanh thoát; chuẩn hóa `font: inherit` trên nút toggle mật khẩu và cố định `font-weight: 400; font-size: 14px` cho input/select/nút chọn địa phương trong bộ lọc `/search` & `/admin/audit-logs`.
+     - Thêm `apps/frontend/src/app/icon.svg` để loại bỏ lỗi `404 /favicon.ico`.
+  2. **Căn lề & đồng bộ bố cục đa trang:**
+     - `create-post.module.css`: căn thẳng `.page` theo bề rộng container chung, bổ sung fallback `#72899a` cho `--post-control-border` trên `.provinceTrigger` (sửa lỗi mất viền ở `/search`), chuẩn hóa `.secondaryAction` thành nút phụ căn giữa không gạch chân (`Xem chi tiết tin` trên `/posts/[id]/edit`), và căn đều đáy 3 card hàng trên + kéo rộng `Mô tả` khớp 3 cột với `Tin tìm mua phù hợp` trên `/posts/[id]`.
+     - `my-posts.module.css`: cố định bề rộng cột trạng thái (`156px`) và cột nút thao tác (`minmax(260px, 340px)`) trên desktop để vạch chia `|` và badge trạng thái thẳng hàng giữa các dòng 2 nút và 3 nút.
+     - `notifications.module.css`: căn trái `.page` đồng bộ với header Marketplace & breadcrumb Admin; đổi nền nút `.readButton` sang `#fff` với viền `#9cb3c4` để nổi bật trên nền dòng chưa đọc.
+     - `admin-verification.module.css` & `admin-reputation.module.css` & `marketplace.module.css`: mở rộng tên Admin trong `.adminTopbar`, sửa specificity `.actionColumn`, kéo đều chiều cao đáy card `Thông tin sinh viên` & `Ảnh minh chứng`, căn trái `/admin/audit-logs` đồng bộ breadcrumb và nâng chiều cao control lên `44px`.
+     - `chat.module.css` & `rest-conversation-thread.tsx`: chuẩn hóa `textarea` cao đúng `44px` bằng nút `Đính kèm`/`Gửi` và tách `.historyBar` + `.historyButton` gọn cho nút `Tải lại lịch sử`.
+  3. **Ảnh mẫu AI cho môi trường UAT (`uploads-uat/`, `storage/uat-private/` — không commit):**
+     - Thay toàn bộ ảnh placeholder 1×1 trên môi trường UAT local bằng ảnh AI 800×600 PNG đúng ngữ cảnh từng mục (`Giáo trình`, `Keychron K2`, `Màn hình Dell`, và thẻ sinh viên demo `DEMO SAMPLE CARD - UAT ONLY` / `N23DCCN901`), đồng thời giữ nguyên hồ sơ `retest.e1e2` ở trạng thái `PENDING`.
+
+---
+
 ### Cập nhật Backend — Sửa `DEF-001`: Lỗi SQL `UPDATE "posts" p SET p."status"` trả 500 khi đổi trạng thái tin (2026-12-15)
 
 - **Branch:** `fix/be-def-001-post-status-sql` (tạo từ `develop` tại `5ed3075`).

@@ -3,8 +3,8 @@
   --post-border: #d8e4ed;
   --post-control-border: #72899a;
   --post-error: var(--campus-danger);
-  max-width: 1120px;
-  margin-inline: auto;
+  max-width: 100%;
+  margin-inline: 0;
 }
 
 .page :is(a, button, input, select, textarea, [tabindex]):focus-visible {
@@ -26,7 +26,7 @@
   margin: 8px 0 16px;
   font-size: clamp(2rem, 4vw, 2.75rem);
   line-height: 1.15;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.025em;
 }
 
 .form {
@@ -193,11 +193,12 @@
   width: 100%;
   min-height: 44px;
   padding: 9px 11px;
-  border: 1px solid var(--post-control-border);
+  border: 1px solid var(--post-control-border, #72899a);
   border-radius: 8px;
   background: #fff;
   color: inherit;
   font: inherit;
+  font-weight: 400;
   text-align: start;
   cursor: pointer;
 }
@@ -799,13 +800,20 @@
 }
 
 .secondaryAction {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   min-height: 44px;
-  padding: 8px 12px;
-  border: 1px solid var(--post-control-border);
+  padding: 8px 14px;
+  border: 1px solid var(--post-control-border, #72899a);
   border-radius: 8px;
   background: #fff;
   color: var(--campus-primary);
   font: inherit;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
   cursor: pointer;
 }
 
@@ -837,7 +845,7 @@
 @media (min-width: 761px) {
   .listingLayout {
     grid-template-areas: 'summary' 'description';
-    align-items: start;
+    align-items: stretch;
   }
 
   .listingLayout[data-has-images='false'][data-has-seller='false'] {
@@ -894,7 +902,7 @@
   .listingLayout[data-has-images='true'][data-has-seller='true'] {
     grid-template-areas:
       'gallery summary seller'
-      'description description seller';
+      'description description description';
     grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(224px, 0.8fr);
   }
 }

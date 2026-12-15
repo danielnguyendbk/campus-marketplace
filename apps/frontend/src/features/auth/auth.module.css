@@ -74,9 +74,9 @@
 .headline {
   max-width: 12ch;
   font-size: clamp(34px, 4.5vw, 54px);
-  font-weight: 800;
-  letter-spacing: -0.045em;
-  line-height: 1.07;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.12;
 }
 .introDescription {
   max-width: 34ch;
@@ -112,9 +112,9 @@
 .formTitle {
   color: var(--auth-ink);
   font-size: clamp(28px, 3.2vw, 38px);
-  font-weight: 800;
-  letter-spacing: -0.04em;
-  line-height: 1.16;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.18;
   overflow-wrap: anywhere;
 }
 .formTitle:focus {
@@ -425,6 +425,7 @@
   border-radius: 7px;
   background: transparent;
   color: var(--campus-primary);
+  font: inherit;
   cursor: pointer;
 }
 .passwordToggle:hover:not(:disabled) {
