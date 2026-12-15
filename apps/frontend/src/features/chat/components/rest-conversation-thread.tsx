@@ -4,7 +4,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ApiError } from '../../../services/api';
 import type { AuthApi } from '../../auth/api';
 import { marketplaceError } from '../../marketplace/api';
-import marketplaceStyles from '../../marketplace/marketplace.module.css';
 import type { PostDetail } from '../../posts/types';
 import type { ChatConversation, ChatMessage } from '../types';
 import { ConversationThread, type ConversationView, type SendDraft } from './conversation-thread';
@@ -294,7 +293,7 @@ export function RestConversationThread({
       onSend={sendDraft}
       actions={actions}
       historyActions={
-        <div className={styles.conversationListHeader}>
+        <div className={styles.historyBar}>
           {history.kind === 'loading' ? (
             <p role="status">Đang tải lịch sử tin nhắn…</p>
           ) : (
@@ -304,7 +303,7 @@ export function RestConversationThread({
               {sendError && <p role="alert">{sendError}</p>}
               {history.kind === 'ready' && history.oldestPage > 1 && (
                 <button
-                  className={marketplaceStyles.textButton}
+                  className={styles.historyButton}
                   type="button"
                   disabled={loadingOlder || sending}
                   onClick={loadOlder}
@@ -313,7 +312,7 @@ export function RestConversationThread({
                 </button>
               )}
               <button
-                className={marketplaceStyles.textButton}
+                className={styles.historyButton}
                 type="button"
                 disabled={loadingOlder || sending}
                 onClick={reloadHistory}
