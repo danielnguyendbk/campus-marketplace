@@ -10,10 +10,48 @@ describe('StorageService', () => {
     process.env = { ...originalEnv, NODE_ENV: 'test', PORT: '4000' };
     delete process.env.PUBLIC_MEDIA_BASE_URL;
     delete process.env.UPLOADS_LOCAL_DIR;
+    delete process.env.STORAGE_DRIVER;
+    delete process.env.SUPABASE_URL;
+    delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+    delete process.env.SUPABASE_PUBLIC_BUCKET;
   });
 
   afterAll(() => {
     process.env = originalEnv;
+  });
+
+  it('derives public URL from SUPABASE_URL and uploads to Supabase Storage when STORAGE_DRIVER=supabase', async () => {
+    const originalFetch = global.fetch;
+    const fetchMock = jest.fn().mockResolvedValue({ ok: true, status: 200 } as unknown as Response);
+    global.fetch = fetchMock as unknown as typeof fetch;
+
+    try {
+      process.env.NODE_ENV = 'production';
+      process.env.STORAGE_DRIVER = 'supabase';
+      process.env.SUPABASE_URL = 'https://ybguidivvmgwxspowkor.supabase.co';
+      process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-service-role-key';
+      process.env.SUPABASE_PUBLIC_BUCKET = 'campus-public';
+
+      const service = new StorageService();
+      const key = await service.savePostImage(
+        'post-supa-1',
+        {
+          mimetype: 'image/png',
+          buffer: Buffer.from('fake-png-bytes'),
+        } as Express.Multer.File,
+        0,
+      );
+
+      expect(fetchMock).toHaveBeenCalledWith(
+        `https://ybguidivvmgwxspowkor.supabase.co/storage/v1/object/campus-public/${key}`,
+        expect.objectContaining({ method: 'POST' }),
+      );
+      expect(service.getPublicUrl(key)).toBe(
+        `https://ybguidivvmgwxspowkor.supabase.co/storage/v1/object/public/campus-public/${key}`,
+      );
+    } finally {
+      global.fetch = originalFetch;
+    }
   });
 
   it('generates storageKey with expected extension and resolves default local URL', async () => {

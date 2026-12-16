@@ -2,6 +2,13 @@ import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import * as crypto from 'crypto';
 import * as fs from 'fs/promises';
 import * as path from 'path';
+import {
+  deleteSupabaseObject,
+  downloadSupabaseObject,
+  getSupabasePrivateBucket,
+  isSupabaseStorageEnabled,
+  uploadSupabaseObject,
+} from '../../../common/storage/supabase-storage.client';
 
 export const CHAT_ATTACHMENT_MAX_SIZE = 10 * 1024 * 1024; // 10 MB = 10485760 bytes
 
@@ -50,10 +57,19 @@ export class ChatAttachmentStorageService {
     const storageKey = `attachments/${conversationId}/${uniqueId}_${sanitizedFileName}`;
 
     if (process.env.NODE_ENV !== 'test' && file.buffer?.length) {
-      const fullPath = path.join(this.baseStorageDir, storageKey);
-      const dir = path.dirname(fullPath);
-      await fs.mkdir(dir, { recursive: true });
-      await fs.writeFile(fullPath, file.buffer);
+      if (isSupabaseStorageEnabled()) {
+        await uploadSupabaseObject(
+          getSupabasePrivateBucket(),
+          storageKey,
+          file.buffer,
+          file.mimetype || 'application/octet-stream',
+        );
+      } else {
+        const fullPath = path.join(this.baseStorageDir, storageKey);
+        const dir = path.dirname(fullPath);
+        await fs.mkdir(dir, { recursive: true });
+        await fs.writeFile(fullPath, file.buffer);
+      }
     }
 
     this.logger.log(`Stored chat attachment at storage key: ${storageKey}`);
@@ -108,6 +124,21 @@ export class ChatAttachmentStorageService {
       });
     }
 
+    if (isSupabaseStorageEnabled()) {
+      const normalizedKey = storageKey.replace(/\\/g, '/').replace(/^\/+/, '');
+      const downloaded = await downloadSupabaseObject(
+        getSupabasePrivateBucket(),
+        normalizedKey,
+      );
+      if (!downloaded) {
+        throw new NotFoundException({
+          code: 'ATTACHMENT_FILE_NOT_FOUND',
+          message: 'Không tìm thấy nội dung tệp đính kèm.',
+        });
+      }
+      return downloaded.buffer;
+    }
+
     try {
       return await fs.readFile(resolvedTarget);
     } catch (error) {
@@ -136,6 +167,11 @@ export class ChatAttachmentStorageService {
 
     if (process.env.NODE_ENV === 'test') {
       return true;
+    }
+
+    if (isSupabaseStorageEnabled()) {
+      const normalizedKey = storageKey.replace(/\\/g, '/').replace(/^\/+/, '');
+      return deleteSupabaseObject(getSupabasePrivateBucket(), normalizedKey);
     }
 
     try {

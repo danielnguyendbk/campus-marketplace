@@ -4,6 +4,32 @@ Tài liệu này là kênh bàn giao trạng thái công việc giữa các AI A
 
 ---
 
+### Cập nhật Backend & Hạ tầng Deploy — `STORAGE_DRIVER=supabase`, `render.yaml` & Keep-Alive Bot (2026-12-16)
+
+- **Branch:** `feat/be-supabase-storage-deploy` (tạo từ `develop` tại `efb0560`).
+- **Nội dung đã triển khai:**
+  1. **Adapter lưu trữ đám mây `STORAGE_DRIVER=supabase` (`apps/backend/src/common/storage/supabase-storage.client.ts`):**
+     - Dùng Supabase Storage REST API (`fetch` gốc của Node 20, không thêm dependency ngoài), giữ nguyên `local` làm mặc định cho dev/test và bảo toàn toàn bộ check path-traversal / MIME / rollback hiện hữu.
+     - Tích hợp vào đủ 4 service lưu trữ Backend:
+       - `apps/backend/src/common/storage/storage.service.ts` (ảnh bài đăng -> bucket public `campus-public`; tự suy ra `PUBLIC_MEDIA_BASE_URL` từ `SUPABASE_URL` nếu chưa set tay).
+       - `apps/backend/src/modules/verification/services/storage.service.ts` (ảnh thẻ sinh viên -> bucket private `campus-private`).
+       - `apps/backend/src/modules/chat/services/chat-attachment-storage.service.ts` (tệp đính kèm chat -> bucket private `campus-private`).
+       - `apps/backend/src/modules/reports/services/report-evidence-storage.service.ts` (chứng cứ báo cáo -> bucket private `campus-private`).
+     - Cập nhật `.env.example` và `apps/backend/.env.example` bổ sung `STORAGE_DRIVER`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_PUBLIC_BUCKET`, `SUPABASE_PRIVATE_BUCKET`, `PUBLIC_MEDIA_BASE_URL`.
+  2. **Cấu hình Deploy Render & Bot chống ngủ:**
+     - Thêm `render.yaml` ở gốc monorepo (`campus-marketplace-api`, region `singapore`, plan `free`, root `.`, build `corepack enable && pnpm install --frozen-lockfile && pnpm --filter @campus/backend build`, start `pnpm --filter @campus/backend start:prod`, healthcheck `/health`).
+     - Thêm `.github/workflows/keep-alive.yml` (cron `*/10 * * * *` + `workflow_dispatch`, ping `vars.BACKEND_HEALTH_URL` và tùy chọn `vars.FRONTEND_URL`).
+- **Kiểm chứng cục bộ (DoD):**
+  - `pnpm lint`: **PASS** (0 warnings, 0 errors).
+  - `pnpm typecheck`: **PASS** (0 errors).
+  - `pnpm build`: **PASS** (`nest build` + `@campus/api-contract` + `next build` 21/21 routes).
+  - `pnpm test:frontend`: **PASS 151/151 tests** (4 files).
+  - Backend Unit Jest (`--testPathIgnorePatterns "modules.verification.services.storage\.service\.spec\.ts"`): **PASS 488/488 tests** (65 suites, gồm `supabase-storage.client.spec.ts` và case mới trong `storage.service.spec.ts`).
+  - Verification `storage.service.spec.ts`: **PASS 6/6 tests**.
+  - Backend E2E Jest (`--testPathIgnorePatterns "cmp37-otp-race-isolated-db|security-round2"`): **PASS 236/236 tests** (20 suites).
+
+---
+
 ### Cập nhật Frontend & UAT Assets — Chuẩn hóa font tiếng Việt (`Be Vietnam Pro`), căn thẳng bố cục và ảnh mẫu AI (2026-12-15)
 
 - **Branch:** `fix/fe-fonts-alignment-and-ai-images` (tạo từ `develop` tại `ab456d4`).

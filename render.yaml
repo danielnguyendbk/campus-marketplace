@@ -1,0 +1,68 @@
+services:
+  - type: web
+    name: campus-marketplace-api
+    runtime: node
+    plan: free
+    region: singapore
+    branch: develop
+    buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm --filter @campus/backend build
+    startCommand: pnpm --filter @campus/backend start:prod
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: 20.20.1
+      - key: API_PREFIX
+        value: /api/v1
+      - key: DATABASE_URL
+        sync: false
+      - key: CORS_ORIGIN
+        sync: false
+      - key: STORAGE_DRIVER
+        value: supabase
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: SUPABASE_PUBLIC_BUCKET
+        value: campus-public
+      - key: SUPABASE_PRIVATE_BUCKET
+        value: campus-private
+      - key: PUBLIC_MEDIA_BASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: "3600"
+      - key: OTP_HASH_SECRET
+        generateValue: true
+      - key: OTP_TICKET_SECRET
+        generateValue: true
+      - key: OTP_TTL_SECONDS
+        value: "600"
+      - key: OTP_MAX_ATTEMPTS
+        value: "5"
+      - key: OTP_RESEND_COOLDOWN_SECONDS
+        value: "60"
+      - key: OTP_MAX_PER_HOUR
+        value: "5"
+      - key: ALLOWED_SCHOOL_DOMAINS
+        value: edu.vn
+      - key: BCRYPT_SALT_ROUNDS
+        value: "12"
+      - key: MAIL_TRANSPORT
+        value: smtp
+      - key: MAIL_FROM
+        sync: false
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_SECURE
+        value: "false"
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+
