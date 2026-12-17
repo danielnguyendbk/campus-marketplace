@@ -2,6 +2,8 @@
 
 Source thực chạy **5838e9297e6dd662688ad8543cc9bab47b2c5c16**, ngày17/12/2026; review/bàn giao18/12/2026. Môi trường PostgreSQL55437 + FE3301 + BE3305 + SMTP3325 và storage local riêng. Kết quả GitHub/CI tại build e29263c là metadata khác, không gán SHA mới cho các lần chạy local cũ.
 
+Đã xuất bản tại commit `cffbce26505afea7c7de59aade91b4a2aa0faa8c`, [PR nháp#35](https://github.com/danielnguyendbk/campus-marketplace/pull/35). [132/132file khớp qua Git tree anonymous](evidence/publication-remote-verification.json). Sheet đã cập nhật và đọc lại [53/53ô đúng](evidence/publication-sheet-verification.json); BA/PM và Gate giữ nguyên.
+
 ## Điểm bắt đầu
 
 - [Báo cáo tổng hợp](REPORT.md), [review trạng thái Evidence_Log](EVIDENCE_LOG_REVIEW.md), [đóng5defect](DEFECT_CLOSURE.md).

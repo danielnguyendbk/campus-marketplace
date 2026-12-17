@@ -4,6 +4,16 @@ Tài liệu này là kênh bàn giao trạng thái công việc giữa các AI A
 
 ---
 
+### Đã xuất bản evidence và xác minh Evidence_Log — 2026-12-18
+
+- PR nháp#35: https://github.com/danielnguyendbk/campus-marketplace/pull/35, nhánh docs/uat-reconciliation-20261217; artifact commit cffbce26505afea7c7de59aade91b4a2aa0faa8c. Anonymous Git tree đủ132/132file khớp blobSHA. Không merge/deploy; source thực test giữ5838e92, basepublication đã đồng bộ develope29263c.
+- EV09 DOCX gốc đối chiếu13/13AT,0khác biệt; EV10 PDF8trang đọc rubric thực. Cả2copy nguyên byte, checksum trong sources/ và source-documents-verification.json. EV22 dòng37 là CI/status/config metadata thật, ghi rõ không chứng nhận live Render/production.
+- UAT-EV005 không tìm được gốc: sửa active reference G18 sang log matching local01/02, không tạo evidence005. Bảyartifact Supabase EV19/20/001/002/003/008/009 vẫn thiếu sau tìm mở rộng; BA trả lời không có link/vị trí lưu. H chỉ lưu lịch sử, Issue#34 mở để theo dõi, không khẳng định chưa từng chạy.
+- Đã cập nhật Evidence_Log53ô và export đọc lại53/53đúng; không có thay đổi ngoài dự kiến. UAT_Plan/Defect_Log/Gate_G5/công thức giữ nguyên, GateC15PASS; signoff BA Phú/PM Châu nguyên nội dung, vẫn thiếu link biên bản nhóm. Chỉ thay Fsignoff sang artifact đãpublish.
+- Publication-sheet-before/after/verification.json và publication-sheet-changes.tsv là biên bản. REPORT.md/README.md/EVIDENCE_LOG_REVIEW.md có trạng thái mới nhất; các snapshotreview trước giữ để truy vết. Không chạy lại test sản phẩm trong lượt docs;904automated/153live/14recovery và1cleanupSkip là kết quả cũ đã có log, không cộng mới.
+
+---
+
 ### Chuẩn bị xuất bản evidence và đối chiếu nguồn gốc — 2026-12-18
 
 - Theo yêu cầu người dùng, tìm trong docs/tasks cả ignored files, thư mục môn học cạnhrepo, workbook gốc, lịch sửGit, PR28–33/comments/reviews và Actions artifacts. Bảyartifact Supabase cũ chưa tìm được; BA trả lời “không có” link/vị trí lưu. Giữ chúng là hồ sơ lịch sử thiếu artifact, không tạo mới hoặc nhận local thay lần cũ.
