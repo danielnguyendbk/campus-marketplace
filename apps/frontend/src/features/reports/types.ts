@@ -31,6 +31,22 @@ export interface CreateReportInput {
   description: string;
 }
 
+export const reportEvidenceMimeTypes = [
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'application/pdf',
+] as const;
+
+export type ReportEvidenceMimeType = (typeof reportEvidenceMimeTypes)[number];
+
+export interface ReportEvidenceItem {
+  index: number;
+  fileName: string;
+  mimeType: ReportEvidenceMimeType;
+  downloadUrl: string;
+}
+
 export interface Report extends CreateReportInput {
   id: string;
   buyerId: string;
@@ -39,6 +55,7 @@ export interface Report extends CreateReportInput {
   createdAt: string;
   responseDeadlineAt: string;
   sellerResponse?: string | null;
+  sellerEvidences?: ReportEvidenceItem[];
   resolvedAt?: string;
   resolutionNote?: string | null;
 }

@@ -168,6 +168,7 @@
   inset: calc(100% + 6px) 0 auto auto;
   display: grid;
   min-width: 176px;
+  max-width: calc(100vw - 2 * var(--market-gutter));
   padding: 8px;
   border: 1px solid var(--market-border);
   border-radius: 10px;
@@ -904,7 +905,7 @@
 }
 .searchLayout {
   display: grid;
-  grid-template-columns: clamp(210px, 18vw, 248px) minmax(0, 1fr);
+  grid-template-columns: clamp(232px, 19vw, 268px) minmax(0, 1fr);
   align-items: start;
   gap: clamp(14px, 1.8vw, 25px);
 }
@@ -1050,17 +1051,30 @@
   font-size: 14px;
 }
 .searchPagination a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   padding: 9px 12px;
   border: 1px solid var(--market-border);
   border-radius: 8px;
   background: #fff;
   text-decoration: none;
 }
-@media (max-width: 760px) {
+@media (max-width: 1160px) {
+  .searchPriceRange {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 860px) {
   .searchLayout {
     grid-template-columns: minmax(0, 1fr);
     gap: 14px;
   }
+  .searchPriceRange {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
   .searchFilterHeading {
     padding-block: 2px;
     border-bottom: 0;
@@ -1503,11 +1517,31 @@
     display: none;
   }
   .navigation {
+    flex-wrap: nowrap;
+    overflow-x: auto;
     column-gap: 4px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .navigation::-webkit-scrollbar,
+  .adminNavigation::-webkit-scrollbar {
+    display: none;
   }
   .navigation :is(a, span[aria-disabled='true']) {
-    padding-inline: 6px;
+    flex: 0 0 auto;
+    padding-inline: 8px;
     font-size: 13px;
+    white-space: nowrap;
+  }
+  .adminNavigation {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .adminNavigation a {
+    flex: 0 0 auto;
+    white-space: nowrap;
   }
   .brand {
     gap: 7px;
@@ -1518,7 +1552,7 @@
     height: 34px;
     font-size: 24px;
   }
-  .account > span {
+  .account > span:not(.adminInitials) {
     display: none;
   }
   .publishLink,
@@ -1553,13 +1587,14 @@
     grid-template-columns: 1fr;
   }
 }
-@media (max-width: 390px) {
+@media (max-width: 480px) {
   .brand {
     font-size: 16px;
   }
   .brandMark {
     width: 30px;
     height: 30px;
+    font-size: 20px;
   }
   .headerUnavailable {
     max-width: 20px;

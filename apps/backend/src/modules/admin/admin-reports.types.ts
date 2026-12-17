@@ -14,6 +14,13 @@ export type ReportStatus =
 
 export type AdminReportDecisionValue = 'RESOLVED' | 'DISMISSED';
 
+export interface AdminReportEvidenceDto {
+  index: number;
+  fileName: string;
+  mimeType: 'image/jpeg' | 'image/png' | 'image/webp' | 'application/pdf';
+  downloadUrl: string;
+}
+
 export interface AdminReportDto {
   id: string;
   postId: string;
@@ -29,6 +36,10 @@ export interface AdminReportDto {
   resolutionNote: string | null;
 }
 
+export interface AdminReportDetailDto extends AdminReportDto {
+  sellerEvidences: AdminReportEvidenceDto[];
+}
+
 export interface AdminReportRow {
   id: string;
   buyer_id: string;
@@ -39,6 +50,7 @@ export interface AdminReportRow {
   status: ReportStatus;
   response_deadline_at: Date | string;
   seller_response: string | null;
+  seller_evidence_keys?: string[] | null;
   seller_responded_at: Date | string | null;
   resolved_by: string | null;
   resolution_note: string | null;

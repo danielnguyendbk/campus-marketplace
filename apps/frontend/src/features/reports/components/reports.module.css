@@ -11,6 +11,7 @@
 .dialog {
   width: min(calc(100% - 28px), 510px);
   max-height: calc(100% - 28px);
+  max-height: calc(100dvh - 28px);
   margin: auto;
   overflow: auto;
   border: 1px solid var(--report-border);
@@ -34,6 +35,15 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
+}
+
+.dialogHeader > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.dialogHeader button {
+  flex: none;
 }
 
 .dialogHeader h2 {
@@ -80,6 +90,7 @@
 .evidencePicker {
   display: grid;
   min-width: 0;
+  min-inline-size: 0;
   gap: 8px;
   margin-block: 8px 0;
   padding: 12px;
@@ -93,8 +104,11 @@
 }
 
 .evidencePicker input {
+  width: 100%;
   max-width: 100%;
   min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font: inherit;
 }
 
@@ -325,6 +339,8 @@
 
 .listTitle {
   display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
   gap: 2px;
   font-size: 14px;
 }
@@ -374,6 +390,7 @@
 }
 
 .metadata dd {
+  overflow-wrap: anywhere;
   font-size: 14px;
   font-weight: 700;
 }
@@ -391,6 +408,12 @@
 
 @media (max-width: 780px) {
   .columns:has(> section + section) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 480px) {
+  .metadata {
     grid-template-columns: minmax(0, 1fr);
   }
 }

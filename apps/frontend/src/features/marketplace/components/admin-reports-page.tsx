@@ -4,7 +4,13 @@ import React, { useEffect, useId, useRef, useState } from 'react';
 import { ApiError, type PaginatedResult } from '../../../services/api';
 import { authApi, type AuthApi } from '../../auth/api';
 import { useSession } from '../../auth/use-session';
-import { reportReasonLabels, reportStatusLabels, type Report, type ReportStatus } from '../../reports/types';
+import {
+  reportReasonLabels,
+  reportStatusLabels,
+  type Report,
+  type ReportEvidenceItem,
+  type ReportStatus,
+} from '../../reports/types';
 import { marketplaceError } from '../api';
 import { MarketplaceShell } from './marketplace-shell';
 import styles from './admin-reports.module.css';
@@ -31,7 +37,7 @@ function needsEarlyReason(report: Report) {
   );
 }
 
-// Display-only props; map the approved API contract here when it becomes available.
+// Display-only props; kept exported for component-level preparation tests alongside SellerEvidenceSection.
 type EvidenceFileView = {
   id: string;
   name: string;
@@ -140,6 +146,216 @@ export function ReportEvidencePanel({
           <p role="alert">{failure.message}</p>
           {failure.retry && <button className={styles.outlineButton} type="button" disabled={!!pending}
             onClick={() => void perform(failure.id, failure.action)}>Thử lại tệp</button>}
+        </div>
+      )}
+    </section>
+  );
+}
+
+interface EvidencePreview {
+  fileName: string;
+  mimeType: ReportEvidenceItem['mimeType'];
+  objectUrl: string;
+}
+
+function safeRevokeObjectUrl(objectUrl: string) {
+  if (typeof URL.revokeObjectURL === 'function') {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
+function triggerBlobDownload(blob: Blob, fileName: string) {
+  if (typeof URL.createObjectURL !== 'function') return;
+  const objectUrl = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = objectUrl;
+  anchor.download = fileName;
+  anchor.rel = 'noopener';
+  document.body.append(anchor);
+  anchor.click();
+  anchor.remove();
+  window.setTimeout(() => safeRevokeObjectUrl(objectUrl), 1000);
+}
+
+function SellerEvidenceSection({
+  client,
+  reportId,
+  evidences,
+}: {
+  client: AuthApi;
+  reportId: string;
+  evidences: ReportEvidenceItem[];
+}) {
+  const sectionTitleId = useId();
+  const [busyKey, setBusyKey] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [preview, setPreview] = useState<EvidencePreview | null>(null);
+  const activeRequest = useRef<AbortController>();
+  const previewUrlRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    return () => {
+      activeRequest.current?.abort();
+      if (previewUrlRef.current) {
+        safeRevokeObjectUrl(previewUrlRef.current);
+        previewUrlRef.current = null;
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!preview) return;
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        closePreview();
+      }
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [preview]);
+
+  function closePreview() {
+    if (previewUrlRef.current) {
+      safeRevokeObjectUrl(previewUrlRef.current);
+      previewUrlRef.current = null;
+    }
+    setPreview(null);
+  }
+
+  async function handleAction(item: ReportEvidenceItem, mode: 'view' | 'download') {
+    if (busyKey) return;
+    const key = `${mode}:${item.index}`;
+    const controller = new AbortController();
+    activeRequest.current = controller;
+    setBusyKey(key);
+    setError(null);
+
+    try {
+      const targetUrl =
+        mode === 'view'
+          ? `${item.downloadUrl}${item.downloadUrl.includes('?') ? '&' : '?'}disposition=inline`
+          : item.downloadUrl;
+      const blob = await client.downloadAdminReportEvidence(
+        reportId,
+        item.index,
+        targetUrl,
+        controller.signal,
+      );
+      if (controller.signal.aborted) return;
+
+      if (mode === 'download') {
+        triggerBlobDownload(blob, item.fileName);
+        return;
+      }
+
+      if (item.mimeType.startsWith('image/')) {
+        if (previewUrlRef.current) {
+          safeRevokeObjectUrl(previewUrlRef.current);
+        }
+        const objectUrl = URL.createObjectURL(blob);
+        previewUrlRef.current = objectUrl;
+        setPreview({
+          fileName: item.fileName,
+          mimeType: item.mimeType,
+          objectUrl,
+        });
+        return;
+      }
+
+      const objectUrl = URL.createObjectURL(blob);
+      const opened = window.open(objectUrl, '_blank', 'noopener,noreferrer');
+      if (!opened) {
+        triggerBlobDownload(blob, item.fileName);
+      }
+      window.setTimeout(() => safeRevokeObjectUrl(objectUrl), 60_000);
+    } catch (failure: unknown) {
+      if (controller.signal.aborted) return;
+      setError(reportError(client, failure));
+    } finally {
+      activeRequest.current = undefined;
+      setBusyKey(null);
+    }
+  }
+
+  return (
+    <section className={styles.evidenceSection} aria-labelledby={sectionTitleId}>
+      <h3 id={sectionTitleId}>Chứng cứ của người bán</h3>
+      {evidences.length === 0 ? (
+        <p className={styles.evidenceEmpty}>Chưa có tệp chứng cứ đính kèm.</p>
+      ) : (
+        <ul className={styles.evidenceList} aria-label="Danh sách tệp chứng cứ của người bán">
+          {evidences.map((item) => {
+            const isImage = item.mimeType.startsWith('image/');
+            const viewing = busyKey === `view:${item.index}`;
+            const downloading = busyKey === `download:${item.index}`;
+            return (
+              <li key={`${item.index}:${item.fileName}`} className={styles.evidenceItem}>
+                <div className={styles.evidenceMeta}>
+                  <span className={styles.evidenceBadge}>{isImage ? 'Ảnh' : 'PDF'}</span>
+                  <span className={styles.evidenceName}>{item.fileName}</span>
+                </div>
+                <div className={styles.evidenceActions}>
+                  <button
+                    className={styles.evidenceButton}
+                    type="button"
+                    disabled={busyKey !== null}
+                    onClick={() => void handleAction(item, 'view')}
+                  >
+                    {viewing ? 'Đang mở…' : 'Xem'}
+                  </button>
+                  <button
+                    className={styles.evidenceButton}
+                    type="button"
+                    disabled={busyKey !== null}
+                    onClick={() => void handleAction(item, 'download')}
+                  >
+                    {downloading ? 'Đang tải…' : 'Tải xuống'}
+                  </button>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {error && <p role="alert" className={styles.evidenceError}>{error}</p>}
+      {preview && (
+        <div
+          className={styles.previewBackdrop}
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Xem trước chứng cứ ${preview.fileName}`}
+          onClick={(event) => {
+            if (event.target === event.currentTarget) closePreview();
+          }}
+        >
+          <div className={styles.previewCard}>
+            <header className={styles.previewHeader}>
+              <p className={styles.previewTitle}>{preview.fileName}</p>
+              <div className={styles.previewActions}>
+                <a
+                  className={styles.evidenceButton}
+                  href={preview.objectUrl}
+                  download={preview.fileName}
+                >
+                  Tải xuống
+                </a>
+                <button
+                  className={styles.primaryButton}
+                  type="button"
+                  onClick={closePreview}
+                >
+                  Đóng
+                </button>
+              </div>
+            </header>
+            <div className={styles.previewBody}>
+              <img
+                className={styles.previewImage}
+                src={preview.objectUrl}
+                alt={`Chứng cứ ${preview.fileName}`}
+              />
+            </div>
+          </div>
         </div>
       )}
     </section>
@@ -256,7 +472,11 @@ function ReportDetails({
         <h3>Giải trình của người bán</h3>
         <p>{report.sellerResponse || 'Chưa có giải trình.'}</p>
       </div>
-      <ReportEvidencePanel />
+      <SellerEvidenceSection
+        client={client}
+        reportId={report.id}
+        evidences={report.sellerEvidences ?? []}
+      />
       {resolved ? (
         <div className={styles.description}>
           <h3>Ghi chú xử lý</h3>

@@ -10,6 +10,7 @@ import * as fs from 'fs/promises';
 import * as path from 'path';
 import {
   deleteSupabaseObject,
+  downloadSupabaseObject,
   getSupabasePrivateBucket,
   isSupabaseStorageEnabled,
   uploadSupabaseObject,
@@ -24,7 +25,25 @@ export const REPORT_EVIDENCE_ALLOWED_MIMES = [
   'application/pdf',
 ] as const;
 
+export type ReportEvidenceMimeType =
+  (typeof REPORT_EVIDENCE_ALLOWED_MIMES)[number];
+
+export interface ReportEvidenceMetadata {
+  index: number;
+  fileName: string;
+  mimeType: ReportEvidenceMimeType;
+  downloadUrl: string;
+}
+
+export interface ReportEvidenceFileContent {
+  buffer: Buffer;
+  fileName: string;
+  mimeType: ReportEvidenceMimeType;
+}
+
 const REPORT_EVIDENCE_PREFIX = 'report-evidences/';
+const UUID_FILENAME_PREFIX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}_/i;
 
 @Injectable()
 export class ReportEvidenceStorageService {
@@ -239,6 +258,125 @@ export class ReportEvidenceStorageService {
         `Failed to delete report evidence ${storageKey}: ${error instanceof Error ? error.message : String(error)}`,
       );
       return false;
+    }
+  }
+
+  /**
+   * Builds safe public-facing metadata for Admin report detail responses without
+   * ever exposing raw filesystem / storage paths.
+   */
+  extractEvidenceMetadata(
+    reportId: string,
+    storageKeys: readonly string[] | null | undefined,
+  ): ReportEvidenceMetadata[] {
+    if (!Array.isArray(storageKeys) || storageKeys.length === 0) {
+      return [];
+    }
+
+    return storageKeys.map((storageKey, index) => {
+      const { fileName, mimeType } = this.describeStorageKey(storageKey, index);
+      return {
+        index,
+        fileName,
+        mimeType,
+        downloadUrl: `/api/v1/admin/reports/${encodeURIComponent(reportId)}/evidences/${index}`,
+      };
+    });
+  }
+
+  /**
+   * Safely reads an evidence file strictly scoped to `report-evidences/{reportId}/`.
+   * Blocks path traversal and cross-report key reads.
+   */
+  async readEvidence(
+    reportId: string,
+    storageKey: string,
+    index = 0,
+  ): Promise<ReportEvidenceFileContent | null> {
+    const normalizedKey = storageKey.replace(/\\/g, '/').replace(/^\/+/, '');
+    const expectedPrefix = `${REPORT_EVIDENCE_PREFIX}${reportId}/`;
+    if (!normalizedKey.startsWith(expectedPrefix)) {
+      this.logger.warn(
+        `Blocked report evidence read outside report prefix (${reportId}): ${storageKey}`,
+      );
+      return null;
+    }
+
+    const reportRoot = path.resolve(
+      this.baseStorageDir,
+      'report-evidences',
+      reportId,
+    );
+    const resolvedTarget = path.resolve(this.baseStorageDir, normalizedKey);
+    if (!resolvedTarget.startsWith(`${reportRoot}${path.sep}`)) {
+      this.logger.warn(
+        `Blocked unsafe report evidence read path (${reportId}): ${storageKey}`,
+      );
+      return null;
+    }
+
+    const { fileName, mimeType } = this.describeStorageKey(
+      normalizedKey,
+      index,
+    );
+
+    if (isSupabaseStorageEnabled()) {
+      const downloaded = await downloadSupabaseObject(
+        getSupabasePrivateBucket(),
+        normalizedKey,
+      );
+      if (!downloaded || downloaded.buffer.length === 0) {
+        return null;
+      }
+      return { buffer: downloaded.buffer, fileName, mimeType };
+    }
+
+    try {
+      const buffer = await fs.readFile(resolvedTarget);
+      if (buffer.length === 0) {
+        return null;
+      }
+      return { buffer, fileName, mimeType };
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException)?.code === 'ENOENT') {
+        return null;
+      }
+      throw error;
+    }
+  }
+
+  private describeStorageKey(
+    storageKey: string,
+    index: number,
+  ): { fileName: string; mimeType: ReportEvidenceMimeType } {
+    const baseName = path.posix.basename(storageKey.replace(/\\/g, '/'));
+    const stripped = baseName.replace(UUID_FILENAME_PREFIX, '').trim();
+    const ext = path.posix.extname(stripped || baseName).toLowerCase();
+    const mimeType = this.inferMimeType(ext);
+    const fallbackExt =
+      mimeType === 'application/pdf'
+        ? '.pdf'
+        : mimeType === 'image/jpeg'
+          ? '.jpg'
+          : mimeType === 'image/webp'
+            ? '.webp'
+            : '.png';
+    const fileName = stripped || `evidence-${index + 1}${fallbackExt}`;
+    return { fileName, mimeType };
+  }
+
+  private inferMimeType(ext: string): ReportEvidenceMimeType {
+    switch (ext) {
+      case '.jpg':
+      case '.jpeg':
+        return 'image/jpeg';
+      case '.webp':
+        return 'image/webp';
+      case '.pdf':
+        return 'application/pdf';
+      case '.png':
+      default:
+        return 'image/png';
     }
   }
 }

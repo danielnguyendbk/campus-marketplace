@@ -3,7 +3,7 @@ import { PoolClient, QueryResultRow } from 'pg';
 import { PostgresService } from '../../../database/postgres.service';
 import { AdminReportDecisionValue, AdminReportRow, ReportStatus } from '../admin-reports.types';
 
-const REPORT_COLUMNS = `"id", "buyer_id", "seller_id", "post_id", "reason_code", "description", "status", "response_deadline_at", "seller_response", "seller_responded_at", "resolved_by", "resolution_note", "is_early_reviewed", "created_at", "resolved_at"`;
+const REPORT_COLUMNS = `"id", "buyer_id", "seller_id", "post_id", "reason_code", "description", "status", "response_deadline_at", "seller_response", "seller_evidence_keys", "seller_responded_at", "resolved_by", "resolution_note", "is_early_reviewed", "created_at", "resolved_at"`;
 
 @Injectable()
 export class AdminReportsRepository {
@@ -116,7 +116,7 @@ export class AdminReportsRepository {
       targetId: string;
       details: Record<string, unknown>;
     },
-    client: PoolClient,
+    client?: PoolClient,
   ): Promise<void> {
     await this.runQuery(
       `INSERT INTO "audit_logs" ("actor_type", "actor_id", "action", "target_type", "target_id", "details")

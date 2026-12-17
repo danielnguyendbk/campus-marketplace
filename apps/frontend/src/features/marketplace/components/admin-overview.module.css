@@ -151,6 +151,7 @@
 }
 
 .panel {
+  min-width: 0;
   padding: clamp(13px, 2vw, 19px);
   border: 1px solid var(--overview-line);
   border-radius: 15px;
@@ -186,6 +187,11 @@
   place-items: center;
   border-radius: 9px;
   background: var(--metric-fill);
+}
+
+.queueText {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .queueText strong,

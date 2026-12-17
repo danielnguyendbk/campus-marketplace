@@ -12,6 +12,7 @@ import { PostgresService } from '../src/database/postgres.service';
 import { AdminReportsModule } from '../src/modules/admin/admin-reports.module';
 import { AdminReportRow, ReportStatus } from '../src/modules/admin/admin-reports.types';
 import { AdminUserRow } from '../src/modules/admin/admin-users.types';
+import { ReportEvidenceStorageService } from '../src/modules/reports/services/report-evidence-storage.service';
 import { AuthModule } from '../src/modules/auth/auth.module';
 import {
   ACCESS_TOKEN_JWT,
@@ -528,6 +529,93 @@ describe('Admin Reports Moderation E2E (CMP-20)', () => {
         extraField: 'not allowed',
       })
       .expect(400);
+  });
+
+  it('GAP-06 / SUP-07: exposes sellerEvidences on admin report detail, streams evidence with audit log, and blocks non-admin access', async () => {
+    const server = app.getHttpServer();
+    const adminToken = signToken(adminId, 'ADMIN', 'APPROVED');
+    const buyerToken = signToken(buyerId, 'USER', 'APPROVED');
+    const suspendedAdminToken = signToken(suspendedAdminId, 'ADMIN', 'APPROVED');
+    const evidenceStorage = app.get(ReportEvidenceStorageService);
+    const samplePng = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+
+    const rep = fakeDb.reports.get(repUnderReviewId)!;
+    rep.seller_evidence_keys = [
+      `report-evidences/${repUnderReviewId}/11111111-2222-4333-8444-555555555555_proof-1.png`,
+      `report-evidences/${repUnderReviewId}/22222222-3333-4444-8555-666666666666_invoice.pdf`,
+    ];
+
+    const detailRes = await request(server)
+      .get(`/api/v1/admin/reports/${repUnderReviewId}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+
+    expect(detailRes.body.data.sellerEvidences).toEqual([
+      {
+        index: 0,
+        fileName: 'proof-1.png',
+        mimeType: 'image/png',
+        downloadUrl: `/api/v1/admin/reports/${repUnderReviewId}/evidences/0`,
+      },
+      {
+        index: 1,
+        fileName: 'invoice.pdf',
+        mimeType: 'application/pdf',
+        downloadUrl: `/api/v1/admin/reports/${repUnderReviewId}/evidences/1`,
+      },
+    ]);
+
+    await request(server)
+      .get(`/api/v1/admin/reports/${repUnderReviewId}/evidences/0`)
+      .expect(401);
+    await request(server)
+      .get(`/api/v1/admin/reports/${repUnderReviewId}/evidences/0`)
+      .set('Authorization', `Bearer ${buyerToken}`)
+      .expect(403);
+    await request(server)
+      .get(`/api/v1/admin/reports/${repUnderReviewId}/evidences/0`)
+      .set('Authorization', `Bearer ${suspendedAdminToken}`)
+      .expect(403);
+
+    const readSpy = jest.spyOn(evidenceStorage, 'readEvidence').mockResolvedValueOnce({
+      buffer: samplePng,
+      fileName: 'proof-1.png',
+      mimeType: 'image/png',
+    });
+
+    const downloadRes = await request(server)
+      .get(`/api/v1/admin/reports/${repUnderReviewId}/evidences/0?disposition=inline`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+
+    expect(downloadRes.headers['content-type']).toContain('image/png');
+    expect(downloadRes.headers['content-disposition']).toBe('inline; filename="proof-1.png"');
+    expect(downloadRes.headers['x-content-type-options']).toBe('nosniff');
+    expect(downloadRes.headers['cache-control']).toContain('no-store');
+    expect(Buffer.from(downloadRes.body).equals(samplePng)).toBe(true);
+    expect(fakeDb.auditLogs).toContainEqual(
+      expect.objectContaining({
+        actor_id: adminId,
+        action: 'VIEW_REPORT_EVIDENCE',
+        target_id: repUnderReviewId,
+        details: expect.objectContaining({
+          index: 0,
+          fileName: 'proof-1.png',
+          mimeType: 'image/png',
+        }),
+      }),
+    );
+
+    readSpy.mockRestore();
+
+    await request(server)
+      .get(`/api/v1/admin/reports/${repUnderReviewId}/evidences/not-a-number`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(400);
+    await request(server)
+      .get(`/api/v1/admin/reports/${repUnderReviewId}/evidences/4`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(404);
   });
 });
 

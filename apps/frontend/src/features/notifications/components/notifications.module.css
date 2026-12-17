@@ -90,7 +90,7 @@
 }
 
 .list li {
-  padding: 18px;
+  padding: clamp(12px, 3vw, 18px);
   border-bottom: 1px solid var(--market-border);
 }
 
@@ -157,4 +157,11 @@
 .empty p {
   color: var(--market-muted);
   font-size: 14px;
+}
+
+@media (max-width: 640px) {
+  .filters button,
+  .readButton {
+    min-height: 44px;
+  }
 }

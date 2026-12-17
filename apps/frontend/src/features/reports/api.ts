@@ -1,13 +1,18 @@
 import { ApiError, type ApiClient } from '../../services/api';
 import {
+  reportEvidenceMimeTypes,
   reportReasonLabels,
   reportStatusLabels,
   type CreateReportInput,
   type Report,
+  type ReportEvidenceItem,
+  type ReportEvidenceMimeType,
   type ReportReasonCode,
   type ReportStatus,
   type ResolveReportInput,
 } from './types';
+
+const evidenceDownloadTypes = [...reportEvidenceMimeTypes, 'application/octet-stream'] as const;
 
 function invalidReport() {
   return new ApiError('Invalid report response', 200, 'INVALID_RESPONSE_DATA');
@@ -25,11 +30,33 @@ function isStatus(value: unknown): value is ReportStatus {
   return typeof value === 'string' && Object.prototype.hasOwnProperty.call(reportStatusLabels, value);
 }
 
+function isEvidenceMimeType(value: unknown): value is ReportEvidenceMimeType {
+  return typeof value === 'string' && (reportEvidenceMimeTypes as readonly string[]).includes(value);
+}
+
+function readEvidenceItem(value: unknown): ReportEvidenceItem {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw invalidReport();
+  const { index, fileName, mimeType, downloadUrl } = value as Record<string, unknown>;
+  if (
+    typeof index !== 'number' ||
+    !Number.isInteger(index) ||
+    index < 0 ||
+    typeof fileName !== 'string' ||
+    !fileName.trim() ||
+    !isEvidenceMimeType(mimeType) ||
+    typeof downloadUrl !== 'string' ||
+    !downloadUrl.trim()
+  ) {
+    throw invalidReport();
+  }
+  return { index, fileName, mimeType, downloadUrl };
+}
+
 function readReport(value: unknown): Report {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw invalidReport();
   const {
     id, postId, buyerId, sellerId, reasonCode, description, status, createdAt,
-    responseDeadlineAt, sellerResponse, resolvedAt, resolutionNote,
+    responseDeadlineAt, sellerResponse, sellerEvidences, resolvedAt, resolutionNote,
   } = value as Record<string, unknown>;
   if (
     typeof id !== 'string' || !id ||
@@ -42,14 +69,20 @@ function readReport(value: unknown): Report {
     !isDate(createdAt) ||
     !isDate(responseDeadlineAt) ||
     (sellerResponse != null && typeof sellerResponse !== 'string') ||
+    (sellerEvidences !== undefined && !Array.isArray(sellerEvidences)) ||
     (resolvedAt !== undefined && !isDate(resolvedAt)) ||
     (resolutionNote != null && typeof resolutionNote !== 'string')
   ) {
     throw invalidReport();
   }
+  const parsedEvidences = sellerEvidences === undefined
+    ? undefined
+    : sellerEvidences.map(readEvidenceItem);
   return {
     id, postId, buyerId, sellerId, reasonCode, description, status, createdAt,
-    responseDeadlineAt, sellerResponse, resolvedAt, resolutionNote,
+    responseDeadlineAt, sellerResponse,
+    ...(parsedEvidences !== undefined ? { sellerEvidences: parsedEvidences } : {}),
+    resolvedAt, resolutionNote,
   };
 }
 
@@ -81,6 +114,20 @@ export function createReportsApi(client: ApiClient) {
       );
       if (result.id.toLowerCase() !== id.toLowerCase()) throw invalidReport();
       return result;
+    },
+    downloadAdminReportEvidence(
+      id: string,
+      index: number,
+      downloadUrl?: string | null,
+      signal?: AbortSignal,
+    ): Promise<Blob> {
+      const endpoint = `${adminReportPath(id)}/evidences/${encodeURIComponent(String(index))}`;
+      return client.requestPrivateAttachment(
+        downloadUrl,
+        endpoint,
+        evidenceDownloadTypes,
+        signal,
+      );
     },
     async resolveAdminReport(
       id: string,

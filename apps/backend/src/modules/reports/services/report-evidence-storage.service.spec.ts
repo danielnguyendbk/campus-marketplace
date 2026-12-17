@@ -168,4 +168,91 @@ describe('ReportEvidenceStorageService', () => {
       service.deleteEvidence('report-evidences/../attachments/x.pdf'),
     ).resolves.toBe(false);
   });
+
+  it('extractEvidenceMetadata exposes safe filenames, MIME types, and admin download URLs without leaking storage keys', () => {
+    const metadata = service.extractEvidenceMetadata('rep-123', [
+      'report-evidences/rep-123/11111111-2222-4333-8444-555555555555_proof-1.png',
+      'report-evidences/rep-123/aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee_receipt.pdf',
+      'report-evidences/rep-123/photo.JPG',
+    ]);
+
+    expect(metadata).toEqual([
+      {
+        index: 0,
+        fileName: 'proof-1.png',
+        mimeType: 'image/png',
+        downloadUrl: '/api/v1/admin/reports/rep-123/evidences/0',
+      },
+      {
+        index: 1,
+        fileName: 'receipt.pdf',
+        mimeType: 'application/pdf',
+        downloadUrl: '/api/v1/admin/reports/rep-123/evidences/1',
+      },
+      {
+        index: 2,
+        fileName: 'photo.JPG',
+        mimeType: 'image/jpeg',
+        downloadUrl: '/api/v1/admin/reports/rep-123/evidences/2',
+      },
+    ]);
+  });
+
+  it('readEvidence blocks cross-report keys and path traversal attempts', async () => {
+    await expect(
+      service.readEvidence('rep-1', 'report-evidences/rep-2/proof.png'),
+    ).resolves.toBeNull();
+    await expect(
+      service.readEvidence('rep-1', 'report-evidences/rep-1/../rep-2/proof.png'),
+    ).resolves.toBeNull();
+    await expect(
+      service.readEvidence('rep-1', 'attachments/conv-1/chat.pdf'),
+    ).resolves.toBeNull();
+  });
+
+  it('readEvidence downloads from Supabase private bucket when STORAGE_DRIVER=supabase', async () => {
+    const prevDriver = process.env.STORAGE_DRIVER;
+    const prevUrl = process.env.SUPABASE_URL;
+    const prevKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    const prevBucket = process.env.SUPABASE_PRIVATE_BUCKET;
+    const fetchSpy = jest.spyOn(global, 'fetch').mockResolvedValueOnce(
+      new Response(new Uint8Array([0x89, 0x50, 0x4e, 0x47]), {
+        status: 200,
+        headers: { 'content-type': 'image/png' },
+      }),
+    );
+
+    try {
+      process.env.STORAGE_DRIVER = 'supabase';
+      process.env.SUPABASE_URL = 'https://example.supabase.co';
+      process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-service-role-key';
+      process.env.SUPABASE_PRIVATE_BUCKET = 'campus-private';
+
+      const result = await service.readEvidence(
+        'rep-1',
+        'report-evidences/rep-1/11111111-2222-4333-8444-555555555555_proof.png',
+        0,
+      );
+
+      expect(result).toEqual({
+        buffer: Buffer.from([0x89, 0x50, 0x4e, 0x47]),
+        fileName: 'proof.png',
+        mimeType: 'image/png',
+      });
+      expect(fetchSpy).toHaveBeenCalledWith(
+        'https://example.supabase.co/storage/v1/object/campus-private/report-evidences/rep-1/11111111-2222-4333-8444-555555555555_proof.png',
+        expect.objectContaining({ method: 'GET' }),
+      );
+    } finally {
+      fetchSpy.mockRestore();
+      if (prevDriver === undefined) delete process.env.STORAGE_DRIVER;
+      else process.env.STORAGE_DRIVER = prevDriver;
+      if (prevUrl === undefined) delete process.env.SUPABASE_URL;
+      else process.env.SUPABASE_URL = prevUrl;
+      if (prevKey === undefined) delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+      else process.env.SUPABASE_SERVICE_ROLE_KEY = prevKey;
+      if (prevBucket === undefined) delete process.env.SUPABASE_PRIVATE_BUCKET;
+      else process.env.SUPABASE_PRIVATE_BUCKET = prevBucket;
+    }
+  });
 });

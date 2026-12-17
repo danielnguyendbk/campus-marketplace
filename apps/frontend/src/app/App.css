@@ -41,6 +41,14 @@ textarea {
   font: inherit;
 }
 
+@media (max-width: 760px) {
+  input:not([type='checkbox']):not([type='radio']):not([type='file']),
+  select,
+  textarea {
+    font-size: max(16px, 1em);
+  }
+}
+
 .home-container {
   min-height: 100vh;
   display: flex;
@@ -50,8 +58,10 @@ textarea {
 .app-header {
   background: var(--bg-surface);
   border-bottom: 1px solid var(--border-color);
-  padding: 1.25rem 2rem;
+  padding: 1.25rem clamp(1rem, 3vw, 2rem);
   display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
   justify-content: space-between;
   align-items: center;
 }

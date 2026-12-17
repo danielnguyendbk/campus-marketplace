@@ -9,17 +9,31 @@ import { AuthenticatedUser } from '../../common/auth/authenticated-user.interfac
 import { PaginatedResult } from '../../common/interfaces/api-response.interface';
 import { PostgresService } from '../../database/postgres.service';
 import { RealtimeService } from '../realtime/realtime.service';
-import { AdminReportDto, AdminReportRow } from './admin-reports.types';
+import {
+  REPORT_EVIDENCE_MAX_FILES,
+  ReportEvidenceFileContent,
+  ReportEvidenceStorageService,
+} from '../reports/services/report-evidence-storage.service';
+import {
+  AdminReportDetailDto,
+  AdminReportDto,
+  AdminReportRow,
+} from './admin-reports.types';
 import { ListAdminReportsDto, ResolveAdminReportDto } from './dto/admin-reports.dto';
 import { AdminReportsRepository } from './repositories/admin-reports.repository';
 
 @Injectable()
 export class AdminReportsService {
+  private readonly evidenceStorage: ReportEvidenceStorageService;
+
   constructor(
     private readonly postgresService: PostgresService,
     private readonly adminReportsRepository: AdminReportsRepository,
     @Optional() private readonly realtimeService?: RealtimeService,
-  ) {}
+    @Optional() evidenceStorage?: ReportEvidenceStorageService,
+  ) {
+    this.evidenceStorage = evidenceStorage ?? new ReportEvidenceStorageService();
+  }
 
   async listReports(query: ListAdminReportsDto): Promise<PaginatedResult<AdminReportDto>> {
     const page = query.page ?? 1;
@@ -41,7 +55,7 @@ export class AdminReportsService {
     };
   }
 
-  async getReportById(reportId: string): Promise<AdminReportDto> {
+  async getReportById(reportId: string): Promise<AdminReportDetailDto> {
     const report = await this.adminReportsRepository.findReportById(reportId);
     if (!report) {
       throw new NotFoundException({
@@ -50,14 +64,83 @@ export class AdminReportsService {
       });
     }
 
-    return this.toDto(report);
+    return this.toDetailDto(report);
+  }
+
+  async downloadReportEvidence(
+    admin: AuthenticatedUser,
+    reportId: string,
+    index: number,
+  ): Promise<ReportEvidenceFileContent> {
+    if (
+      !Number.isInteger(index) ||
+      index < 0 ||
+      index >= REPORT_EVIDENCE_MAX_FILES
+    ) {
+      throw new BadRequestException({
+        code: 'VALIDATION_FAILED',
+        message: 'Chỉ số tệp chứng cứ không hợp lệ.',
+        details: [
+          {
+            field: 'index',
+            message: `index phải là số nguyên từ 0 đến ${REPORT_EVIDENCE_MAX_FILES - 1}.`,
+          },
+        ],
+      });
+    }
+
+    const report = await this.adminReportsRepository.findReportById(reportId);
+    if (!report) {
+      throw new NotFoundException({
+        code: 'REPORT_NOT_FOUND',
+        message: 'Không tìm thấy báo cáo vi phạm.',
+      });
+    }
+
+    const keys = Array.isArray(report.seller_evidence_keys)
+      ? report.seller_evidence_keys
+      : [];
+    const storageKey = keys[index];
+    if (!storageKey) {
+      throw new NotFoundException({
+        code: 'REPORT_EVIDENCE_NOT_FOUND',
+        message: 'Không tìm thấy tệp chứng cứ trong báo cáo này.',
+      });
+    }
+
+    const file = await this.evidenceStorage.readEvidence(
+      reportId,
+      storageKey,
+      index,
+    );
+    if (!file) {
+      throw new NotFoundException({
+        code: 'REPORT_EVIDENCE_NOT_FOUND',
+        message: 'Tệp chứng cứ không tồn tại hoặc không thể truy cập.',
+      });
+    }
+
+    await this.adminReportsRepository.insertAuditLog({
+      actorId: admin.id,
+      action: 'VIEW_REPORT_EVIDENCE',
+      targetId: reportId,
+      details: {
+        index,
+        fileName: file.fileName,
+        mimeType: file.mimeType,
+        postId: report.post_id,
+        sellerId: report.seller_id,
+      },
+    });
+
+    return file;
   }
 
   async resolveReport(
     admin: AuthenticatedUser,
     reportId: string,
     body: ResolveAdminReportDto,
-  ): Promise<AdminReportDto> {
+  ): Promise<AdminReportDetailDto> {
     const resolutionNote = body.resolutionNote.trim();
     if (!resolutionNote) {
       throw new BadRequestException({
@@ -176,7 +259,7 @@ export class AdminReportsService {
       return { nextReport, buyerNotif, sellerNotif };
     });
 
-    const result = this.toDto(updated.nextReport);
+    const result = this.toDetailDto(updated.nextReport);
     const resolvedIso = result.resolvedAt ?? new Date().toISOString();
 
     this.realtimeService?.emitReportUpdated(
@@ -235,6 +318,16 @@ export class AdminReportsService {
     }
 
     return dto;
+  }
+
+  private toDetailDto(row: AdminReportRow): AdminReportDetailDto {
+    return {
+      ...this.toDto(row),
+      sellerEvidences: this.evidenceStorage.extractEvidenceMetadata(
+        row.id,
+        row.seller_evidence_keys,
+      ),
+    };
   }
 }
 
