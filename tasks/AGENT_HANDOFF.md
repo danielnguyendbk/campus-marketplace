@@ -4,6 +4,16 @@ Tài liệu này là kênh bàn giao trạng thái công việc giữa các AI A
 
 ---
 
+### Lập biên bản nghiệm thu local và gắn link Sheet — 2026-12-18
+
+- Người dùng yêu cầu lập biên bản BA Phú/PM Châu ngày17/12/2026. Đã tạo UAT_LOCAL_ACCEPTANCE_MINUTES.md, mã BB-UAT-LOCAL-20261217-01, ngày nghiệm thu17/12 khác ngày lập/xuất bản18/12. Không tạo chữ ký hay xác nhận độc lập mới của PM; nguồn PM là thông tin BA cung cấp.
+- Xuất bản commitf6a1c1be612556d885990e2f519e2a4767f7338d; anonymous Git blob khớp. PR nháp#36: https://github.com/danielnguyendbk/campus-marketplace/pull/36, nhánh codex/uat-local-acceptance-minutes từ develop693dca0 sau PR35merge. Không tự merge/deploy.
+- Biên bản ghi testedSHA5838e92,13AT/7SUP,904test/153live/14recovery,1cleanupSkip; liệt kê7artifact Supabase và005gốc thiếu, Issue34mở. Chỉ UAT local, không production.
+- Gắn link cố định vào Gate_G5!F14 và Evidence_Log!F35; cập nhật G35/H35/G36. Export đọc lại5/5ô đúng,0thay đổi ngoài dự kiến. UAT/Defects, mọi công thức, quyết định Gate/BA/PM giữ nguyên; GatePASS. JSON before/after/verification và TSV acceptance-minutes-sheet-changes.tsv lưu trong góiQA.
+- SIGNOFF/README/REPORT/review có dẫn biên bản mới; các snapshot cũ giữ lịch sử. Không chạy test sản phẩm mới trong bướcdocs. Nhóm có link biên bản local, còn thiếu artifact lịch sử và xác nhận/chữ ký PM độc lập nếu quy trình nhóm yêu cầu.
+
+---
+
 ### Đã xuất bản evidence và xác minh Evidence_Log — 2026-12-18
 
 - PR nháp#35: https://github.com/danielnguyendbk/campus-marketplace/pull/35, nhánh docs/uat-reconciliation-20261217; artifact commit cffbce26505afea7c7de59aade91b4a2aa0faa8c. Anonymous Git tree đủ132/132file khớp blobSHA. Không merge/deploy; source thực test giữ5838e92, basepublication đã đồng bộ develope29263c.

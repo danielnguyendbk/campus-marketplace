@@ -1,3 +1,13 @@
+# Biên bản nghiệm thu local — đã xuất bản18/12/2026
+
+Đã lập [BB-UAT-LOCAL-20261217-01](UAT_LOCAL_ACCEPTANCE_MINUTES.md), BA Phú/PM Châu, ngày nghiệm thu17/12/2026; ngày lập/xuất bản18/12/2026. Link cố định: https://github.com/danielnguyendbk/campus-marketplace/blob/f6a1c1be612556d885990e2f519e2a4767f7338d/docs/qa/UAT-2026-12-17/UAT_LOCAL_ACCEPTANCE_MINUTES.md. [PR nháp#36](https://github.com/danielnguyendbk/campus-marketplace/pull/36).
+
+**Sheet đã cập nhật và export đọc lại5/5ô đúng:** Gate_G5!F14, Evidence_Log!F35/G35/H35/G36. Chỉ thêm link và cập nhật tình trạng hồ sơ; giữ các quyết định Pass, công thức, UAT_Plan/Defect_Log và thông tin BA/PM hiện có. [Before/after và xác minh](evidence/acceptance-minutes-sheet-verification.json), [bảng ô](acceptance-minutes-sheet-changes.tsv). Không còn thiếu link biên bản local; nguồn xác nhận PM vẫn là thông tin BA cung cấp, không có chữ ký PM độc lập được tạo. Bảyartifact Supabase cũ và005gốc vẫn thiếu, Issue#34 mở; không xác minh ngược lịch sử.
+
+Không chạy lại test/app/DB trong bước tài liệu này. Các nội dung bên dưới là lịch sử trước khi lập biên bản, câu thiếu link biên bản phản ánh trạng thái cũ.
+
+---
+
 # Hoàn tất xuất bản và đối chiếu Evidence_Log — 18/12/2026
 
 Đã xuất bản **132/132 tệp** evidence/source/runbook tại commit [`cffbce26505afea7c7de59aade91b4a2aa0faa8c`](https://github.com/danielnguyendbk/campus-marketplace/tree/cffbce26505afea7c7de59aade91b4a2aa0faa8c/docs/qa/UAT-2026-12-17), qua [PR nháp #35](https://github.com/danielnguyendbk/campus-marketplace/pull/35). Đọc Git tree không đăng nhập và đối chiếu đủ132Git blobSHA khớp bản commit; [biên bản](evidence/publication-remote-verification.json). Nhóm truy cập được [index log/ảnh/tài liệu](README.md) mà không cần máy chạy UAT. Không merge/deploy.

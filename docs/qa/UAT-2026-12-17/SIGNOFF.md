@@ -1,3 +1,11 @@
+# Biên bản nghiệm thu local đã xuất bản — cập nhật18/12/2026
+
+Đã lập [BB-UAT-LOCAL-20261217-01](UAT_LOCAL_ACCEPTANCE_MINUTES.md) theo yêu cầu trực tiếp của BA Phú: BA Phú, PM Châu, ngày nghiệm thu17/12/2026, ngày lập18/12/2026. Biên bản ghi rõ artifact lịch sử còn thiếu và nguồn xác nhận PM là thông tin BA cung cấp; không tạo chữ ký độc lập mới. Link đã ghi tại Gate_G5!F14 và Evidence_Log!F35, [đọc lại5/5ô đúng](evidence/acceptance-minutes-sheet-verification.json).
+
+Nội dung phía dưới là lịch sử ghi nhận trước khi biên bản được lập/xuất bản; các câu chưa có link/chưapublish phản ánh thời điểm cũ.
+
+---
+
 ## Thông tin dự án được bổ sung khi rà soát18/12/2026
 
 **BA: Phú. PM: Châu; ngày xác nhận17/12/2026 theo thông tin Phú cung cấp và Gate_G5!F14 hiện tại.** Phần ghi nhận vai trò/ủy quyền trong trao đổi trước bên dưới được giữ như lịch sử, không dùng để gán Phú là PM của dự án. Chưa có link biên bản nhóm hoặc artifact xác nhận độc lập từ PM Châu được cung cấp. Hồ sơ này ghi lại thông tin người dùng xác nhận, không tạo chữ ký hay tài liệu nhóm thay hai người.

@@ -1,3 +1,9 @@
+# Bổ sung biên bản nghiệm thu local —18/12/2026
+
+[Biên bản đã xuất bản](UAT_LOCAL_ACCEPTANCE_MINUTES.md), ngày nghiệm thu17/12/2026, BA Phú/PM Châu; theo yêu cầu BA, không tạo chữ ký PM độc lập. [5/5ô Sheet đọc lại đúng](evidence/acceptance-minutes-sheet-verification.json); các câu thiếu link biên bản ở review cũ dưới đây đã được xử lý. Tồn đọng artifact lịch sử giữ nguyên.
+
+---
+
 # Trạng thái mới nhất — đã đối chiếu và xuất bản18/12/2026
 
 Đã xử lý EV09/10, tham chiếu005, EV22 và publication local; Sheet53/53ô đọc lại đúng. Bảyartifact Supabase gốc và link biên bản nhóm vẫn thiếu. [Kết quả hiện tại](REPORT.md), [biên bản Sheet](evidence/publication-sheet-verification.json), [bảng ô](publication-sheet-changes.tsv).

@@ -1,3 +1,7 @@
+# Biên bản nghiệm thu UAT local
+
+[BB-UAT-LOCAL-20261217-01 — BA Phú, PM Châu, ngày17/12/2026](UAT_LOCAL_ACCEPTANCE_MINUTES.md), lập và xuất bản18/12/2026 theo yêu cầu BA. Đã gắn link vào Sheet và [đọc lại5/5ô đúng](evidence/acceptance-minutes-sheet-verification.json). Nguồn xác nhận và thiếu artifact lịch sử được ghi rõ; không tạo chữ ký PM độc lập.
+
 # Campus Marketplace — evidence UAT local đã kiểm chứng
 
 Source thực chạy **5838e9297e6dd662688ad8543cc9bab47b2c5c16**, ngày17/12/2026; review/bàn giao18/12/2026. Môi trường PostgreSQL55437 + FE3301 + BE3305 + SMTP3325 và storage local riêng. Kết quả GitHub/CI tại build e29263c là metadata khác, không gán SHA mới cho các lần chạy local cũ.
