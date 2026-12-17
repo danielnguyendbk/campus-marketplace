@@ -138,6 +138,7 @@ describe('OpenAPI v1.2 Contract Schemas & Runtime Envelope E2E', () => {
       'ConversationResponse',
       'MessageResponse',
       'ReportResponse',
+      'AdminReportDetailResponse',
       'NotificationResponse',
       'SystemConfigResponse',
       'AdminUserResponse',

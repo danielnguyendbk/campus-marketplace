@@ -344,11 +344,16 @@
 .keywordInput,
 .keywordList {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
+.keywordInput input {
+  flex: 1 1 170px;
+  min-width: 0;
+}
+
 .keywordList {
-  flex-wrap: wrap;
   list-style: none;
 }
 

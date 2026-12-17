@@ -36,7 +36,8 @@
 
 .sellerFilter {
   display: grid;
-  flex: 0 1 320px;
+  flex: 1 1 240px;
+  min-width: 0;
   gap: 5px;
   font-size: 14px;
   font-weight: 650;
@@ -144,4 +145,40 @@
   align-items: center;
   color: var(--reputation-muted);
   font-size: 13px;
+}
+
+@container (max-width: 720px) {
+  .table th,
+  .table td {
+    padding: 9px 10px;
+    font-size: 13px;
+  }
+
+  .table code {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .reason {
+    min-width: 150px;
+  }
+}
+
+@container (max-width: 520px) {
+  .filters {
+    padding: 12px;
+  }
+
+  .sellerFilter {
+    flex: 1 1 100%;
+  }
+
+  .filters :is(.primaryButton, .button) {
+    flex: 1 1 auto;
+  }
+
+  .pagination {
+    justify-content: space-between;
+    padding: 12px;
+  }
 }

@@ -145,7 +145,7 @@
   font-size: 12px;
   font-weight: 650;
   line-height: 1.25;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .steps li > span {
   display: grid;
@@ -544,7 +544,7 @@
     transform: rotate(360deg);
   }
 }
-@media (max-width: 760px) {
+@media (max-width: 860px) {
   .shell {
     padding: 0;
   }

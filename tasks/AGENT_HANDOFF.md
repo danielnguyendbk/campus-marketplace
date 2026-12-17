@@ -4,6 +4,27 @@ Tài liệu này là kênh bàn giao trạng thái công việc giữa các AI A
 
 ---
 
+### Cập nhật Full-stack (Contract + Backend + Frontend) — Sửa `GAP-06` (`SUP-07`: Admin xem/tải chứng cứ báo cáo) & Chuẩn hóa Responsive Toàn bộ Frontend (2026-12-17)
+
+- **Người thực hiện:** Huy / AI Agent (theo kế hoạch đã duyệt `gap06_admin_evidence_and_responsive_plan.md`).
+- **Branch:** `sup07` (tạo từ `origin/develop` tại `639d48e`, đồng bộ đầy đủ với PR #31 và Supabase Storage driver `a3777a4`; không thay đổi DB schema/migration).
+- **Nội dung đã triển khai:**
+  1. **OpenAPI Contract (`packages/api-contract/openapi.yaml`):**
+     - Bổ sung schema `AdminReportEvidence`, `AdminReportDetail`, `AdminReportDetailResponse` (`additionalProperties: false`) cho `GET /admin/reports/{reportId}` và `PATCH /admin/reports/{reportId}` (giữ nguyên `ReportResponse` / `ReportPage` cho buyer/seller và `GET /admin/reports` để không rò rỉ chứng cứ).
+     - Bổ sung endpoint `GET /admin/reports/{reportId}/evidences/{index}` (`ADMIN` only, `index: 0..4`, `disposition?: attachment | inline`, binary JPEG/PNG/WebP/PDF).
+  2. **Backend (`apps/backend/src/modules/reports/` & `apps/backend/src/modules/admin/`):**
+     - `ReportEvidenceStorageService`: thêm `extractEvidenceMetadata()` (tách tên sạch, suy MIME, ẩn đường dẫn storage nội bộ) và `readEvidence()` (khóa chặt tiền tố `report-evidences/{reportId}/`, chặn path traversal và đọc chéo report khác, hỗ trợ cả local storage lẫn `STORAGE_DRIVER=supabase` qua `downloadSupabaseObject`).
+     - `AdminReportsRepository` / `AdminReportsService` / `AdminReportsController` / `AdminReportsModule`: đọc thêm cột `seller_evidence_keys`, trả `sellerEvidences` trên `GET` & `PATCH /admin/reports/:reportId`, và triển khai `GET /api/v1/admin/reports/:reportId/evidences/:index` (`JwtAuthGuard + ActiveAccountGuard + RolesGuard`, `ADMIN` only, header `X-Content-Type-Options: nosniff` + `Cache-Control: private, no-cache, no-store, must-revalidate`, ghi `audit_logs` action `VIEW_REPORT_EVIDENCE`).
+  3. **Frontend — UI Chứng cứ Admin (`/admin/reports`) & Chuẩn hóa Responsive Toàn bộ 15 file CSS:**
+     - `reports/types.ts`, `reports/api.ts`, `auth/api.ts`: validate `sellerEvidences`, thêm `downloadAdminReportEvidence()` dùng `ApiClient.requestPrivateAttachment` (Bearer Blob, không lộ token trong URL).
+     - `admin-reports-page.tsx` & `admin-reports.module.css`: nối khối `SellerEvidenceSection` (`Chứng cứ của người bán`) ngay dưới `Giải trình của người bán` dùng hợp đồng API thật, đồng bộ bảng màu (`--reports-ink`, `--reports-muted`, `--reports-border`, `--reports-subtle`, `#174d76`, `#15466a`) và phông `Be Vietnam Pro`, gồm danh sách tệp, nút **Xem** (modal ảnh có `URL.revokeObjectURL` khi đóng/unmount; mở tab mới cho PDF kèm fallback tải) và **Tải xuống**, đồng thời giữ nguyên export `ReportEvidencePanel` và toàn bộ ca test chuẩn bị từ PR #31.
+     - **Responsive toàn dự án:** sửa lỗi đụng header ở `391–480px`, chuyển nav/admin sidebar sang thanh cuộn ngang 1 dòng ở `<= 700px` & sửa lỗi ẩn `.adminInitials` (`marketplace.module.css`); thêm `@container` cho `/admin/reputation` & `/admin/audit-logs` (chống tràn bảng/UUID & giới hạn `.details`); bọc `overflow-x: auto` + điều chỉnh breakpoint cột cho `/admin/verifications`; gộp 1 cột `.metadata` & chống tràn tiêu đề `ReportDialog` + focus chi tiết trên mobile (`/reports`); bỏ `min-width: 335px` ở `<= 475px` (`/admin/users`); sửa `.pickerPanel`, `.floatingChat` opening state, `.related` badge (`chat.module.css`); tối ưu tablet form tạo/sửa tin (`create-post.module.css`), `.keywordInput` (`/profile`), `.steps` (`/login`, `/register`), padding/touch target `44px`, `100dvh` cho dialog và chống iOS Safari auto-zoom (`font-size: max(16px, 1em)` trên `<= 760px` trong `App.css`).
+- **Kiểm chứng (DoD):**
+  - Chạy lại đầy đủ sau khi hợp nhất lên `origin/develop` (`639d48e`): Frontend Vitest **162/162 PASS** (4 file, gồm cả 9 ca `ReportEvidencePanel` từ PR #31 và ca tích hợp live `GAP-06`), Backend Unit Jest **498/498 PASS** (66 suite, gồm ca mới `readEvidence` với `STORAGE_DRIVER=supabase`), Backend E2E Jest (`admin-reports.e2e-spec.ts` & `contract-schemas.e2e-spec.ts`) **39/39 PASS**, `pnpm typecheck` **PASS**, `pnpm lint` **PASS** (0 warnings/0 errors), `pnpm build` **PASS** (`nest build` + `next build` 21/21 routes).
+  - **Retest UAT thực tế `SUP-07` / `GAP-06` trên Supabase UAT cô lập (`cistetlwtshhykbwmnik`):** Seller nộp cả JSON thuần lẫn 5 tệp multipart=200; `GET /admin/reports/:id`=200 trả đủ 5 tệp `sellerEvidences`; Guest=401, Buyer=403, Buyer `GET /reports/:id` không lộ chứng cứ; Admin tải PNG (`inline`) & PDF (`attachment`) đều 200, `index=5` trả 400, ghi đủ bản ghi `VIEW_REPORT_EVIDENCE` vào `audit_logs` → **`GAP-06` đủ điều kiện `Closed` & `SUP-07` đủ điều kiện `Pass`!**
+
+---
+
 ### Cập nhật Backend & Hạ tầng Deploy — `STORAGE_DRIVER=supabase`, `render.yaml` & Keep-Alive Bot (2026-12-16)
 
 - **Branch:** `feat/be-supabase-storage-deploy` (tạo từ `develop` tại `efb0560`).

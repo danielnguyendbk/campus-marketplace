@@ -662,6 +662,8 @@
   align-items: baseline;
   gap: 4px 12px;
   width: fit-content;
+  max-width: 100%;
+  overflow-wrap: anywhere;
   margin-top: 10px;
   padding: 8px 12px;
   border-radius: 8px;
@@ -907,7 +909,7 @@
   }
 }
 
-@media (max-width: 760px) {
+@media (max-width: 900px) {
   .columns {
     grid-template-columns: minmax(0, 1fr);
     gap: 16px;

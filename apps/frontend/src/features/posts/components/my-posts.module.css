@@ -392,6 +392,7 @@
 .dialog {
   width: min(calc(100% - 28px), 475px);
   max-height: calc(100% - 28px);
+  max-height: calc(100dvh - 28px);
   margin: auto;
   overflow: auto;
   border: 1px solid var(--posts-line);

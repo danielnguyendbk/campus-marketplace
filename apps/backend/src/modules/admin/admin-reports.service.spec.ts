@@ -368,5 +368,77 @@ describe('AdminReportsService (CMP-20)', () => {
       }),
     );
   });
+
+  it('exposes sellerEvidences metadata in getReportById and streams evidence with VIEW_REPORT_EVIDENCE audit', async () => {
+    const sampleBuffer = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    const evidenceStorageMock = {
+      extractEvidenceMetadata: jest.fn().mockReturnValue([
+        {
+          index: 0,
+          fileName: 'proof.png',
+          mimeType: 'image/png',
+          downloadUrl: '/api/v1/admin/reports/rep-1/evidences/0',
+        },
+      ]),
+      readEvidence: jest.fn().mockResolvedValue({
+        buffer: sampleBuffer,
+        fileName: 'proof.png',
+        mimeType: 'image/png',
+      }),
+    };
+
+    const postgresMock = {
+      withTransaction: jest
+        .fn()
+        .mockImplementation(async (cb: (client: PoolClient) => Promise<unknown>) =>
+          cb({} as PoolClient),
+        ),
+    } as unknown as PostgresService;
+    const serviceWithEvidence = new AdminReportsService(
+      postgresMock,
+      repo as never,
+      undefined,
+      evidenceStorageMock as never,
+    );
+
+    const rowWithEvidence = makeRow({
+      seller_evidence_keys: ['report-evidences/rep-1/11111111-2222-4333-8444-555555555555_proof.png'],
+    });
+    repo.findReportById.mockResolvedValueOnce(rowWithEvidence);
+
+    const detail = await serviceWithEvidence.getReportById('rep-1');
+    expect(detail.sellerEvidences).toHaveLength(1);
+    expect(detail.sellerEvidences[0]).toEqual({
+      index: 0,
+      fileName: 'proof.png',
+      mimeType: 'image/png',
+      downloadUrl: '/api/v1/admin/reports/rep-1/evidences/0',
+    });
+
+    repo.findReportById.mockResolvedValueOnce(rowWithEvidence);
+    const file = await serviceWithEvidence.downloadReportEvidence(admin, 'rep-1', 0);
+    expect(file.fileName).toBe('proof.png');
+    expect(file.mimeType).toBe('image/png');
+    expect(file.buffer.equals(sampleBuffer)).toBe(true);
+    expect(repo.insertAuditLog).toHaveBeenCalledWith({
+      actorId: 'admin-1',
+      action: 'VIEW_REPORT_EVIDENCE',
+      targetId: 'rep-1',
+      details: expect.objectContaining({
+        index: 0,
+        fileName: 'proof.png',
+        mimeType: 'image/png',
+      }),
+    });
+
+    await expect(
+      serviceWithEvidence.downloadReportEvidence(admin, 'rep-1', 5),
+    ).rejects.toBeInstanceOf(BadRequestException);
+
+    repo.findReportById.mockResolvedValueOnce(rowWithEvidence);
+    await expect(
+      serviceWithEvidence.downloadReportEvidence(admin, 'rep-1', 1),
+    ).rejects.toBeInstanceOf(NotFoundException);
+  });
 });
 

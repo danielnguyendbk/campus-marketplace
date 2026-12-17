@@ -223,12 +223,89 @@ describe('CMP-23 report entry points', () => {
     });
     render(<AdminReportsPage client={client} initialReportId={reportId} />);
     await screen.findByText(report.description);
-    const evidence = within(screen.getByRole('region', { name: 'Chứng cứ giải trình' }));
-    expect(evidence.getByText('Thông tin tệp chứng cứ chưa khả dụng.')).toBeInTheDocument();
-    expect(evidence.queryByText('Người bán không đính kèm tệp chứng cứ.')).not.toBeInTheDocument();
-    expect(evidence.getByRole('button', { name: 'Xem tệp' })).toBeDisabled();
-    expect(evidence.getByRole('button', { name: 'Tải xuống' })).toBeDisabled();
+    const evidence = within(screen.getByRole('region', { name: 'Chứng cứ của người bán' }));
+    expect(evidence.getByText('Chưa có tệp chứng cứ đính kèm.')).toBeInTheDocument();
     act(() => client.clearSession());
+  });
+
+  it('GAP-06: lists seller evidences on Admin report detail, previews images in modal, and downloads via Bearer endpoint', async () => {
+    const originalCreate = URL.createObjectURL;
+    const originalRevoke = URL.revokeObjectURL;
+    const createUrlSpy = vi.fn(() => 'blob:mock-evidence');
+    const revokeUrlSpy = vi.fn();
+    Object.defineProperty(URL, 'createObjectURL', { configurable: true, writable: true, value: createUrlSpy });
+    Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, writable: true, value: revokeUrlSpy });
+    const requestedUrls: string[] = [];
+
+    const reportWithEvidences = {
+      ...report,
+      status: 'UNDER_REVIEW',
+      sellerResponse: 'Em đính kèm ảnh hóa đơn thật.',
+      sellerEvidences: [
+        {
+          index: 0,
+          fileName: 'proof-1.png',
+          mimeType: 'image/png',
+          downloadUrl: `/api/v1/admin/reports/${reportId}/evidences/0`,
+        },
+        {
+          index: 1,
+          fileName: 'receipt.pdf',
+          mimeType: 'application/pdf',
+          downloadUrl: `/api/v1/admin/reports/${reportId}/evidences/1`,
+        },
+      ],
+    };
+
+    try {
+      const { client } = await session({
+        role: 'ADMIN',
+        handler: (url) => {
+          requestedUrls.push(`${url.pathname}${url.search}`);
+          if (url.pathname.endsWith(`/admin/reports/${reportId}/evidences/0`)) {
+            return new Response(new Blob([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], { type: 'image/png' }), {
+              status: 200,
+              headers: { 'Content-Type': 'image/png' },
+            });
+          }
+          if (url.pathname.endsWith(`/admin/reports/${reportId}/evidences/1`)) {
+            return new Response(new Blob(['%PDF-1.4'], { type: 'application/pdf' }), {
+              status: 200,
+              headers: { 'Content-Type': 'application/pdf' },
+            });
+          }
+          if (url.pathname.endsWith(`/admin/reports/${reportId}`)) {
+            return success(reportWithEvidences);
+          }
+          return success([report], 1, 1);
+        },
+      });
+
+      render(<AdminReportsPage client={client} initialReportId={reportId} />);
+      await screen.findByText('proof-1.png');
+      expect(screen.getByText('receipt.pdf')).toBeInTheDocument();
+
+      const viewButtons = screen.getAllByRole('button', { name: 'Xem' });
+      fireEvent.click(viewButtons[0]);
+      const dialog = await screen.findByRole('dialog', { name: 'Xem trước chứng cứ proof-1.png' });
+      expect(within(dialog).getByRole('img', { name: 'Chứng cứ proof-1.png' })).toHaveAttribute('src', 'blob:mock-evidence');
+
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Đóng' }));
+      expect(screen.queryByRole('dialog', { name: 'Xem trước chứng cứ proof-1.png' })).not.toBeInTheDocument();
+      expect(revokeUrlSpy).toHaveBeenCalledWith('blob:mock-evidence');
+
+      const downloadButtons = screen.getAllByRole('button', { name: 'Tải xuống' });
+      fireEvent.click(downloadButtons[1]);
+      await waitFor(() => {
+        expect(requestedUrls).toContain(`/api/v1/admin/reports/${reportId}/evidences/1`);
+      });
+      expect(requestedUrls).toContain(`/api/v1/admin/reports/${reportId}/evidences/0?disposition=inline`);
+
+      act(() => client.clearSession());
+    } finally {
+      Object.defineProperty(URL, 'createObjectURL', { configurable: true, writable: true, value: originalCreate });
+      Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, writable: true, value: originalRevoke });
+    }
   });
 });
 
@@ -329,6 +406,7 @@ describe('GAP-06 evidence UI preparation', () => {
     const { client, transport } = await session({ handler: () => failure(403) });
     render(<AdminReportsPage client={client} initialReportId={reportId} />);
     expect(screen.getByText('Bạn không có quyền xử lý báo cáo.')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Chứng cứ của người bán' })).not.toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Chứng cứ giải trình' })).not.toBeInTheDocument();
     expect(transport.mock.calls.some(([url]) => url.includes('/admin/reports'))).toBe(false);
     act(() => client.clearSession());

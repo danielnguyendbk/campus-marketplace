@@ -330,7 +330,7 @@
 .evidenceImage {
   display: block;
   max-width: 100%;
-  max-height: 440px;
+  max-height: min(440px, 55dvh);
   height: auto;
   object-fit: contain;
 }
@@ -483,12 +483,29 @@
   outline: 3px solid var(--campus-primary);
   outline-offset: 2px;
 }
+.tableRegion {
+  overflow-x: auto;
+}
+
+@container (max-width: 920px) {
+  .queue .idColumn {
+    display: none;
+  }
+}
 @container (max-width: 760px) {
   .detailGrid {
     grid-template-columns: minmax(0, 1fr);
   }
-  .queue .idColumn {
+}
+@container (max-width: 720px) {
+  .queue .dateColumn,
+  .queue .schoolColumn {
     display: none;
+  }
+  .studentCell .mobileDate {
+    display: block;
+    margin-top: 3px;
+    font-size: 12px;
   }
 }
 @container (max-width: 620px) {
@@ -501,23 +518,17 @@
   .mobileFilter {
     display: block;
   }
-  .queue .dateColumn,
-  .queue .schoolColumn {
-    display: none;
-  }
-  .studentCell .mobileDate {
-    display: block;
-    margin-top: 3px;
-    font-size: 12px;
+  .queue :is(th, td) {
+    padding-inline: 10px;
   }
   .queue .statusColumn {
-    width: 96px;
+    width: 108px;
   }
   .queue .actionColumn {
     width: 102px;
   }
 }
-@container (max-width: 400px) {
+@container (max-width: 420px) {
   .queue :is(th, td) {
     padding-inline: 8px;
   }

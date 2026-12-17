@@ -2131,7 +2131,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ReportResponse'
+                $ref: '#/components/schemas/AdminReportDetailResponse'
         '401':
           description: Chưa đăng nhập hoặc token không hợp lệ
           content:
@@ -2174,7 +2174,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ReportResponse'
+                $ref: '#/components/schemas/AdminReportDetailResponse'
         '400':
           description: Dữ liệu đầu vào không hợp lệ
           content:
@@ -2212,6 +2212,82 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
       x-source: v1.2 §9.2
+      x-required-role: ADMIN
+  /admin/reports/{reportId}/evidences/{index}:
+    get:
+      tags:
+        - Admin Reports
+      summary: Tải hoặc xem tệp chứng cứ của người bán trong báo cáo (Admin)
+      operationId: downloadAdminReportEvidence
+      description:
+        ADMIN only; trả về nội dung nhị phân của tệp chứng cứ theo chỉ số 0..4 (JPEG/PNG/WebP/PDF)
+        kèm header bảo mật (nosniff, no-store) và ghi nhận audit log VIEW_REPORT_EVIDENCE. Chặn
+        người ngoài (401/403).
+      parameters:
+        - *id014
+        - name: index
+          in: path
+          required: true
+          description: Chỉ số tệp chứng cứ (0 đến 4)
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 4
+        - name: disposition
+          in: query
+          required: false
+          description: Chế độ hiển thị nội dung (attachment mặc định hoặc inline)
+          schema:
+            type: string
+            enum:
+              - attachment
+              - inline
+            default: attachment
+      responses:
+        '200':
+          description: Nội dung tệp chứng cứ
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+            image/webp:
+              schema:
+                type: string
+                format: binary
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        '400':
+          description: Định dạng reportId hoặc index không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '401':
+          description: Chưa đăng nhập hoặc token không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Không đủ quyền Admin hoặc tài khoản bị đình chỉ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '404':
+          description: Không tìm thấy báo cáo hoặc tệp chứng cứ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      x-source: Proposed extension (GAP-06 / SUP-07)
       x-required-role: ADMIN
   /admin/users:
     get:
@@ -3797,6 +3873,98 @@ components:
           example: true
         data:
           $ref: '#/components/schemas/Report'
+        timestamp:
+          type: string
+          format: date-time
+      required:
+        - success
+        - data
+        - timestamp
+      additionalProperties: false
+    AdminReportEvidence:
+      type: object
+      properties:
+        index:
+          type: integer
+          minimum: 0
+          maximum: 4
+        fileName:
+          type: string
+        mimeType:
+          type: string
+          enum:
+            - image/jpeg
+            - image/png
+            - image/webp
+            - application/pdf
+        downloadUrl:
+          type: string
+      required:
+        - index
+        - fileName
+        - mimeType
+        - downloadUrl
+      additionalProperties: false
+    AdminReportDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        postId:
+          type: string
+          format: uuid
+        buyerId:
+          type: string
+          format: uuid
+        sellerId:
+          type: string
+          format: uuid
+        reasonCode:
+          $ref: '#/components/schemas/ReportReasonCode'
+        description:
+          type: string
+        status:
+          $ref: '#/components/schemas/ReportStatus'
+        responseDeadlineAt:
+          type: string
+          format: date-time
+        sellerResponse:
+          type: string
+          nullable: true
+        sellerEvidences:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminReportEvidence'
+        createdAt:
+          type: string
+          format: date-time
+        resolvedAt:
+          type: string
+          format: date-time
+        resolutionNote:
+          type: string
+          nullable: true
+      required:
+        - id
+        - postId
+        - buyerId
+        - sellerId
+        - reasonCode
+        - description
+        - status
+        - responseDeadlineAt
+        - sellerEvidences
+        - createdAt
+      additionalProperties: false
+    AdminReportDetailResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          $ref: '#/components/schemas/AdminReportDetail'
         timestamp:
           type: string
           format: date-time

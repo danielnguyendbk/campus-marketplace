@@ -369,6 +369,7 @@
 .dialog {
   width: min(calc(100% - 28px), 490px);
   max-height: calc(100% - 28px);
+  max-height: calc(100dvh - 28px);
   margin: auto;
   overflow: auto;
   border: 1px solid var(--accounts-border);
@@ -513,16 +514,36 @@
     min-height: 86px;
   }
 
+  .table {
+    min-width: 0;
+  }
+
+  .table tbody th {
+    width: auto;
+  }
+
   .table tbody .avatar {
     display: none;
   }
 
   .table th,
   .table td {
-    padding-inline: 9px;
+    padding-inline: 8px;
   }
 
   .table .statusBadge {
     padding-inline: 6px;
+  }
+
+  .rowButton {
+    min-height: 44px;
+    padding: 6px 8px;
+    font-size: 12px;
+  }
+
+  .closeButton,
+  .outlineButton,
+  .primaryButton {
+    min-height: 44px;
   }
 }

@@ -4,12 +4,14 @@
 }
 
 .details {
-  min-width: 180px;
-  max-width: 440px;
+  min-width: 0;
+  max-width: min(440px, 80cqi);
 }
 
 .details summary {
-  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   color: var(--campus-primary);
   cursor: pointer;
 }
@@ -22,4 +24,10 @@
   background: var(--campus-surface);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+@container (max-width: 720px) {
+  .details {
+    max-width: min(320px, 78cqi);
+  }
 }

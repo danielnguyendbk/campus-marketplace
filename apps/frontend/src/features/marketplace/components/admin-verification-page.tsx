@@ -621,7 +621,8 @@ function ReviewQueue({ client }: { client: AuthApi }) {
             </p>
           )}
           {visible.length > 0 && !selectedId && (
-            <table className={styles.queue} aria-labelledby="verification-queue-title">
+            <div className={styles.tableRegion}>
+              <table className={styles.queue} aria-labelledby="verification-queue-title">
               <thead>
                 <tr>
                   <th scope="col" className={styles.idColumn}>
@@ -668,7 +669,7 @@ function ReviewQueue({ client }: { client: AuthApi }) {
                       <td className={styles.dateColumn}>
                         <time dateTime={record.submittedAt}>{submittedAt}</time>
                       </td>
-                      <td>
+                      <td className={styles.statusColumn}>
                         <Status status={record.status} />
                       </td>
                       <td className={styles.actionColumn}>
@@ -690,7 +691,8 @@ function ReviewQueue({ client }: { client: AuthApi }) {
                   );
                 })}
               </tbody>
-            </table>
+              </table>
+            </div>
           )}
           {records && (
             <div className={styles.pagination} aria-label="Phân trang hồ sơ">

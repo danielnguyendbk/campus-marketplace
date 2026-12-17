@@ -343,6 +343,10 @@ export function createAuthApi(
       requireAdminSession();
       return reports.getAdminReport(...args);
     },
+    async downloadAdminReportEvidence(...args: Parameters<typeof reports.downloadAdminReportEvidence>) {
+      requireAdminSession();
+      return reports.downloadAdminReportEvidence(...args);
+    },
     async resolveAdminReport(...args: Parameters<typeof reports.resolveAdminReport>) {
       requireAdminSession();
       return reports.resolveAdminReport(...args);

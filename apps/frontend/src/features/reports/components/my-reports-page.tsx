@@ -61,7 +61,7 @@ function ReportDetail({ client, id, userId }: { client: AuthApi; id: string; use
   return (
     <section className={styles.panel} aria-labelledby="buyer-report-detail">
       <header className={styles.panelHeading}>
-        <h2 id="buyer-report-detail">Chi tiết báo cáo</h2>
+        <h2 id="buyer-report-detail" tabIndex={-1}>Chi tiết báo cáo</h2>
         {load.kind === 'ready' && <ReportStatus status={load.data.status} />}
       </header>
       <div className={styles.panelBody}>
@@ -199,7 +199,14 @@ function ReportsList({ client, userId, initialReportId }: {
                   className={styles.listButton}
                   type="button"
                   aria-pressed={selectedId === report.id}
-                  onClick={() => setSelectedId(report.id)}
+                  onClick={() => {
+                    setSelectedId(report.id);
+                    window.requestAnimationFrame(() => {
+                      const heading = document.getElementById('buyer-report-detail');
+                      heading?.focus();
+                      heading?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
+                    });
+                  }}
                 >
                   <span className={styles.listTitle}>
                     <strong>{reportReasonLabels[report.reasonCode]}</strong>
