@@ -51,6 +51,7 @@ export function MarketplaceSearch({
   const [categories, setCategories] = useState<PostCategory[]>([]);
   const [categoriesError, setCategoriesError] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [categoryId, setCategoryId] = useState(query.categoryId ?? '');
   const [province, setProvince] = useState(query.province ?? '');
   const [filtersOpen, setFiltersOpen] = useState(false);
   const invalidRange = query.min !== undefined && query.max !== undefined && query.max < query.min;
@@ -162,11 +163,11 @@ export function MarketplaceSearch({
               </label>
               <label>
                 Danh mục
-                <select name="categoryId" defaultValue={query.categoryId ?? ''}>
+                <select name="categoryId" value={categoryId} onChange={(event) => setCategoryId(event.target.value)}>
                   <option value="">Tất cả danh mục</option>
-                  {query.categoryId &&
-                    !categories.some((category) => category.id === query.categoryId) && (
-                      <option value={query.categoryId}>Danh mục đã chọn</option>
+                  {categoryId &&
+                    !categories.some((category) => category.id === categoryId) && (
+                      <option value={categoryId}>Danh mục đã chọn</option>
                     )}
                   {categories.map((category) => (
                     <option key={category.id} value={category.id}>

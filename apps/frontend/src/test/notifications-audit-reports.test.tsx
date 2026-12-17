@@ -1,13 +1,13 @@
 import React from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ApiClient } from '../services/api';
+import { ApiClient, ApiError } from '../services/api';
 import { createAuthApi } from '../features/auth/api';
 import { createNotificationsApi } from '../features/notifications/api';
 import { NotificationsPage } from '../features/notifications/components/notifications-page';
 import { AdminAuditLogsPage } from '../features/marketplace/components/admin-audit-logs-page';
 import { MyReportsPage } from '../features/reports/components/my-reports-page';
-import { AdminReportsPage } from '../features/marketplace/components/admin-reports-page';
+import { AdminReportsPage, ReportEvidencePanel } from '../features/marketplace/components/admin-reports-page';
 
 const navigation = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), pathname: '/' }));
 vi.mock('next/navigation', () => ({
@@ -223,6 +223,114 @@ describe('CMP-23 report entry points', () => {
     });
     render(<AdminReportsPage client={client} initialReportId={reportId} />);
     await screen.findByText(report.description);
+    const evidence = within(screen.getByRole('region', { name: 'Chứng cứ giải trình' }));
+    expect(evidence.getByText('Thông tin tệp chứng cứ chưa khả dụng.')).toBeInTheDocument();
+    expect(evidence.queryByText('Người bán không đính kèm tệp chứng cứ.')).not.toBeInTheDocument();
+    expect(evidence.getByRole('button', { name: 'Xem tệp' })).toBeDisabled();
+    expect(evidence.getByRole('button', { name: 'Tải xuống' })).toBeDisabled();
+    act(() => client.clearSession());
+  });
+});
+
+describe('GAP-06 evidence UI preparation', () => {
+  const files = [
+    { id: 'image', name: 'Chung-cu-san-pham.png', format: 'PNG', sizeBytes: 1024, canPreview: true },
+    { id: 'document', name: 'Giai-trinh-chi-tiet.pdf', format: 'PDF', sizeBytes: 5 * 1024 * 1024, canPreview: true },
+  ];
+
+  it('distinguishes loading, a confirmed empty list and a list error with retry', () => {
+    const retry = vi.fn();
+    const view = render(<ReportEvidencePanel state={{ kind: 'loading' }} />);
+    expect(screen.getByRole('region', { name: 'Chứng cứ giải trình' })).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getByRole('status')).toHaveTextContent('Đang tải danh sách chứng cứ…');
+
+    view.rerender(<ReportEvidencePanel state={{ kind: 'ready', files: [] }} />);
+    expect(screen.getByText('Người bán không đính kèm tệp chứng cứ.')).toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+
+    view.rerender(<ReportEvidencePanel state={{ kind: 'error', message: 'Không tải được danh sách.' }} onRetry={retry} />);
+    expect(screen.getByRole('alert')).toHaveTextContent('Không tải được danh sách.');
+    fireEvent.click(screen.getByRole('button', { name: 'Thử lại danh sách' }));
+    expect(retry).toHaveBeenCalledOnce();
+  });
+
+  it('displays file metadata, delegates view/download and prevents duplicate actions while pending', async () => {
+    let finishDownload!: () => void;
+    const download = new Promise<void>((resolve) => { finishDownload = resolve; });
+    const onAction = vi.fn().mockResolvedValueOnce(undefined).mockReturnValueOnce(download);
+    render(<ReportEvidencePanel state={{ kind: 'ready', files }} onAction={onAction} />);
+    expect(screen.getByText('PNG · 1 KB')).toBeInTheDocument();
+    expect(screen.getByText('PDF · 5 MB')).toBeInTheDocument();
+    const viewImage = screen.getByRole('button', { name: `Xem tệp ${files[0].name}` });
+    viewImage.focus();
+    expect(viewImage).toHaveFocus();
+    fireEvent.click(viewImage);
+    await waitFor(() => expect(viewImage).toBeEnabled());
+    expect(onAction).toHaveBeenNthCalledWith(1, 'image', 'view', expect.any(AbortSignal));
+
+    const downloadPdf = screen.getByRole('button', { name: `Tải xuống ${files[1].name}` });
+    fireEvent.click(downloadPdf);
+    expect(downloadPdf).toBeDisabled();
+    expect(viewImage).toBeDisabled();
+    expect(screen.getByRole('status')).toHaveTextContent('Đang xử lý tệp chứng cứ…');
+    fireEvent.click(downloadPdf);
+    expect(onAction).toHaveBeenCalledTimes(2);
+    expect(onAction).toHaveBeenNthCalledWith(2, 'document', 'download', expect.any(AbortSignal));
+    await act(async () => { finishDownload(); await download; });
+    expect(downloadPdf).toBeEnabled();
+  });
+
+  it('keeps file actions disabled until a handler is connected', () => {
+    render(<ReportEvidencePanel state={{ kind: 'ready', files }} />);
+    for (const button of screen.getAllByRole('button')) expect(button).toBeDisabled();
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+  });
+
+  it('retries a failed action using the same file and clears the error on success', async () => {
+    const onAction = vi.fn()
+      .mockRejectedValueOnce(new ApiError('Server error', 500, 'SERVER_ERROR'))
+      .mockResolvedValueOnce(undefined);
+    render(<ReportEvidencePanel state={{ kind: 'ready', files }} onAction={onAction} />);
+    fireEvent.click(screen.getByRole('button', { name: `Tải xuống ${files[1].name}` }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Không thể truy cập tệp chứng cứ. Vui lòng thử lại.');
+    fireEvent.click(screen.getByRole('button', { name: 'Thử lại tệp' }));
+    await waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument());
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(onAction).toHaveBeenCalledTimes(2);
+    expect(onAction).toHaveBeenLastCalledWith('document', 'download', expect.any(AbortSignal));
+  });
+
+  it.each([
+    [401, 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'],
+    [403, 'Bạn không có quyền truy cập tệp chứng cứ này.'],
+    [404, 'Tệp chứng cứ không còn khả dụng.'],
+  ] as const)('shows an actionable message for %s without offering an inappropriate retry', async (status, message) => {
+    const onAction = vi.fn().mockRejectedValue(new ApiError('Private error', status, 'EVIDENCE_ERROR'));
+    render(<ReportEvidencePanel state={{ kind: 'ready', files }} onAction={onAction} />);
+    fireEvent.click(screen.getByRole('button', { name: `Xem tệp ${files[0].name}` }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(message);
+    expect(screen.queryByRole('button', { name: 'Thử lại tệp' })).not.toBeInTheDocument();
+  });
+
+  it('aborts a pending action when the panel is removed', async () => {
+    let reject!: (error: Error) => void;
+    const pending = new Promise<void>((_resolve, fail) => { reject = fail; });
+    const onAction = vi.fn((_id: string, _action: string, _signal: AbortSignal) => pending);
+    const view = render(<ReportEvidencePanel state={{ kind: 'ready', files }} onAction={onAction} />);
+    fireEvent.click(screen.getByRole('button', { name: `Xem tệp ${files[0].name}` }));
+    const signal = onAction.mock.calls[0][2];
+    expect(signal.aborted).toBe(false);
+    view.unmount();
+    expect(signal.aborted).toBe(true);
+    await act(async () => { reject(new Error('Aborted')); await pending.catch(() => undefined); });
+  });
+
+  it('does not show the Admin evidence area or request Admin reports for a regular user', async () => {
+    const { client, transport } = await session({ handler: () => failure(403) });
+    render(<AdminReportsPage client={client} initialReportId={reportId} />);
+    expect(screen.getByText('Bạn không có quyền xử lý báo cáo.')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Chứng cứ giải trình' })).not.toBeInTheDocument();
+    expect(transport.mock.calls.some(([url]) => url.includes('/admin/reports'))).toBe(false);
     act(() => client.clearSession());
   });
 });

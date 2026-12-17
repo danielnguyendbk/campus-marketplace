@@ -196,6 +196,72 @@
   white-space: pre-wrap;
 }
 
+.evidence {
+  display: grid;
+  min-width: 0;
+  gap: 9px;
+  padding: 12px;
+  border: 1px solid var(--reports-border);
+  border-radius: 9px;
+  background: var(--reports-subtle);
+}
+
+.evidence h3 {
+  font-size: 14px;
+  font-weight: 750;
+}
+
+.evidence p {
+  color: var(--reports-muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.evidenceList {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.evidenceItem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid var(--reports-border);
+  border-radius: 8px;
+  background: #fff;
+}
+
+.evidenceInfo {
+  flex: 1 1 150px;
+  min-width: 0;
+}
+
+.evidenceInfo .evidenceName {
+  color: var(--reports-ink);
+  font-weight: 700;
+}
+
+.evidenceActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.evidenceActions button {
+  min-height: 40px;
+  background: #fff;
+}
+
+.evidence button:focus-visible {
+  outline: 2px solid #174d76;
+  outline-offset: 3px;
+}
+
 .decisionForm {
   display: grid;
   gap: 10px;
@@ -268,6 +334,14 @@
 }
 
 @container (max-width: 390px) {
+  .evidenceActions {
+    width: 100%;
+  }
+
+  .evidenceActions button {
+    flex: 1;
+  }
+
   .table .timeColumn {
     display: none;
   }

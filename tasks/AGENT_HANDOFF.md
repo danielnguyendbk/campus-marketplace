@@ -30,6 +30,51 @@ Tài liệu này là kênh bàn giao trạng thái công việc giữa các AI A
 
 ---
 
+### Cập nhật Frontend — Chuẩn bị UI Admin xem/tải chứng cứ giải trình (`GAP-06`, `CMP-20`, `CMP-23`) (2026-12-15)
+
+- **Người thực hiện:** Huỳnh Đình Thạch (Frontend).
+- **Branch:** `fix/fe-preserve-search-category`; cùng nhánh với bản sửa bộ lọc `CMP-13` bên dưới.
+- **Phạm vi:** `apps/frontend/src/features/marketplace/components/admin-reports-page.tsx`, `admin-reports.module.css`, `apps/frontend/src/test/notifications-audit-reports.test.tsx` và mục bàn giao này.
+- **Nội dung đã chuẩn bị:**
+  - Thêm `ReportEvidencePanel` dưới phần giải trình, với các trạng thái chưa khả dụng, đang tải, lỗi/thử lại, danh sách rỗng đã xác nhận và danh sách tệp.
+  - Danh sách hiển thị tên tệp, định dạng, kích thước và nút Xem/Tải xuống. Nhận dữ liệu hiển thị và callback qua props nội bộ; các props này không định nghĩa response contract của BE.
+  - Chuẩn bị trạng thái thao tác đang chờ, chặn bấm lặp, thông báo lỗi 401/403/404, thử lại lỗi tạm thời và hủy callback qua `AbortSignal` khi khối giao diện bị tháo.
+  - Bổ sung bố cục co giãn, xuống dòng tên tệp dài, nhãn nút và focus bàn phím.
+  - Luồng Admin hiện tại chỉ hiển thị "Thông tin tệp chứng cứ chưa khả dụng" và nút bị khóa. Dữ liệu mẫu chỉ nằm trong test; chưa có thông tin từ API không được diễn giải thành "người bán không đính kèm tệp".
+- **Kiểm chứng FE cục bộ:** Dùng trực tiếp CLI đã có trong `apps/frontend/node_modules`:
+  - Nhóm `notifications-audit-reports.test.tsx`: **PASS 25/25**, gồm 9 ca mới và mở rộng ca Admin hiện hữu.
+  - Toàn bộ Vitest FE (`run --cache=false`): **PASS 161/161 tests**, 4 file, gồm regression bộ lọc `CMP-13`.
+  - ESLint (`--max-warnings 0`) và TypeScript (`--noEmit --incremental false`): **PASS**.
+  - Next.js production build (tắt telemetry): **PASS**, sinh static pages 20/20. Còn cảnh báo CSS chat (`end`/`flex-end`) và Next.js ESLint plugin có sẵn, ngoài phạm vi bản sửa.
+  - `git diff --check`: **PASS**.
+- **Trạng thái bàn giao:** Hoàn tất phần chuẩn bị UI và kiểm thử bằng callback/transport giả lập trong bộ nhớ. `GAP-06` vẫn chưa hoàn tất; chưa kiểm thử xem/tải chứng cứ qua API thật và không đánh dấu UAT Pass.
+- **Phần còn chờ BE/contract:** Chốt metadata chứng cứ, cách xem/tải và quyền truy cập; sau đó bổ sung kiểu dữ liệu/adapter tại `reports/types.ts`, `reports/api.ts`, `auth/api.ts`, nối khối UI và retest toàn luồng với Admin/người không có quyền.
+- **Bàn giao Git:** Người dùng yêu cầu commit/push hai phần FE trên nhánh hiện tại và tự tạo PR thủ công vào `develop`. PR gồm bản sửa bộ lọc `CMP-13` và phần chuẩn bị UI `GAP-06`; cần review và CI theo quy định, chưa dùng để đóng `GAP-06`.
+
+---
+
+### Cập nhật Frontend — Giữ danh mục tìm kiếm sau khi tải danh sách danh mục (`CMP-13`) (2026-12-15)
+
+- **Người thực hiện:** Huỳnh Đình Thạch (Frontend).
+- **Branch:** `fix/fe-preserve-search-category`, tạo từ `develop` local tại `ab456d4`.
+- **Phạm vi:** Bộ lọc danh mục của `/search`; hai file FE `apps/frontend/src/features/marketplace/components/marketplace-search.tsx`, `apps/frontend/src/test/App.test.tsx` và mục bàn giao này.
+- **Nguyên nhân & thay đổi:**
+  - `<select name="categoryId">` dùng `defaultValue`. Khi API tải xong danh mục, option tạm bị thay bằng các option thật, khiến lựa chọn theo URL có thể trở về giá trị rỗng ("Tất cả danh mục").
+  - Chuyển riêng ô danh mục sang controlled state, khởi tạo từ `query.categoryId`; dùng cùng giá trị state cho option tạm và cập nhật khi người dùng chọn danh mục khác.
+  - Bổ sung regression test trì hoãn phản hồi danh mục: giữ `BOOKS` sau khi tải, submit đúng danh mục, đổi sang `FURNITURE` và chọn lại "Tất cả". Test thất bại đúng lỗi trên code cũ và đạt sau khi sửa.
+- **Kiểm chứng FE cục bộ:** Chạy trực tiếp CLI đã cài trong `apps/frontend/node_modules`:
+  - `node node_modules/eslint/bin/eslint.js src --ext ts,tsx --report-unused-disable-directives --max-warnings 0`: **PASS**, 0 warnings/errors.
+  - `node node_modules/typescript/bin/tsc --noEmit --incremental false`: **PASS**.
+  - `node node_modules/vitest/vitest.mjs run --cache=false`: **PASS 152/152 tests**, 4 file.
+  - `node node_modules/next/dist/bin/next build` (tắt telemetry): **PASS**, sinh static pages 20/20.
+  - `git diff --check`: **PASS**.
+- **Môi trường & giới hạn kiểm chứng:**
+  - FE thiếu liên kết `node_modules/socket.io-client`; đã được người dùng duyệt khôi phục tới bản `4.8.4` có sẵn trong store của dự án. `package.json` và lockfile không thay đổi. CLI `pnpm` hiện tự gọi install nên dùng các CLI có sẵn để kiểm tra.
+  - Build vẫn có cảnh báo sẵn ở `chat.module.css:488` (`end`/`flex-end`) và chưa phát hiện Next.js ESLint plugin; giữ nguyên ngoài phạm vi bản sửa.
+  - Chưa kiểm thử thủ công trên browser với API thật; kết quả trên là kiểm thử FE tự động và build, không dùng để đánh dấu UAT Pass.
+- **Bàn giao / còn chờ:** Bản sửa được bàn giao cùng phần chuẩn bị UI `GAP-06` trên nhánh hiện tại. Đối chiếu `develop` mới trên GitHub (đã có PR #30 sau mốc `ab456d4`) trước khi tích hợp; PR do người dùng tạo thủ công, cần liên kết task/issue, theo `.github/pull_request_template.md`, có review và CI đạt theo quy định.
+
+---
 ### Cập nhật Frontend & UAT Assets — Chuẩn hóa font tiếng Việt (`Be Vietnam Pro`), căn thẳng bố cục và ảnh mẫu AI (2026-12-15)
 
 - **Branch:** `fix/fe-fonts-alignment-and-ai-images` (tạo từ `develop` tại `ab456d4`).

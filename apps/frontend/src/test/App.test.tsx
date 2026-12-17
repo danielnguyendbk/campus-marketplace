@@ -848,6 +848,47 @@ describe('Post-authentication home and student verification', () => {
       client.getPostDetail('a23ef463-1a6b-4b2d-a330-0e47edff0210'),
     ).resolves.toMatchObject({ title: 'Giáo trình Java còn mới' });
   });
+  it('preserves the search category when categories finish loading and submits the current selection', async () => {
+    const client = createAuthApi('mock', createAuthMockAdapter({ delayMs: 0 }));
+    await client.login({ email: MOCK_APPROVED_EMAIL, password: MOCK_PASSWORD });
+    type Categories = Awaited<ReturnType<AuthApi['listMarketplaceCategories']>>;
+    let resolveCategories!: (value: Categories) => void;
+    const categories = new Promise<Categories>((resolve) => { resolveCategories = resolve; });
+    const listCategories = vi.spyOn(client, 'listMarketplaceCategories').mockReturnValueOnce(categories);
+
+    render(<MarketplaceSearch query={{ q: 'Java', type: 'SELL', categoryId: 'BOOKS' }} client={client} />);
+    const category = screen.getByRole('combobox', { name: 'Danh mục' });
+    expect(category).toHaveValue('BOOKS');
+    await waitFor(() => expect(listCategories).toHaveBeenCalledOnce());
+
+    await act(async () => {
+      resolveCategories([
+        { id: 'BOOKS', name: 'Giáo trình' },
+        { id: 'FURNITURE', name: 'Nội thất' },
+      ]);
+      await categories;
+    });
+    expect(category).toHaveValue('BOOKS');
+    expect(category).toHaveDisplayValue('Giáo trình');
+
+    const form = category.closest('form')!;
+    fireEvent.submit(form);
+    expect(navigation.push).toHaveBeenLastCalledWith(
+      `/search?${new URLSearchParams({ q: 'Java', type: 'SELL', categoryId: 'BOOKS' })}`,
+    );
+
+    fireEvent.change(category, { target: { value: 'FURNITURE' } });
+    fireEvent.submit(form);
+    expect(navigation.push).toHaveBeenLastCalledWith(
+      `/search?${new URLSearchParams({ q: 'Java', type: 'SELL', categoryId: 'FURNITURE' })}`,
+    );
+
+    fireEvent.change(category, { target: { value: '' } });
+    fireEvent.submit(form);
+    expect(navigation.push).toHaveBeenLastCalledWith(
+      `/search?${new URLSearchParams({ q: 'Java', type: 'SELL' })}`,
+    );
+  });
   it('CMP-15 opens recent conversations from the shared header and dismisses the picker', async () => {
     const client = await signedIn({ seedVerificationStatus: 'APPROVED' });
     render(<MarketplaceSearch query={{}} client={client} />);

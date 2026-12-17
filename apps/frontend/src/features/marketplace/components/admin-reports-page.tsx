@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { ApiError, type PaginatedResult } from '../../../services/api';
 import { authApi, type AuthApi } from '../../auth/api';
 import { useSession } from '../../auth/use-session';
@@ -28,6 +28,121 @@ function needsEarlyReason(report: Report) {
   return (
     report.status === 'SUBMITTED' ||
     (report.status === 'WAITING_SELLER_RESPONSE' && Date.parse(report.responseDeadlineAt) > Date.now())
+  );
+}
+
+// Display-only props; map the approved API contract here when it becomes available.
+type EvidenceFileView = {
+  id: string;
+  name: string;
+  format: string;
+  sizeBytes: number;
+  canPreview: boolean;
+};
+type EvidenceView =
+  | { kind: 'unavailable' | 'loading' }
+  | { kind: 'error'; message: string }
+  | { kind: 'ready'; files: readonly EvidenceFileView[] };
+type EvidenceAction = 'view' | 'download';
+
+function evidenceSize(bytes: number) {
+  const divisor = bytes >= 1024 * 1024 ? 1024 * 1024 : bytes >= 1024 ? 1024 : 1;
+  const unit = divisor === 1024 * 1024 ? 'MB' : divisor === 1024 ? 'KB' : 'B';
+  return `${new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 }).format(bytes / divisor)} ${unit}`;
+}
+
+export function ReportEvidencePanel({
+  state = { kind: 'unavailable' },
+  onAction,
+  onRetry,
+}: {
+  state?: EvidenceView;
+  onAction?: (id: string, action: EvidenceAction, signal: AbortSignal) => Promise<void>;
+  onRetry?: () => void;
+}) {
+  const titleId = useId();
+  const request = useRef<AbortController | null>(null);
+  const [pending, setPending] = useState<{ id: string; action: EvidenceAction }>();
+  const [failure, setFailure] = useState<{ id: string; action: EvidenceAction; message: string; retry: boolean }>();
+
+  useEffect(() => () => request.current?.abort(), []);
+
+  async function perform(id: string, action: EvidenceAction) {
+    if (!onAction || request.current) return;
+    const controller = new AbortController();
+    request.current = controller;
+    setPending({ id, action });
+    setFailure(undefined);
+    try {
+      await onAction(id, action, controller.signal);
+    } catch (error: unknown) {
+      if (controller.signal.aborted) return;
+      const status = error instanceof ApiError ? error.status : undefined;
+      const message = status === 401 ? 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'
+        : status === 403 ? 'Bạn không có quyền truy cập tệp chứng cứ này.'
+          : status === 404 ? 'Tệp chứng cứ không còn khả dụng.'
+            : 'Không thể truy cập tệp chứng cứ. Vui lòng thử lại.';
+      setFailure({ id, action, message, retry: ![401, 403, 404].includes(status ?? 0) });
+    } finally {
+      if (request.current === controller) {
+        request.current = null;
+        if (!controller.signal.aborted) setPending(undefined);
+      }
+    }
+  }
+
+  return (
+    <section className={styles.evidence} aria-labelledby={titleId} aria-busy={state.kind === 'loading' || !!pending}>
+      <h3 id={titleId}>Chứng cứ giải trình</h3>
+      {state.kind === 'unavailable' && (
+        <>
+          <p role="status">Thông tin tệp chứng cứ chưa khả dụng.</p>
+          <div className={styles.evidenceActions}>
+            <button className={styles.outlineButton} type="button" disabled>Xem tệp</button>
+            <button className={styles.outlineButton} type="button" disabled>Tải xuống</button>
+          </div>
+        </>
+      )}
+      {state.kind === 'loading' && <p role="status">Đang tải danh sách chứng cứ…</p>}
+      {state.kind === 'error' && (
+        <>
+          <p role="alert">{state.message}</p>
+          {onRetry && <button className={styles.outlineButton} type="button" onClick={onRetry}>Thử lại danh sách</button>}
+        </>
+      )}
+      {state.kind === 'ready' && (state.files.length === 0 ? (
+        <p>Người bán không đính kèm tệp chứng cứ.</p>
+      ) : (
+        <ul className={styles.evidenceList} aria-label="Tệp chứng cứ giải trình">
+          {state.files.map((file) => (
+            <li className={styles.evidenceItem} key={file.id}>
+              <div className={styles.evidenceInfo}>
+                <p className={styles.evidenceName}>{file.name}</p>
+                <p>{file.format} · {evidenceSize(file.sizeBytes)}</p>
+              </div>
+              <div className={styles.evidenceActions}>
+                <button className={styles.outlineButton} type="button" aria-label={`Xem tệp ${file.name}`}
+                  disabled={!onAction || !file.canPreview || !!pending} onClick={() => void perform(file.id, 'view')}>
+                  {pending?.id === file.id && pending.action === 'view' ? 'Đang mở…' : 'Xem'}
+                </button>
+                <button className={styles.outlineButton} type="button" aria-label={`Tải xuống ${file.name}`}
+                  disabled={!onAction || !!pending} onClick={() => void perform(file.id, 'download')}>
+                  {pending?.id === file.id && pending.action === 'download' ? 'Đang tải…' : 'Tải xuống'}
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      ))}
+      {pending && <p role="status">Đang xử lý tệp chứng cứ…</p>}
+      {failure && (
+        <div>
+          <p role="alert">{failure.message}</p>
+          {failure.retry && <button className={styles.outlineButton} type="button" disabled={!!pending}
+            onClick={() => void perform(failure.id, failure.action)}>Thử lại tệp</button>}
+        </div>
+      )}
+    </section>
   );
 }
 
@@ -141,6 +256,7 @@ function ReportDetails({
         <h3>Giải trình của người bán</h3>
         <p>{report.sellerResponse || 'Chưa có giải trình.'}</p>
       </div>
+      <ReportEvidencePanel />
       {resolved ? (
         <div className={styles.description}>
           <h3>Ghi chú xử lý</h3>
