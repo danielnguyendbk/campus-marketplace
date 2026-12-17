@@ -1,0 +1,122 @@
+{
+  "sha": "5838e92",
+  "environment": "dedicated local DB/API/storage; audit values redacted, keys/validations only",
+  "rows": [
+    {
+      "id": "SUP-06",
+      "step": "latest pending only",
+      "expected": "E2 only",
+      "actual": {
+        "ids": [
+          "4271d1e1-a2db-4902-8f5f-a1403e3ab685",
+          "d139580e-1e54-4254-809d-185feca3f161"
+        ],
+        "listed": [
+          "4271d1e1-a2db-4902-8f5f-a1403e3ab685"
+        ]
+      },
+      "status": "Pass",
+      "at": "2026-12-17T16:31:06.543Z"
+    },
+    {
+      "id": "SUP-06",
+      "step": "superseded review denied",
+      "expected": "409 SUPERSEDED_VERIFICATION",
+      "actual": {
+        "status": 409,
+        "code": "SUPERSEDED_VERIFICATION"
+      },
+      "status": "Pass",
+      "at": "2026-12-17T16:31:06.546Z"
+    },
+    {
+      "id": "SUP-06",
+      "step": "reject latest",
+      "expected": 200,
+      "actual": 200,
+      "status": "Pass",
+      "at": "2026-12-17T16:31:06.549Z"
+    },
+    {
+      "id": "SUP-06",
+      "step": "owner sees reject reason",
+      "expected": "R2 synthetic reject reason for UI",
+      "actual": "R2 synthetic reject reason for UI",
+      "status": "Pass",
+      "at": "2026-12-17T16:31:06.551Z"
+    },
+    {
+      "id": "SUP-02",
+      "step": "notification pagination",
+      "expected": "20 page1, nonempty disjoint page2",
+      "actual": {
+        "p1": 20,
+        "p2": 10
+      },
+      "status": "Pass",
+      "at": "2026-12-17T16:31:06.807Z"
+    },
+    {
+      "id": "SUP-02",
+      "step": "recipient mapping every stored event",
+      "expected": "zero mismatch",
+      "actual": {
+        "checked": 69,
+        "types": [
+          "REPORT_CREATED",
+          "REPORT_SELLER_RESPONDED",
+          "VERIFICATION_RESULT",
+          "REPORT_NO_RESPONSE",
+          "REPORT_DISMISSED",
+          "REPORT_RESOLVED",
+          "ACCOUNT_STATUS_CHANGED"
+        ],
+        "failures": []
+      },
+      "status": "Pass",
+      "at": "2026-12-17T16:31:06.813Z"
+    },
+    {
+      "id": "AT-13",
+      "step": "decision both recipients 970b0abf-085d-4f9a-9cbb-0847019c599f",
+      "expected": "buyer and seller",
+      "actual": [
+        "b1000000-0000-4000-8000-000000000002",
+        "b1000000-0000-4000-8000-000000000001"
+      ],
+      "status": "Pass",
+      "at": "2026-12-17T16:31:06.813Z"
+    },
+    {
+      "id": "AT-13",
+      "step": "decision both recipients 7828ff99-c366-4bd6-9522-86cf3d2a0a90",
+      "expected": "buyer and seller",
+      "actual": [
+        "3cd2bef0-a4da-41f3-baaa-dccdc730bea9",
+        "b1000000-0000-4000-8000-000000000001"
+      ],
+      "status": "Pass",
+      "at": "2026-12-17T16:31:06.813Z"
+    },
+    {
+      "id": "SUP-03",
+      "step": "audit filter pagination",
+      "expected": "matching target, disjoint page ids",
+      "actual": {
+        "p1": [
+          {
+            "id": "250f55cb-d9db-4ade-8e48-378de8bb5ea1",
+            "targetId": "5a022782-0d9c-4668-a8b5-6d85f1964469",
+            "targetType": "POST"
+          }
+        ],
+        "p2": [
+          "65fe5bfd-65c9-4aa0-a109-19db0eed97b0"
+        ]
+      },
+      "status": "Pass",
+      "at": "2026-12-17T16:31:06.816Z"
+    }
+  ],
+  "note": "Audit field assertions completed separately in round2-audit-fields.json; original incorrect ref requirement and correction retained in attempt1."
+}

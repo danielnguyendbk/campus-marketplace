@@ -1,0 +1,81 @@
+{
+  "sha": "5838e92",
+  "environment": "dedicated local DB/storage; explicitly invoked real jobs",
+  "rows": [
+    {
+      "id": "AT-06",
+      "step": "SOLD preserves attachment expiry",
+      "expected": "unchanged",
+      "actual": {
+        "before": "2027-01-16T16:13:48.698Z",
+        "after": "2027-01-16T16:13:48.698Z"
+      },
+      "status": "Pass",
+      "at": "2026-12-17T16:13:48.703Z"
+    },
+    {
+      "id": "AT-08",
+      "step": "floor zero and no auto suspension",
+      "expected": "0.0 APPROVED",
+      "actual": {
+        "reputation_score": "0.0",
+        "verification_status": "APPROVED",
+        "summary": {
+          "skippedDueToLock": false,
+          "thresholdK": 3,
+          "sellersEvaluated": 1,
+          "eventsCreated": 2,
+          "reportsLinked": 6,
+          "cyclesSkippedIdempotent": 0,
+          "hasMoreCandidates": false
+        }
+      },
+      "status": "Pass",
+      "at": "2026-12-17T16:13:51.447Z"
+    },
+    {
+      "id": "AT-09",
+      "step": "retention ACTIVE",
+      "expected": "text NULL + attachment DELETED + file absent",
+      "actual": {
+        "post": "b281a221-8c6e-4045-a8cd-8d7d53a1e682",
+        "message": "1ad9fe9c-27bf-4ebb-8802-cca55033da13",
+        "attachment": "f80b19cf-7a05-4b83-aaff-adf87481498a",
+        "textNull": true,
+        "attachmentStatus": "DELETED",
+        "fileAbsent": true,
+        "summary": {
+          "skippedDueToLock": false,
+          "expiredAttachmentsMarked": 2,
+          "attachmentsDeleted": 2,
+          "expiredMessagesScrubbed": 2,
+          "expiredOtpsDeleted": 0
+        }
+      },
+      "status": "Pass",
+      "at": "2026-12-17T16:13:51.457Z"
+    },
+    {
+      "id": "AT-09",
+      "step": "retention SOLD",
+      "expected": "text NULL + attachment DELETED + file absent",
+      "actual": {
+        "post": "5dc65608-111a-4fd6-8983-fbe3e8c652b0",
+        "message": "45fff411-d187-47ea-b754-83915cba345b",
+        "attachment": "f896ed85-2f47-4787-a748-e5f8eb204488",
+        "textNull": true,
+        "attachmentStatus": "DELETED",
+        "fileAbsent": true,
+        "summary": {
+          "skippedDueToLock": false,
+          "expiredAttachmentsMarked": 2,
+          "attachmentsDeleted": 2,
+          "expiredMessagesScrubbed": 2,
+          "expiredOtpsDeleted": 0
+        }
+      },
+      "status": "Pass",
+      "at": "2026-12-17T16:13:51.457Z"
+    }
+  ]
+}

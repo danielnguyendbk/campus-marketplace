@@ -1,0 +1,130 @@
+{
+  "sha": "5838e9297e6dd662688ad8543cc9bab47b2c5c16",
+  "environment": "local PostgreSQL :55437 + API :3305; Socket.IO clients (not two browser UI sessions)",
+  "rows": [
+    {
+      "step": "conversation dedupe",
+      "expected": "52e74ecb-e7c4-4e40-9136-fc06756c55e8",
+      "actual": "52e74ecb-e7c4-4e40-9136-fc06756c55e8",
+      "status": "Pass",
+      "at": "2026-12-17T16:03:00.155Z"
+    },
+    {
+      "step": "realtime two authenticated clients no reload",
+      "expected": "same message id",
+      "actual": {
+        "sent": "7e3fa9cb-54a3-43d4-b114-445fc132dc5c",
+        "received": {
+          "conversationId": "52e74ecb-e7c4-4e40-9136-fc06756c55e8",
+          "message": {
+            "id": "7e3fa9cb-54a3-43d4-b114-445fc132dc5c",
+            "conversationId": "52e74ecb-e7c4-4e40-9136-fc06756c55e8",
+            "senderId": "b1000000-0000-4000-8000-000000000002",
+            "type": "TEXT",
+            "content": "Local realtime synthetic 1797523380164",
+            "createdAt": "2026-12-17T16:03:00.167Z",
+            "expiresAt": "2027-03-17T16:03:00.167Z"
+          }
+        }
+      },
+      "status": "Pass",
+      "at": "2026-12-17T16:03:00.168Z"
+    },
+    {
+      "step": "5 MiB upload",
+      "expected": 201,
+      "actual": 201,
+      "status": "Pass",
+      "at": "2026-12-17T16:03:00.192Z"
+    },
+    {
+      "step": "member byte download",
+      "expected": "200 and hash match",
+      "actual": {
+        "status": 200,
+        "bytes": 5242880,
+        "sha256": "b992fb1c3f118b88f8297f9be9d82fe7a1196dfa931cb8b5566fe68b91151972"
+      },
+      "status": "Pass",
+      "at": "2026-12-17T16:03:00.214Z"
+    },
+    {
+      "step": "non-member download",
+      "expected": 403,
+      "actual": 403,
+      "status": "Pass",
+      "at": "2026-12-17T16:03:00.216Z"
+    },
+    {
+      "step": "11 MiB blocked",
+      "expected": 413,
+      "actual": 413,
+      "status": "Pass",
+      "at": "2026-12-17T16:03:00.236Z"
+    },
+    {
+      "step": "expired download",
+      "expected": 409,
+      "actual": 409,
+      "status": "Pass",
+      "at": "2026-12-17T16:03:00.268Z"
+    },
+    {
+      "step": "keyword category search",
+      "expected": 200,
+      "actual": {
+        "status": 200,
+        "data": [
+          {
+            "id": "e92ad6ba-b93d-4d83-a6f7-995808155e40",
+            "postType": "SELL",
+            "title": "UAT-SUP07-1797523132063",
+            "categoryId": "TEXTBOOK",
+            "province": "Hà Nội",
+            "status": "ACTIVE",
+            "price": 100000,
+            "budgetMin": null,
+            "budgetMax": null,
+            "thumbnailUrl": "http://localhost:3305/uploads/posts/e92ad6ba-b93d-4d83-a6f7-995808155e40/0-1b3c1ba3-05e9-4104-a1a0-8858830c4331.png",
+            "createdAt": "2026-12-17T15:58:52.067Z",
+            "matchedReasons": [
+              "Cùng khu vực với bạn"
+            ]
+          },
+          {
+            "id": "3e07dcbe-0d89-4e0f-91e3-bae8e4ef1f5b",
+            "postType": "SELL",
+            "title": "UAT-SUP07-1797523115561",
+            "categoryId": "TEXTBOOK",
+            "province": "Hà Nội",
+            "status": "ACTIVE",
+            "price": 100000,
+            "budgetMin": null,
+            "budgetMax": null,
+            "thumbnailUrl": "http://localhost:3305/uploads/posts/3e07dcbe-0d89-4e0f-91e3-bae8e4ef1f5b/0-e6bb4a64-69bf-45f8-98c5-25beec2b40e9.png",
+            "createdAt": "2026-12-17T15:58:35.570Z",
+            "matchedReasons": [
+              "Cùng khu vực với bạn"
+            ]
+          }
+        ]
+      },
+      "status": "Pass",
+      "at": "2026-12-17T16:03:00.276Z"
+    },
+    {
+      "step": "UI SELL saved in DB",
+      "expected": "title and price 135000",
+      "actual": [
+        {
+          "id": "4aab60b5-5ec6-4801-a2b5-67bdff58d0c8",
+          "title": "UAT UI SELL 1712 edited",
+          "status": "ACTIVE",
+          "price": "135000.00"
+        }
+      ],
+      "status": "Pass",
+      "at": "2026-12-17T16:03:00.278Z"
+    }
+  ]
+}

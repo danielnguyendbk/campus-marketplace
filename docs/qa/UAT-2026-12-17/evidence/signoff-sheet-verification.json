@@ -1,0 +1,118 @@
+{
+  "verifiedAtUtc": "2026-12-17T17:00:25.621953+00:00",
+  "verifiedCount": 12,
+  "plannedCount": 12,
+  "formulasUnchanged": true,
+  "gates": {
+    "G5-01": "Pass",
+    "G5-02": "Pass",
+    "G5-03": "Pass",
+    "G5-04": "Pass",
+    "G5-05": "Pass",
+    "G5-06": "Pass",
+    "G5-07": "Pass",
+    "G5-08": "Pass",
+    "G5-09": "Pass",
+    "G5-10": "Pass"
+  },
+  "overallG5": "PASS",
+  "source": "Explicit Phú confirmation in chat, recorded in SIGNOFF.md",
+  "cells": [
+    {
+      "tab": "Evidence_Log",
+      "cell": "A35",
+      "old": "",
+      "new": "UAT-LOCAL-20261217-SIGNOFF-01",
+      "actual": "UAT-LOCAL-20261217-SIGNOFF-01",
+      "verified": true
+    },
+    {
+      "tab": "Evidence_Log",
+      "cell": "B35",
+      "old": "",
+      "new": "BA/PM confirmation / G5-08, G5-10",
+      "actual": "BA/PM confirmation / G5-08, G5-10",
+      "verified": true
+    },
+    {
+      "tab": "Evidence_Log",
+      "cell": "C35",
+      "old": "",
+      "new": "Phú xác nhận trực tiếp trong chat: “có tôi xác nhận cả 2 đều pass”, sau khi được nêu giới hạn UAT local và hỏi về phần BA cùng vai trò/ủy quyền PM. Ghi nhận G5-08=Pass và G5-10=Pass theo quyết định người dùng; không phải lần chạy test mới.",
+      "actual": "Phú xác nhận trực tiếp trong chat: “có tôi xác nhận cả 2 đều pass”, sau khi được nêu giới hạn UAT local và hỏi về phần BA cùng vai trò/ủy quyền PM. Ghi nhận G5-08=Pass và G5-10=Pass theo quyết định người dùng; không phải lần chạy test mới.",
+      "verified": true
+    },
+    {
+      "tab": "Evidence_Log",
+      "cell": "D35",
+      "old": "",
+      "new": "17/12/2026 23:59:46 UTC+07:00",
+      "actual": "17/12/2026 23:59:46 UTC+07:00",
+      "verified": true
+    },
+    {
+      "tab": "Evidence_Log",
+      "cell": "E35",
+      "old": "",
+      "new": "5838e9297e6dd662688ad8543cc9bab47b2c5c16 / isolated local UAT / PostgreSQL55437 FE3301 BE3305 local storage",
+      "actual": "5838e9297e6dd662688ad8543cc9bab47b2c5c16 / isolated local UAT / PostgreSQL55437 FE3301 BE3305 local storage",
+      "verified": true
+    },
+    {
+      "tab": "Evidence_Log",
+      "cell": "F35",
+      "old": "",
+      "new": "docs/qa/UAT-2026-12-17/SIGNOFF.md ; evidence/signoff-confirmation.json",
+      "actual": "docs/qa/UAT-2026-12-17/SIGNOFF.md ; evidence/signoff-confirmation.json",
+      "verified": true
+    },
+    {
+      "tab": "Evidence_Log",
+      "cell": "G35",
+      "old": "",
+      "new": "Nguồn là tin nhắn trong cuộc trò chuyện Codex hiện tại, không có URL/biên bản ngoài được cung cấp. Phú xác nhận phần BA và PM theo vai trò/ủy quyền đã hỏi. Chấp nhận giới hạn1cleanup skip và phạm vi local; không xác nhận production. Ghi thời điểm ghi nhận, không tự tạo timestamp gửi tin.",
+      "actual": "Nguồn là tin nhắn trong cuộc trò chuyện Codex hiện tại, không có URL/biên bản ngoài được cung cấp. Phú xác nhận phần BA và PM theo vai trò/ủy quyền đã hỏi. Chấp nhận giới hạn1cleanup skip và phạm vi local; không xác nhận production. Ghi thời điểm ghi nhận, không tự tạo timestamp gửi tin.",
+      "verified": true
+    },
+    {
+      "tab": "Evidence_Log",
+      "cell": "H35",
+      "old": "",
+      "new": "Phú đã xác nhận Pass",
+      "actual": "Phú đã xác nhận Pass",
+      "verified": true
+    },
+    {
+      "tab": "Gate_G5",
+      "cell": "C12",
+      "old": "Pending",
+      "new": "Pass",
+      "actual": "Pass",
+      "verified": true
+    },
+    {
+      "tab": "Gate_G5",
+      "cell": "F12",
+      "old": " | Technical regression local hoàn tất tại5838e92:52checks mớiPass,E2E238Pass+CMP37an toàn6Pass/1cleanupSkip; evidence UAT-LOCAL-20261217-02 và docs/qa/UAT-2026-12-17/REPORT.md. C12 giữPending vì D12 yêu cầu BA xác nhận và review các lỗi cònmở; không ghi thay BA/PM. | [Review17/12/2026] Đã đối chiếu evidence01/02/CLOSE và Sheet hiện tại: GAP03/05/06/07/09,DEF001 Closed; G5-02 Pass, không còn Sev1/2 mở. Regression kỹ thuật có904 tests Pass và153 live checks qua2vòng; CMP37 cleanup1skip đã nêu rõ. Recovery14checks Pass bổ sung. C12 giữ Pending do D12 yêu cầu BA xác nhận; không ghi thay BA/PM. UAT-LOCAL-20261217-RECOVERY-01",
+      "new": " | Technical regression local hoàn tất tại5838e92:52checks mớiPass,E2E238Pass+CMP37an toàn6Pass/1cleanupSkip; evidence UAT-LOCAL-20261217-02 và docs/qa/UAT-2026-12-17/REPORT.md. C12 giữPending vì D12 yêu cầu BA xác nhận và review các lỗi cònmở; không ghi thay BA/PM. | [Review17/12/2026] Đã đối chiếu evidence01/02/CLOSE và Sheet hiện tại: GAP03/05/06/07/09,DEF001 Closed; G5-02 Pass, không còn Sev1/2 mở. Regression kỹ thuật có904 tests Pass và153 live checks qua2vòng; CMP37 cleanup1skip đã nêu rõ. Recovery14checks Pass bổ sung. C12 giữ Pending do D12 yêu cầu BA xác nhận; không ghi thay BA/PM. UAT-LOCAL-20261217-RECOVERY-01 | [XÁC NHẬN 17/12/2026 23:59:46 UTC+07:00] Phú — BA xác nhận G5-08 Pass, chấp nhận phạm vi và giới hạn UAT local đã trình bày. Nguồn: tin nhắn “có tôi xác nhận cả 2 đều pass” trong chat Codex. UAT-LOCAL-20261217-SIGNOFF-01; docs/qa/UAT-2026-12-17/SIGNOFF.md.",
+      "actual": " | Technical regression local hoàn tất tại5838e92:52checks mớiPass,E2E238Pass+CMP37an toàn6Pass/1cleanupSkip; evidence UAT-LOCAL-20261217-02 và docs/qa/UAT-2026-12-17/REPORT.md. C12 giữPending vì D12 yêu cầu BA xác nhận và review các lỗi cònmở; không ghi thay BA/PM. | [Review17/12/2026] Đã đối chiếu evidence01/02/CLOSE và Sheet hiện tại: GAP03/05/06/07/09,DEF001 Closed; G5-02 Pass, không còn Sev1/2 mở. Regression kỹ thuật có904 tests Pass và153 live checks qua2vòng; CMP37 cleanup1skip đã nêu rõ. Recovery14checks Pass bổ sung. C12 giữ Pending do D12 yêu cầu BA xác nhận; không ghi thay BA/PM. UAT-LOCAL-20261217-RECOVERY-01 | [XÁC NHẬN 17/12/2026 23:59:46 UTC+07:00] Phú — BA xác nhận G5-08 Pass, chấp nhận phạm vi và giới hạn UAT local đã trình bày. Nguồn: tin nhắn “có tôi xác nhận cả 2 đều pass” trong chat Codex. UAT-LOCAL-20261217-SIGNOFF-01; docs/qa/UAT-2026-12-17/SIGNOFF.md.",
+      "verified": true
+    },
+    {
+      "tab": "Gate_G5",
+      "cell": "C14",
+      "old": "Pending",
+      "new": "Pass",
+      "actual": "Pass",
+      "verified": true
+    },
+    {
+      "tab": "Gate_G5",
+      "cell": "F14",
+      "old": "",
+      "new": "Phú — BA, xác nhận cả phần PM theo vai trò/ủy quyền đã trao đổi trong chat. Ghi nhận 17/12/2026 23:59:46 UTC+07:00: “có tôi xác nhận cả 2 đều pass”. G5-10 Pass cho UAT local tại5838e92, không phải phê duyệt production. Nguồn chat Codex hiện tại; biên bản ghi nhận: docs/qa/UAT-2026-12-17/SIGNOFF.md; UAT-LOCAL-20261217-SIGNOFF-01.",
+      "actual": "Phú — BA, xác nhận cả phần PM theo vai trò/ủy quyền đã trao đổi trong chat. Ghi nhận 17/12/2026 23:59:46 UTC+07:00: “có tôi xác nhận cả 2 đều pass”. G5-10 Pass cho UAT local tại5838e92, không phải phê duyệt production. Nguồn chat Codex hiện tại; biên bản ghi nhận: docs/qa/UAT-2026-12-17/SIGNOFF.md; UAT-LOCAL-20261217-SIGNOFF-01.",
+      "verified": true
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "at": "2026-12-17T16:12:23.499Z",
+  "sha": "5838e9297e6dd662688ad8543cc9bab47b2c5c16",
+  "environment": "Next production build :3301 -> API :3305 -> local DB :55437",
+  "actual": "Admin list shows five PNG; first image Xem opens modal; naturalWidth/naturalHeight verified 1x1 synthetic PNG",
+  "image": {
+    "complete": true,
+    "height": 1,
+    "width": 1
+  }
+}

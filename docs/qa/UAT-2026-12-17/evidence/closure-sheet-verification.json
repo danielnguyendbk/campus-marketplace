@@ -1,0 +1,171 @@
+{
+  "at": "2026-12-17T16:42:34.115265+00:00",
+  "verifiedCount": 19,
+  "plannedCount": 19,
+  "defects": {
+    "GAP-03": "Closed",
+    "GAP-05": "Closed",
+    "GAP-06": "Closed",
+    "GAP-07": "Closed",
+    "DEF-001": "Closed"
+  },
+  "G502": "Pass",
+  "openSev1or2": [],
+  "allFormulasUnchanged": true,
+  "signoffAndG508Unchanged": true,
+  "overallG5": "CHƯA ĐẠT",
+  "cells": [
+    {
+      "tab": "Evidence_Log",
+      "cell": "A33",
+      "old": "",
+      "new": "UAT-LOCAL-20261217-CLOSE-01",
+      "actual": "UAT-LOCAL-20261217-CLOSE-01",
+      "verified": true
+    },
+    {
+      "tab": "Evidence_Log",
+      "cell": "B33",
+      "old": "",
+      "new": "Closure review / GAP-03, GAP-05, GAP-06, GAP-07, DEF-001",
+      "actual": "Closure review / GAP-03, GAP-05, GAP-06, GAP-07, DEF-001",
+      "verified": true
+    },
+    {
+      "tab": "Evidence_Log",
+      "cell": "C33",
+      "old": "",
+      "new": "Rà soát minh chứng live UAT-LOCAL-20261217-01/02 và đối chiếu DB local read-only/hash ngày17/12: 4 kiểm tra review đều true. Đủ căn cứ Closed 5 lỗi; không phải lần chạy UAT mới. Giữ nguyên Severity và lịch sử Fail. G5-02 đánh giá tự động từ Defect_Log.",
+      "actual": "Rà soát minh chứng live UAT-LOCAL-20261217-01/02 và đối chiếu DB local read-only/hash ngày17/12: 4 kiểm tra review đều true. Đủ căn cứ Closed 5 lỗi; không phải lần chạy UAT mới. Giữ nguyên Severity và lịch sử Fail. G5-02 đánh giá tự động từ Defect_Log.",
+      "verified": true
+    },
+    {
+      "tab": "Evidence_Log",
+      "cell": "D33",
+      "old": "",
+      "new": "17/12/2026",
+      "actual": "46373.0",
+      "verified": true
+    },
+    {
+      "tab": "Evidence_Log",
+      "cell": "E33",
+      "old": "",
+      "new": "5838e9297e6dd662688ad8543cc9bab47b2c5c16 / PostgreSQL local55437, FE3301 BE3305, storage /tmp riêng",
+      "actual": "5838e9297e6dd662688ad8543cc9bab47b2c5c16 / PostgreSQL local55437, FE3301 BE3305, storage /tmp riêng",
+      "verified": true
+    },
+    {
+      "tab": "Evidence_Log",
+      "cell": "F33",
+      "old": "",
+      "new": "docs/qa/UAT-2026-12-17/evidence/defect-closure-review.json ; docs/qa/UAT-2026-12-17/DEFECT_CLOSURE.md",
+      "actual": "docs/qa/UAT-2026-12-17/evidence/defect-closure-review.json ; docs/qa/UAT-2026-12-17/DEFECT_CLOSURE.md",
+      "verified": true
+    },
+    {
+      "tab": "Evidence_Log",
+      "cell": "G33",
+      "old": "",
+      "new": "Chỉ xác nhận phạm vi local đã retest; artifact trong checkout local chưa publish. Không xác nhận deployment Supabase/production; không BA/PM sign-off.",
+      "actual": "Chỉ xác nhận phạm vi local đã retest; artifact trong checkout local chưa publish. Không xác nhận deployment Supabase/production; không BA/PM sign-off.",
+      "verified": true
+    },
+    {
+      "tab": "Evidence_Log",
+      "cell": "H33",
+      "old": "",
+      "new": "Đã đối chiếu; Closed theo evidence",
+      "actual": "Đã đối chiếu; Closed theo evidence",
+      "verified": true
+    },
+    {
+      "tab": "Defect_Log",
+      "cell": "K7",
+      "old": "Ready Retest",
+      "new": "Closed",
+      "actual": "Closed",
+      "verified": true
+    },
+    {
+      "tab": "Defect_Log",
+      "cell": "S7",
+      "old": "17/12/2026 – Retest UAT-EV-001, UAT-EV-003 & UAT-EV-008: Frontend realtime client kết nối Socket.IO /ws; Buyer gửi text, Seller nhận đúng messageId realtime. Mở lại conversation không tạo trùng, DB xác nhận 1 conversation. Retest bổ sung xác nhận connected → join_conversation → message.created; non-member bị chặn 403 REST và FORBIDDEN WS. Pass. | [LOCAL 17/12/2026 5838e92] Hai tab UI Buyer/Seller gửi/nhận text không reload; API dedupe + Socket.IO đúng messageId. PASS; đủ đề xuất Closed sau BA review. UAT-LOCAL-20261217-01",
+      "new": "17/12/2026 – Retest UAT-EV-001, UAT-EV-003 & UAT-EV-008: Frontend realtime client kết nối Socket.IO /ws; Buyer gửi text, Seller nhận đúng messageId realtime. Mở lại conversation không tạo trùng, DB xác nhận 1 conversation. Retest bổ sung xác nhận connected → join_conversation → message.created; non-member bị chặn 403 REST và FORBIDDEN WS. Pass. | [LOCAL 17/12/2026 5838e92] Hai tab UI Buyer/Seller gửi/nhận text không reload; API dedupe + Socket.IO đúng messageId. PASS; đủ đề xuất Closed sau BA review. UAT-LOCAL-20261217-01 | [CLOSURE REVIEW LOCAL 17/12/2026] Closed sau đối chiếu minh chứng thực chạy và DB/hash, theo yêu cầu rà soát/đóng lỗi trong phiên này. Chat hai tab Buyer/Seller nhận không reload, API/DB chỉ một conversation và một tin kiểm; ảnh gap03-buyer-sent.png, gap03-seller-received.png; local-chat.json, ui-session-notes.json. UAT-LOCAL-20261217-CLOSE-01; giữ nguyên lịch sử Fail/Severity, không ghi BA/PM sign-off.",
+      "actual": "17/12/2026 – Retest UAT-EV-001, UAT-EV-003 & UAT-EV-008: Frontend realtime client kết nối Socket.IO /ws; Buyer gửi text, Seller nhận đúng messageId realtime. Mở lại conversation không tạo trùng, DB xác nhận 1 conversation. Retest bổ sung xác nhận connected → join_conversation → message.created; non-member bị chặn 403 REST và FORBIDDEN WS. Pass. | [LOCAL 17/12/2026 5838e92] Hai tab UI Buyer/Seller gửi/nhận text không reload; API dedupe + Socket.IO đúng messageId. PASS; đủ đề xuất Closed sau BA review. UAT-LOCAL-20261217-01 | [CLOSURE REVIEW LOCAL 17/12/2026] Closed sau đối chiếu minh chứng thực chạy và DB/hash, theo yêu cầu rà soát/đóng lỗi trong phiên này. Chat hai tab Buyer/Seller nhận không reload, API/DB chỉ một conversation và một tin kiểm; ảnh gap03-buyer-sent.png, gap03-seller-received.png; local-chat.json, ui-session-notes.json. UAT-LOCAL-20261217-CLOSE-01; giữ nguyên lịch sử Fail/Severity, không ghi BA/PM sign-off.",
+      "verified": true
+    },
+    {
+      "tab": "Defect_Log",
+      "cell": "K9",
+      "old": "Ready Retest",
+      "new": "Closed",
+      "actual": "Closed",
+      "verified": true
+    },
+    {
+      "tab": "Defect_Log",
+      "cell": "S9",
+      "old": "17/12/2026 – Retest UAT-EV-001: File 11 MiB bị chặn 413, file 5 MiB upload=201; thành viên download=200 và dữ liệu khớp từng byte, non-member=403. Component FE hiển thị gợi ý Google Drive. Pass. | [LOCAL 17/12/2026 5838e92] UI 11MiB gợi ý Drive; UI 5MiB gửi/tải byte khớp; API nonmember403, expiry409; cleanup file thật. PASS; đủ đề xuất Closed sau review. UAT-LOCAL-20261217-01",
+      "new": "17/12/2026 – Retest UAT-EV-001: File 11 MiB bị chặn 413, file 5 MiB upload=201; thành viên download=200 và dữ liệu khớp từng byte, non-member=403. Component FE hiển thị gợi ý Google Drive. Pass. | [LOCAL 17/12/2026 5838e92] UI 11MiB gợi ý Drive; UI 5MiB gửi/tải byte khớp; API nonmember403, expiry409; cleanup file thật. PASS; đủ đề xuất Closed sau review. UAT-LOCAL-20261217-01 | [CLOSURE REVIEW LOCAL 17/12/2026] Closed sau đối chiếu minh chứng thực chạy và DB/hash, theo yêu cầu rà soát/đóng lỗi trong phiên này. UI chặn tệp quá 10MiB và gợi ý Drive; UI gửi/tải khoảng5MiB byte khớp (5242881 bytes); API kiểm chính xác5MiB,11MiB413, non-member403, expiry409; cleanup có file thật và đối chứng. gap05-ui-download.json, local-chat.json, local-retention-floor.json, local-controls.json. UAT-LOCAL-20261217-CLOSE-01; giữ nguyên lịch sử Fail/Severity, không ghi BA/PM sign-off.",
+      "actual": "17/12/2026 – Retest UAT-EV-001: File 11 MiB bị chặn 413, file 5 MiB upload=201; thành viên download=200 và dữ liệu khớp từng byte, non-member=403. Component FE hiển thị gợi ý Google Drive. Pass. | [LOCAL 17/12/2026 5838e92] UI 11MiB gợi ý Drive; UI 5MiB gửi/tải byte khớp; API nonmember403, expiry409; cleanup file thật. PASS; đủ đề xuất Closed sau review. UAT-LOCAL-20261217-01 | [CLOSURE REVIEW LOCAL 17/12/2026] Closed sau đối chiếu minh chứng thực chạy và DB/hash, theo yêu cầu rà soát/đóng lỗi trong phiên này. UI chặn tệp quá 10MiB và gợi ý Drive; UI gửi/tải khoảng5MiB byte khớp (5242881 bytes); API kiểm chính xác5MiB,11MiB413, non-member403, expiry409; cleanup có file thật và đối chứng. gap05-ui-download.json, local-chat.json, local-retention-floor.json, local-controls.json. UAT-LOCAL-20261217-CLOSE-01; giữ nguyên lịch sử Fail/Severity, không ghi BA/PM sign-off.",
+      "verified": true
+    },
+    {
+      "tab": "Defect_Log",
+      "cell": "K10",
+      "old": "Ready Retest",
+      "new": "Closed",
+      "actual": "Closed",
+      "verified": true
+    },
+    {
+      "tab": "Defect_Log",
+      "cell": "S10",
+      "old": "17/12/2026 – Thạch retest độc lập UAT-EV-009 trên develop@e29263c bằng report từng Fail. Admin GET detail=200 trả đúng sellerEvidences; tải PDF /evidences/0=200 và dữ liệu khớp từng byte với tệp gốc. Guest=401, Buyer=403, Buyer GET report không lộ chứng cứ, index=5 trả 400. Audit VIEW_REPORT_EVIDENCE được ghi nhận. PASS API/DB/Storage/Authorization. Chờ Phú (BA) nghiệm thu trình duyệt để Closed. | [LOCAL 17/12/2026 5838e92] Admin UI danh sách 5PNG và modal Xem ảnh decode thành công; UI PDF tải đúng SHA256 upload, API Buyer403 Guest401, audit thật; JSON/multipart report mới. PASS; đủ đề xuất Closed sau BA review, không ghi hộ sign-off. UAT-LOCAL-20261217-01",
+      "new": "17/12/2026 – Thạch retest độc lập UAT-EV-009 trên develop@e29263c bằng report từng Fail. Admin GET detail=200 trả đúng sellerEvidences; tải PDF /evidences/0=200 và dữ liệu khớp từng byte với tệp gốc. Guest=401, Buyer=403, Buyer GET report không lộ chứng cứ, index=5 trả 400. Audit VIEW_REPORT_EVIDENCE được ghi nhận. PASS API/DB/Storage/Authorization. Chờ Phú (BA) nghiệm thu trình duyệt để Closed. | [LOCAL 17/12/2026 5838e92] Admin UI danh sách 5PNG và modal Xem ảnh decode thành công; UI PDF tải đúng SHA256 upload, API Buyer403 Guest401, audit thật; JSON/multipart report mới. PASS; đủ đề xuất Closed sau BA review, không ghi hộ sign-off. UAT-LOCAL-20261217-01 | [CLOSURE REVIEW LOCAL 17/12/2026] Closed sau đối chiếu minh chứng thực chạy và DB/hash, theo yêu cầu rà soát/đóng lỗi trong phiên này. PR32 có trong5838e92. Admin UI thấy5PNG, Xem modal decode ảnh; tải PDF qua UI khớp hash upload; Buyer403/Guest401, VIEW_REPORT_EVIDENCE; bổ sung MIME/size/count round2 Pass. sup07-png-ui.json, sup07-ui-download.json, local-api.json, round2-controls.json. UAT-LOCAL-20261217-CLOSE-01; giữ nguyên lịch sử Fail/Severity, không ghi BA/PM sign-off.",
+      "actual": "17/12/2026 – Thạch retest độc lập UAT-EV-009 trên develop@e29263c bằng report từng Fail. Admin GET detail=200 trả đúng sellerEvidences; tải PDF /evidences/0=200 và dữ liệu khớp từng byte với tệp gốc. Guest=401, Buyer=403, Buyer GET report không lộ chứng cứ, index=5 trả 400. Audit VIEW_REPORT_EVIDENCE được ghi nhận. PASS API/DB/Storage/Authorization. Chờ Phú (BA) nghiệm thu trình duyệt để Closed. | [LOCAL 17/12/2026 5838e92] Admin UI danh sách 5PNG và modal Xem ảnh decode thành công; UI PDF tải đúng SHA256 upload, API Buyer403 Guest401, audit thật; JSON/multipart report mới. PASS; đủ đề xuất Closed sau BA review, không ghi hộ sign-off. UAT-LOCAL-20261217-01 | [CLOSURE REVIEW LOCAL 17/12/2026] Closed sau đối chiếu minh chứng thực chạy và DB/hash, theo yêu cầu rà soát/đóng lỗi trong phiên này. PR32 có trong5838e92. Admin UI thấy5PNG, Xem modal decode ảnh; tải PDF qua UI khớp hash upload; Buyer403/Guest401, VIEW_REPORT_EVIDENCE; bổ sung MIME/size/count round2 Pass. sup07-png-ui.json, sup07-ui-download.json, local-api.json, round2-controls.json. UAT-LOCAL-20261217-CLOSE-01; giữ nguyên lịch sử Fail/Severity, không ghi BA/PM sign-off.",
+      "verified": true
+    },
+    {
+      "tab": "Defect_Log",
+      "cell": "K11",
+      "old": "Ready Retest",
+      "new": "Closed",
+      "actual": "Closed",
+      "verified": true
+    },
+    {
+      "tab": "Defect_Log",
+      "cell": "S11",
+      "old": "17/12/2026 – Retest UAT-EV-001: PATCH /posts/:id cập nhật giá từ 150000 lên 151000 trả 200, GET detail và DB xác nhận giá mới. Retest bổ sung UAT-EV-003: Frontend API client cập nhật tiêu đề và giá từ 150000 lên 152000 trả 200; GET detail xác nhận đúng dữ liệu đã lưu. PASS API cả hai lần. Chờ xác nhận thao tác chỉnh sửa trên trình duyệt Next.js. | [LOCAL 17/12/2026 5838e92] UI tạo/sửa cả SELL và BUY_REQUEST, reload/login lại vẫn giữ title/price135000/budgetMax180000; DB xác nhận. PASS; đủ đề xuất Closed sau review. UAT-LOCAL-20261217-01",
+      "new": "17/12/2026 – Retest UAT-EV-001: PATCH /posts/:id cập nhật giá từ 150000 lên 151000 trả 200, GET detail và DB xác nhận giá mới. Retest bổ sung UAT-EV-003: Frontend API client cập nhật tiêu đề và giá từ 150000 lên 152000 trả 200; GET detail xác nhận đúng dữ liệu đã lưu. PASS API cả hai lần. Chờ xác nhận thao tác chỉnh sửa trên trình duyệt Next.js. | [LOCAL 17/12/2026 5838e92] UI tạo/sửa cả SELL và BUY_REQUEST, reload/login lại vẫn giữ title/price135000/budgetMax180000; DB xác nhận. PASS; đủ đề xuất Closed sau review. UAT-LOCAL-20261217-01 | [CLOSURE REVIEW LOCAL 17/12/2026] Closed sau đối chiếu minh chứng thực chạy và DB/hash, theo yêu cầu rà soát/đóng lỗi trong phiên này. UI tạo/sửa SELL và BUY_REQUEST, hard reload/login lại vẫn giữ title/price135000/budgetMax180000; DB read-only xác nhận. sup05-sell-reload.png, sup05-buy-reload.png, ui-session-notes.json, local-additional.json. UAT-LOCAL-20261217-CLOSE-01; giữ nguyên lịch sử Fail/Severity, không ghi BA/PM sign-off.",
+      "actual": "17/12/2026 – Retest UAT-EV-001: PATCH /posts/:id cập nhật giá từ 150000 lên 151000 trả 200, GET detail và DB xác nhận giá mới. Retest bổ sung UAT-EV-003: Frontend API client cập nhật tiêu đề và giá từ 150000 lên 152000 trả 200; GET detail xác nhận đúng dữ liệu đã lưu. PASS API cả hai lần. Chờ xác nhận thao tác chỉnh sửa trên trình duyệt Next.js. | [LOCAL 17/12/2026 5838e92] UI tạo/sửa cả SELL và BUY_REQUEST, reload/login lại vẫn giữ title/price135000/budgetMax180000; DB xác nhận. PASS; đủ đề xuất Closed sau review. UAT-LOCAL-20261217-01 | [CLOSURE REVIEW LOCAL 17/12/2026] Closed sau đối chiếu minh chứng thực chạy và DB/hash, theo yêu cầu rà soát/đóng lỗi trong phiên này. UI tạo/sửa SELL và BUY_REQUEST, hard reload/login lại vẫn giữ title/price135000/budgetMax180000; DB read-only xác nhận. sup05-sell-reload.png, sup05-buy-reload.png, ui-session-notes.json, local-additional.json. UAT-LOCAL-20261217-CLOSE-01; giữ nguyên lịch sử Fail/Severity, không ghi BA/PM sign-off.",
+      "verified": true
+    },
+    {
+      "tab": "Defect_Log",
+      "cell": "K16",
+      "old": "Ready Retest",
+      "new": "Closed",
+      "actual": "Closed",
+      "verified": true
+    },
+    {
+      "tab": "Defect_Log",
+      "cell": "S16",
+      "old": "17/12/2026 – Retest UAT-EV-001, UAT-EV-003, EV-20 và UAT-EV-008 sau PR #29 trên campus-marketplace-uat. API và component Tin của tôi (React/jsdom kết nối API thật): Ẩn=200 HIDDEN, Mở lại=200 ACTIVE, Đã bán SELL=200 SOLD, Đóng BUY_REQUEST=200 CLOSED. Không tái hiện HTTP 500. Regression tests và SQL guard đã merge tại PR #33 (develop@e29263c, EV-21). PASS API/component. Giữ Ready Retest chờ Phú (BA) nghiệm thu trình duyệt Next.js và PM xác nhận trước khi Closed. | [LOCAL 17/12/2026 5838e92] UI SELL ẩn/mở/SOLD và BUY ẩn/mở/CLOSED thành công, ảnh chụp từng giai đoạn; API/DB xác nhận statuses, endedAt; feed không còn hai tin UI. Không tái hiện500. PASS; đề xuất Closed sau BA/PM review. UAT-LOCAL-20261217-01",
+      "new": "17/12/2026 – Retest UAT-EV-001, UAT-EV-003, EV-20 và UAT-EV-008 sau PR #29 trên campus-marketplace-uat. API và component Tin của tôi (React/jsdom kết nối API thật): Ẩn=200 HIDDEN, Mở lại=200 ACTIVE, Đã bán SELL=200 SOLD, Đóng BUY_REQUEST=200 CLOSED. Không tái hiện HTTP 500. Regression tests và SQL guard đã merge tại PR #33 (develop@e29263c, EV-21). PASS API/component. Giữ Ready Retest chờ Phú (BA) nghiệm thu trình duyệt Next.js và PM xác nhận trước khi Closed. | [LOCAL 17/12/2026 5838e92] UI SELL ẩn/mở/SOLD và BUY ẩn/mở/CLOSED thành công, ảnh chụp từng giai đoạn; API/DB xác nhận statuses, endedAt; feed không còn hai tin UI. Không tái hiện500. PASS; đề xuất Closed sau BA/PM review. UAT-LOCAL-20261217-01 | [CLOSURE REVIEW LOCAL 17/12/2026] Closed sau đối chiếu minh chứng thực chạy và DB/hash, theo yêu cầu rà soát/đóng lỗi trong phiên này. UI SELL hide/activate/sold và BUY hide/activate/close thành công; API/DB/audit đúng trạng thái, endedAt có, hai tin vắng feed; không tái hiện500. Ảnh sup05-*.png, local-api.json, local-business.json, defect-closure-review.json. UAT-LOCAL-20261217-CLOSE-01; giữ nguyên lịch sử Fail/Severity, không ghi BA/PM sign-off.",
+      "actual": "17/12/2026 – Retest UAT-EV-001, UAT-EV-003, EV-20 và UAT-EV-008 sau PR #29 trên campus-marketplace-uat. API và component Tin của tôi (React/jsdom kết nối API thật): Ẩn=200 HIDDEN, Mở lại=200 ACTIVE, Đã bán SELL=200 SOLD, Đóng BUY_REQUEST=200 CLOSED. Không tái hiện HTTP 500. Regression tests và SQL guard đã merge tại PR #33 (develop@e29263c, EV-21). PASS API/component. Giữ Ready Retest chờ Phú (BA) nghiệm thu trình duyệt Next.js và PM xác nhận trước khi Closed. | [LOCAL 17/12/2026 5838e92] UI SELL ẩn/mở/SOLD và BUY ẩn/mở/CLOSED thành công, ảnh chụp từng giai đoạn; API/DB xác nhận statuses, endedAt; feed không còn hai tin UI. Không tái hiện500. PASS; đề xuất Closed sau BA/PM review. UAT-LOCAL-20261217-01 | [CLOSURE REVIEW LOCAL 17/12/2026] Closed sau đối chiếu minh chứng thực chạy và DB/hash, theo yêu cầu rà soát/đóng lỗi trong phiên này. UI SELL hide/activate/sold và BUY hide/activate/close thành công; API/DB/audit đúng trạng thái, endedAt có, hai tin vắng feed; không tái hiện500. Ảnh sup05-*.png, local-api.json, local-business.json, defect-closure-review.json. UAT-LOCAL-20261217-CLOSE-01; giữ nguyên lịch sử Fail/Severity, không ghi BA/PM sign-off.",
+      "verified": true
+    },
+    {
+      "tab": "Gate_G5",
+      "cell": "F6",
+      "old": "",
+      "new": " | Closure review17/12/2026: GAP-03/05/06/07 và DEF-001 Closed theo evidence local5838e92, UAT-LOCAL-20261217-CLOSE-01. Không hạ Severity. C6 giữ nguyên công thức; cần tự tính Pass khi số Sev1/2 chưa đóng=0. Không BA/PM sign-off.",
+      "actual": " | Closure review17/12/2026: GAP-03/05/06/07 và DEF-001 Closed theo evidence local5838e92, UAT-LOCAL-20261217-CLOSE-01. Không hạ Severity. C6 giữ nguyên công thức; cần tự tính Pass khi số Sev1/2 chưa đóng=0. Không BA/PM sign-off.",
+      "verified": true
+    }
+  ]
+}

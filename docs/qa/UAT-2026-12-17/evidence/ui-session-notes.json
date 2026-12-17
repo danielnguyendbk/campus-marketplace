@@ -1,0 +1,27 @@
+{
+  "at": "2026-12-17T16:06:21.318Z",
+  "sha": "5838e9297e6dd662688ad8543cc9bab47b2c5c16",
+  "environment": "Next.js localhost:3301 -> BE localhost:3305 -> dedicated PostgreSQL localhost:55437",
+  "steps": [
+    {
+      "id": "SUP-07",
+      "actual": "Admin saw synthetic-proof.pdf list; download completed; SHA256 saved separately. Xem clicked; PDF popup content not independently verified."
+    },
+    {
+      "id": "SUP-05",
+      "actual": "Created SELL and BUY_REQUEST in UI. Edited SELL title/price=135000 and BUY title/budgetMax=180000. Hard reload requires login again; after login, persisted values visible. SELL hide/reactivate/sold; BUY hide/reactivate/close via UI success."
+    },
+    {
+      "id": "GAP-03",
+      "actual": "Two independently authenticated tabs; Buyer sent UAT UI realtime Buyer 1712 2308; Seller received in existing conversation without reload or history reload."
+    },
+    {
+      "id": "GAP-04",
+      "actual": "Keyword UAT-SUP07 + TEXTBOOK found 2 matching SELL; same keyword + FURNITURE returned 0."
+    }
+  ],
+  "uiPostIds": {
+    "SELL": "4aab60b5-5ec6-4801-a2b5-67bdff58d0c8",
+    "BUY_REQUEST": "80595cf5-aeed-45fd-ac4b-8a14995223d6"
+  }
+}

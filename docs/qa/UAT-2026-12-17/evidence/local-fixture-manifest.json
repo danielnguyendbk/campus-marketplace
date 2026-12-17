@@ -1,0 +1,441 @@
+{
+  "at": "2026-12-17T16:16:54.206Z",
+  "sha": "5838e9297e6dd662688ad8543cc9bab47b2c5c16",
+  "identity": [
+    {
+      "database": "campus_uat_20261217",
+      "host": "127.0.0.1",
+      "port": 55437,
+      "directory": "/tmp/campus-uat-20261217/pgdata"
+    }
+  ],
+  "tableCount": [
+    {
+      "n": 19
+    }
+  ],
+  "users": [
+    {
+      "id": "a1000000-0000-4000-8000-000000000001",
+      "role": "ADMIN",
+      "verification_status": "APPROVED",
+      "reputation_score": "5.0"
+    },
+    {
+      "id": "b1000000-0000-4000-8000-000000000001",
+      "role": "USER",
+      "verification_status": "APPROVED",
+      "reputation_score": "5.0"
+    },
+    {
+      "id": "b1000000-0000-4000-8000-000000000002",
+      "role": "USER",
+      "verification_status": "APPROVED",
+      "reputation_score": "5.0"
+    },
+    {
+      "id": "b1000000-0000-4000-8000-000000000003",
+      "role": "USER",
+      "verification_status": "PENDING",
+      "reputation_score": "5.0"
+    },
+    {
+      "id": "b1000000-0000-4000-8000-000000000004",
+      "role": "USER",
+      "verification_status": "REJECTED",
+      "reputation_score": "5.0"
+    },
+    {
+      "id": "3cd2bef0-a4da-41f3-baaa-dccdc730bea9",
+      "role": "USER",
+      "verification_status": "APPROVED",
+      "reputation_score": "5.0"
+    },
+    {
+      "id": "de00c82e-0c05-4978-9a30-7da6e10590ae",
+      "role": "USER",
+      "verification_status": "APPROVED",
+      "reputation_score": "0.0"
+    },
+    {
+      "id": "0da0214d-075b-4d4e-be01-15b480e3cc16",
+      "role": "USER",
+      "verification_status": "SUSPENDED",
+      "reputation_score": "5.0"
+    }
+  ],
+  "posts": [
+    {
+      "id": "e1000000-0000-4000-8000-000000000001",
+      "title": "Giáo trình Cấu trúc dữ liệu & Giải thuật PTIT (UAT)",
+      "post_type": "SELL",
+      "status": "ACTIVE",
+      "ended_at": null
+    },
+    {
+      "id": "e1000000-0000-4000-8000-000000000002",
+      "title": "Bàn phím cơ Keychron K2 (UAT Hidden)",
+      "post_type": "SELL",
+      "status": "HIDDEN",
+      "ended_at": null
+    },
+    {
+      "id": "e1000000-0000-4000-8000-000000000003",
+      "title": "Cần mua máy tính Casio fx-580VN X (UAT)",
+      "post_type": "BUY_REQUEST",
+      "status": "ACTIVE",
+      "ended_at": null
+    },
+    {
+      "id": "3e07dcbe-0d89-4e0f-91e3-bae8e4ef1f5b",
+      "title": "UAT-SUP07-1797523115561",
+      "post_type": "SELL",
+      "status": "ACTIVE",
+      "ended_at": null
+    },
+    {
+      "id": "e92ad6ba-b93d-4d83-a6f7-995808155e40",
+      "title": "UAT-SUP07-1797523132063",
+      "post_type": "SELL",
+      "status": "ACTIVE",
+      "ended_at": null
+    },
+    {
+      "id": "5a022782-0d9c-4668-a8b5-6d85f1964469",
+      "title": "UAT-SUP05-SELL-1797523132131 edited",
+      "post_type": "SELL",
+      "status": "SOLD",
+      "ended_at": "2026-12-17T15:58:52.152Z"
+    },
+    {
+      "id": "373e5287-f5b5-4c68-8cfd-25d54e788311",
+      "title": "UAT-SUP05-BUY_REQUEST-1797523132154 edited",
+      "post_type": "BUY_REQUEST",
+      "status": "CLOSED",
+      "ended_at": "2026-12-17T15:58:52.169Z"
+    },
+    {
+      "id": "4aab60b5-5ec6-4801-a2b5-67bdff58d0c8",
+      "title": "UAT UI SELL 1712 edited",
+      "post_type": "SELL",
+      "status": "SOLD",
+      "ended_at": "2026-12-17T16:03:51.196Z"
+    },
+    {
+      "id": "80595cf5-aeed-45fd-ac4b-8a14995223d6",
+      "title": "UAT UI BUY 1712 edited",
+      "post_type": "BUY_REQUEST",
+      "status": "CLOSED",
+      "ended_at": "2026-12-17T16:04:52.464Z"
+    },
+    {
+      "id": "2f38b757-f389-4a93-8b61-ce7996c0744a",
+      "title": "UAT AT08 fixture",
+      "post_type": "SELL",
+      "status": "ACTIVE",
+      "ended_at": null
+    },
+    {
+      "id": "7b960cca-30be-4613-a349-02115949487f",
+      "title": "UAT AT08 fixture",
+      "post_type": "SELL",
+      "status": "ACTIVE",
+      "ended_at": null
+    },
+    {
+      "id": "8efe5e4f-f5b9-45fa-8d41-1dd1770234c6",
+      "title": "UAT AT08 fixture",
+      "post_type": "SELL",
+      "status": "ACTIVE",
+      "ended_at": null
+    },
+    {
+      "id": "05f5386c-62f4-4252-8c93-57b71703aec5",
+      "title": "UAT AT12 1797523731687",
+      "post_type": "SELL",
+      "status": "ACTIVE",
+      "ended_at": null
+    },
+    {
+      "id": "fa8ebc90-ba1e-451d-878c-1216a74a1ba3",
+      "title": "UAT AT11 matching textbook 1797523731713",
+      "post_type": "SELL",
+      "status": "ACTIVE",
+      "ended_at": null
+    },
+    {
+      "id": "19d187fc-479b-47ba-a1c4-aca48e94f55c",
+      "title": "UAT AT11 matching textbook 1797523731717",
+      "post_type": "BUY_REQUEST",
+      "status": "ACTIVE",
+      "ended_at": null
+    },
+    {
+      "id": "5cc16e86-c870-442c-b41d-d512a6f1820c",
+      "title": "UAT AT06 retention 1797523731727",
+      "post_type": "SELL",
+      "status": "SOLD",
+      "ended_at": "2026-12-17T16:08:51.738Z"
+    },
+    {
+      "id": "2e31311e-aeb9-489b-b434-ae83a7e83921",
+      "title": "UAT SUP07 five png 1797523731746",
+      "post_type": "SELL",
+      "status": "ACTIVE",
+      "ended_at": null
+    },
+    {
+      "id": "9bc9db61-f28a-447e-97a9-6de26c8490f5",
+      "title": "UAT SUP07 JSON 1797523864464",
+      "post_type": "SELL",
+      "status": "ACTIVE",
+      "ended_at": null
+    },
+    {
+      "id": "fdf12d8d-dad6-4ef7-aba5-c7b6507250c7",
+      "title": "UAT SUP07 JSON 1797523889537",
+      "post_type": "SELL",
+      "status": "ACTIVE",
+      "ended_at": null
+    },
+    {
+      "id": "557f30ab-53f1-4dfc-82ad-9c3c503a1438",
+      "title": "UAT SUP07 JSON 1797523907770",
+      "post_type": "SELL",
+      "status": "ACTIVE",
+      "ended_at": null
+    },
+    {
+      "id": "b281a221-8c6e-4045-a8cd-8d7d53a1e682",
+      "title": "UAT retention ACTIVE 1797524028649",
+      "post_type": "SELL",
+      "status": "ACTIVE",
+      "ended_at": null
+    },
+    {
+      "id": "5dc65608-111a-4fd6-8983-fbe3e8c652b0",
+      "title": "UAT retention SOLD 1797524028685",
+      "post_type": "SELL",
+      "status": "SOLD",
+      "ended_at": "2026-12-17T16:13:48.701Z"
+    },
+    {
+      "id": "d125b97d-4ea6-423d-ad87-f825f702c24d",
+      "title": "Synthetic floor zero",
+      "post_type": "SELL",
+      "status": "ACTIVE",
+      "ended_at": null
+    },
+    {
+      "id": "9cf3cc0a-4e60-4315-8a42-3d169867962f",
+      "title": "Synthetic floor zero",
+      "post_type": "SELL",
+      "status": "ACTIVE",
+      "ended_at": null
+    },
+    {
+      "id": "8430e079-9c8b-4c02-b498-af5a0abe3f8b",
+      "title": "Synthetic floor zero",
+      "post_type": "SELL",
+      "status": "ACTIVE",
+      "ended_at": null
+    },
+    {
+      "id": "70716b4c-9e0f-4bc0-a194-984bb388cc91",
+      "title": "Synthetic floor zero",
+      "post_type": "SELL",
+      "status": "ACTIVE",
+      "ended_at": null
+    },
+    {
+      "id": "8ce6fb91-2211-45bf-a0cf-2f4f2204fe41",
+      "title": "Synthetic floor zero",
+      "post_type": "SELL",
+      "status": "ACTIVE",
+      "ended_at": null
+    },
+    {
+      "id": "cfd1a9d8-b82d-4f9f-b785-d75a3690ffac",
+      "title": "Synthetic floor zero",
+      "post_type": "SELL",
+      "status": "ACTIVE",
+      "ended_at": null
+    },
+    {
+      "id": "1f1f5310-d359-4836-a0e3-976ad5b308d8",
+      "title": "UAT approved new user 1797524166428",
+      "post_type": "SELL",
+      "status": "ACTIVE",
+      "ended_at": null
+    }
+  ],
+  "reports": [
+    {
+      "id": "970b0abf-085d-4f9a-9cbb-0847019c599f",
+      "post_id": "e92ad6ba-b93d-4d83-a6f7-995808155e40",
+      "status": "DISMISSED",
+      "seller_responded_at": "2026-12-17T15:58:52.087Z"
+    },
+    {
+      "id": "f750e34f-c249-4f5e-a4e0-aba652aa423a",
+      "post_id": "2f38b757-f389-4a93-8b61-ce7996c0744a",
+      "status": "NO_RESPONSE",
+      "seller_responded_at": null
+    },
+    {
+      "id": "802ba863-f53e-440f-b1d6-2a04473ee0cd",
+      "post_id": "7b960cca-30be-4613-a349-02115949487f",
+      "status": "NO_RESPONSE",
+      "seller_responded_at": null
+    },
+    {
+      "id": "7da80bcb-0024-46a8-8be5-a4d5a0a84e96",
+      "post_id": "8efe5e4f-f5b9-45fa-8d41-1dd1770234c6",
+      "status": "NO_RESPONSE",
+      "seller_responded_at": null
+    },
+    {
+      "id": "7828ff99-c366-4bd6-9522-86cf3d2a0a90",
+      "post_id": "05f5386c-62f4-4252-8c93-57b71703aec5",
+      "status": "RESOLVED",
+      "seller_responded_at": null
+    },
+    {
+      "id": "e79822e1-acac-4c42-a0ef-24d067658e14",
+      "post_id": "2e31311e-aeb9-489b-b434-ae83a7e83921",
+      "status": "UNDER_REVIEW",
+      "seller_responded_at": "2026-12-17T16:08:51.762Z"
+    },
+    {
+      "id": "5808f093-cb92-46f6-b24c-d2163ea3f61b",
+      "post_id": "9bc9db61-f28a-447e-97a9-6de26c8490f5",
+      "status": "UNDER_REVIEW",
+      "seller_responded_at": "2026-12-17T16:11:04.505Z"
+    },
+    {
+      "id": "76c8f6f1-32b3-45d2-8c9c-836281c0b734",
+      "post_id": "fdf12d8d-dad6-4ef7-aba5-c7b6507250c7",
+      "status": "UNDER_REVIEW",
+      "seller_responded_at": "2026-12-17T16:11:29.564Z"
+    },
+    {
+      "id": "7bbde48c-6a43-43e9-85c1-ef3ac736d4de",
+      "post_id": "557f30ab-53f1-4dfc-82ad-9c3c503a1438",
+      "status": "UNDER_REVIEW",
+      "seller_responded_at": "2026-12-17T16:11:47.797Z"
+    },
+    {
+      "id": "bb511d57-9a0c-4b84-aa89-45363ff8133e",
+      "post_id": "d125b97d-4ea6-423d-ad87-f825f702c24d",
+      "status": "NO_RESPONSE",
+      "seller_responded_at": null
+    },
+    {
+      "id": "57dc9b09-7146-498b-b09a-e943b714f9f4",
+      "post_id": "9cf3cc0a-4e60-4315-8a42-3d169867962f",
+      "status": "NO_RESPONSE",
+      "seller_responded_at": null
+    },
+    {
+      "id": "ba4c9b3c-22ab-49c9-8203-d5a4d86722e7",
+      "post_id": "8430e079-9c8b-4c02-b498-af5a0abe3f8b",
+      "status": "NO_RESPONSE",
+      "seller_responded_at": null
+    },
+    {
+      "id": "07e795d0-1bee-445d-95b8-f6c00644d66a",
+      "post_id": "70716b4c-9e0f-4bc0-a194-984bb388cc91",
+      "status": "NO_RESPONSE",
+      "seller_responded_at": null
+    },
+    {
+      "id": "a2a63218-26a2-40ce-a728-8254d5f6935f",
+      "post_id": "8ce6fb91-2211-45bf-a0cf-2f4f2204fe41",
+      "status": "NO_RESPONSE",
+      "seller_responded_at": null
+    },
+    {
+      "id": "e30fd828-3ba6-485d-b80a-87ee2bf8ff04",
+      "post_id": "cfd1a9d8-b82d-4f9f-b785-d75a3690ffac",
+      "status": "NO_RESPONSE",
+      "seller_responded_at": null
+    }
+  ],
+  "audit": [
+    {
+      "action": "ADMIN_DISMISS_REPORT",
+      "actor_type": "USER",
+      "count": 1
+    },
+    {
+      "action": "ADMIN_EARLY_RESOLVE_REPORT",
+      "actor_type": "USER",
+      "count": 1
+    },
+    {
+      "action": "ADMIN_SUSPEND_USER",
+      "actor_type": "USER",
+      "count": 1
+    },
+    {
+      "action": "APPROVE_VERIFICATION",
+      "actor_type": "USER",
+      "count": 1
+    },
+    {
+      "action": "POST_ACTIVATE",
+      "actor_type": "USER",
+      "count": 4
+    },
+    {
+      "action": "POST_CLOSE",
+      "actor_type": "USER",
+      "count": 2
+    },
+    {
+      "action": "POST_HIDE",
+      "actor_type": "USER",
+      "count": 4
+    },
+    {
+      "action": "POST_MARK_SOLD",
+      "actor_type": "USER",
+      "count": 4
+    },
+    {
+      "action": "REJECT_VERIFICATION",
+      "actor_type": "USER",
+      "count": 1
+    },
+    {
+      "action": "REPORT_CREATED",
+      "actor_type": "USER",
+      "count": 6
+    },
+    {
+      "action": "REPORT_NO_RESPONSE_TIMEOUT",
+      "actor_type": "SYSTEM",
+      "count": 3
+    },
+    {
+      "action": "REPORT_SELLER_RESPONDED",
+      "actor_type": "USER",
+      "count": 5
+    },
+    {
+      "action": "REPUTATION_DEDUCTED",
+      "actor_type": "SYSTEM",
+      "count": 3
+    },
+    {
+      "action": "VIEW_EVIDENCE",
+      "actor_type": "USER",
+      "count": 2
+    },
+    {
+      "action": "VIEW_REPORT_EVIDENCE",
+      "actor_type": "USER",
+      "count": 5
+    }
+  ]
+}

@@ -1,0 +1,89 @@
+{
+  "retrievedAt": "2026-12-17T17:26:48.840795+00:00",
+  "sources": [
+    {
+      "evidenceId": "EV-09",
+      "file": "docs/qa/UAT-2026-12-17/sources/Ho_so_nghiep_vu_Campus_Marketplace_v1.2.docx",
+      "sha256": "0d8cbb78e14e20b38a0fb93da054306f5b5847e4ed4e157dbba77df53146cff4",
+      "bytes": 57645,
+      "provenance": "Found existing original under course project directory beside repository; copied unchanged"
+    },
+    {
+      "evidenceId": "EV-10",
+      "file": "docs/qa/UAT-2026-12-17/sources/Huong_Dan_Tieu_Luan_QLDAPM.pdf",
+      "sha256": "ac7f08e4da6f31358990d17eb72318d5a616913413a49e6070496ba04a270d55",
+      "bytes": 268269,
+      "provenance": "Found existing original in course Bao cao de tai directory; copied unchanged"
+    }
+  ],
+  "acceptanceCasesExtracted": [
+    {
+      "id": "AT-01",
+      "scenario": "User nhập email trường → OTP đúng → tạo password → nộp hồ sơ và ảnh thẻ.",
+      "expected": "Chưa OTP không tạo account; sau nộp là PENDING, không vào Marketplace."
+    },
+    {
+      "id": "AT-02",
+      "scenario": "Admin approve user A; A truy cập bảng tin, khai báo sở thích và tạo SELL.",
+      "expected": "A là APPROVED; post ACTIVE xuất hiện feed phù hợp."
+    },
+    {
+      "id": "AT-03",
+      "scenario": "PENDING thử gọi feed giới hạn, search/detail/chat/post/report API.",
+      "expected": "Feed giới hạn được phép; API search/detail/chat/post/report trả forbidden/status phù hợp, không chỉ ẩn UI."
+    },
+    {
+      "id": "AT-04",
+      "scenario": "User B verified search keyword/danh mục có tin A rồi nhắn tin.",
+      "expected": "Một conversation duy nhất được tạo; text realtime đến A."
+    },
+    {
+      "id": "AT-05",
+      "scenario": "B upload file 11MB, sau đó upload file 5MB.",
+      "expected": "11MB bị chặn + gợi ý Google Drive; 5MB gửi được và check membership."
+    },
+    {
+      "id": "AT-06",
+      "scenario": "A bấm Đã bán.",
+      "expected": "Tin rời feed, endedAt ghi nhận; hạn xóa tệp vẫn tính từ lúc gửi, không tạo lịch theo post.endedAt."
+    },
+    {
+      "id": "AT-07",
+      "scenario": "B (đã chat với A) report STALE SOLD POST, A phản hồi trước deadline.",
+      "expected": "Report → UNDER REVIEW; Admin có thể RESOLVED/DISMISSED và audit."
+    },
+    {
+      "id": "AT-08",
+      "scenario": "Seller C nhận K report hợp lệ nhưng không phản hồi từng lần.",
+      "expected": "Mỗi deadline thành NO RESPONSE; đúng một ReputationEvent -0.1 mỗi chu kỳ K, không dưới 0.0."
+    },
+    {
+      "id": "AT-09",
+      "scenario": "Job cleanup với text >3 tháng và attachment đã gửi >1 tháng (bất kể post còn ACTIVE hay đã đóng).",
+      "expected": "Text bị xử lý theo retention; attachment quá hạn bị xóa khỏi storage và UI hiện tệp hết hạn."
+    },
+    {
+      "id": "AT-10",
+      "scenario": "Verified User mới chưa khai báo sở thích; tải feed.",
+      "expected": "Hiển thị bài ACTIVE mới nhất (có thể xáo trộn nhóm mới); không trả tin ẩn/đã đóng/chủ tin bị suspend."
+    },
+    {
+      "id": "AT-11",
+      "scenario": "Tạo SELL và BUY REQUEST cùng danh mục, giá trong ngân sách; truy cập gợi ý hai chiều.",
+      "expected": "Tin đối ứng xuất hiện nếu ACTIVE và owner APPROVED; matchedReasons phản ánh các điều kiện đã khớp."
+    },
+    {
+      "id": "AT-12",
+      "scenario": "Buyer mở chat hợp lệ hoặc xem số điện thoại seller rồi gửi report; thử report trùng.",
+      "expected": "Có quyền report sau sự kiện server-side; không có tương tác thì bị từ chối; báo cáo trùng không được đếm nhiều lần."
+    },
+    {
+      "id": "AT-13",
+      "scenario": "Có báo cáo nội dung vi phạm rõ ràng/nghiêm trọng, seller chưa phản hồi.",
+      "expected": "Admin có thể kiểm tra sớm kèm lý do/audit; báo cáo thường vẫn đợi seller phản hồi."
+    }
+  ],
+  "acceptanceDifferences": [],
+  "rubricLocator": "PDF page4 sections4.1–4.3 and page6 rubric: UAT>=95%, no open Sev1/2, runbooks/rollback8–10min",
+  "limitations": "Source documents are requirements/rubric, not test execution evidence; hashes establish file identity, no invented original run logs"
+}

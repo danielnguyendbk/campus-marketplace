@@ -1,0 +1,661 @@
+{
+  "createdAt": "2026-12-17T17:34:10.255395+00:00",
+  "scope": "Prepared publication snapshot excluding this manifest; immutable Git commit defines the version. Later Sheet verification files may be in follow-up commits.",
+  "files": [
+    {
+      "path": "docs/operations/UAT_LOCAL_RECOVERY_RUNBOOK.md",
+      "bytes": 9646,
+      "sha256": "b2ca6c3770d419f514c23af76153790f034184ec1ca7e93bba19a366f14b3e0f"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/DEFECT_CLOSURE.md",
+      "bytes": 3604,
+      "sha256": "34881a2c7b5e70d09ec5dba0adb088c767de0183a6dd5c7a45c91856e23ab25d"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/EV22_DEPLOYMENT_CI_REFERENCE.md",
+      "bytes": 2061,
+      "sha256": "7762e3243bb2b46fb7b99d779190ec8aa4fcc69d9a219cfe8f8e009f6826dfe0"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/EVIDENCE_LOG_REVIEW.md",
+      "bytes": 8242,
+      "sha256": "ed2dca9ccfb1e4501be937830dd387db4323ada644ec6b559ba47cace51c7de3"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/README.md",
+      "bytes": 4409,
+      "sha256": "f1836a2e3b4e1cb6a60b8ed0834613ef6fde01bb31d06a34d3b32e623a200001"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/REPORT-before-recovery.md",
+      "bytes": 8610,
+      "sha256": "7568ce31d154c3f9dfeb56916d7bd67621b781558963688dc42c203adb4e560a"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/REPORT-before-round2.md",
+      "bytes": 18992,
+      "sha256": "fe5845d629987adedd35de3023b0a389ae76df0e74a7c97582e32ce3fd8d3586"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/REPORT-before-signoff.md",
+      "bytes": 4167,
+      "sha256": "75cff9f761985929ace1723ff1f61a644657d56afde49495194869e95fb4fdf0"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/REPORT-initial.md",
+      "bytes": 11161,
+      "sha256": "2253139525b63d2c76239eab9e6f4256fcf9c63d277a1f6cc6d039866cb097b4"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/REPORT.md",
+      "bytes": 3023,
+      "sha256": "db071c50aa33d630e13ee42cab9439bc770176e7220ec76bea01a5efbe07dc63"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/SIGNOFF.md",
+      "bytes": 3318,
+      "sha256": "2299af925a8c0842ed065988e1b2da0d5608c37ca057b1fa8482ad670db811cf"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/closure-sheet-changes.tsv",
+      "bytes": 10476,
+      "sha256": "64d4e767f3e39adad2e06b1294ec0e0e20e71514d5cc91d87a9df091dab1bc99"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/closure-sheet-after.json",
+      "bytes": 72400,
+      "sha256": "9ec38fb713769348dbfa168b4b0b86d183a8c35072a27dc945b51a68423ec645"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/closure-sheet-before.json",
+      "bytes": 68766,
+      "sha256": "97b02c0f84ee1ca6b93b072d6123c28274cad31af03a3ebcad6b47db8b0b27c9"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/closure-sheet-planned.json",
+      "bytes": 11587,
+      "sha256": "a3830f86c0fc21fbaa2dd29918063430a648ae0d8ff59276a962ccbea1f1e484"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/closure-sheet-verification.json",
+      "bytes": 19811,
+      "sha256": "5f5d61a0339c330048d1a719a6e4682a7a1989913fff8cc49f9ff08a70b45539"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/defect-closure-review.json",
+      "bytes": 2334,
+      "sha256": "7dd40098cb6e3598208fe250d83b4da4c50596270a8f991a4e242056b98d1fd5"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/environment-check.json",
+      "bytes": 763,
+      "sha256": "1069c6236eeebc7dd0d76a66d91ff65eefab1e459ce369b60f67643742ca623c"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/ev22-ci-status-metadata.json",
+      "bytes": 5991,
+      "sha256": "b4d593c9c672a15e7f697e04dd37dd3b7fe6b1f82515e64feb5b350f96ab6903"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/evidence-log-file-verification.json",
+      "bytes": 14643,
+      "sha256": "f895bd43f686b1c9985362687f896677c57c5b473c464ca559cb87a005679431"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/evidence-log-review-after.json",
+      "bytes": 88202,
+      "sha256": "00f9a333baadb88e2728dbf09c0d503407476095bd79990265fd26060092587c"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/evidence-log-review-before.json",
+      "bytes": 78742,
+      "sha256": "c0ad6ec760baa2f7b239ec07767fbcbed3620ffdcac1c9d0d9dc9ff37f8ed54e"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/evidence-log-review-findings.json",
+      "bytes": 6136,
+      "sha256": "17705024e25a0198fd63ed682202bcf4ac7f989db9bedb5188ea86a4165cf77f"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/evidence-log-review-planned.json",
+      "bytes": 23545,
+      "sha256": "27a8f62b4c5563ba3e1a25c608849dc2dc213e685a282254ad8958d2386ec2eb"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/evidence-log-review-sheet-verification.json",
+      "bytes": 42522,
+      "sha256": "cfab83ae79c3b3772117bea355b6e502a3a3b59eaaf4ba3d2071a0a9b2a7fe99"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/gap03-buyer-sent.png",
+      "bytes": 48694,
+      "sha256": "3cedbf018a99b6e3c4590e56e42d30fd0d2682bb8cd6ca619df1d49dddfe7d99"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/gap03-seller-received.png",
+      "bytes": 39181,
+      "sha256": "0da066133daf7f30bb54fb19bfc46eeac2bd9cc75083e6beab212bec0334831c"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/gap04-search-category.png",
+      "bytes": 38064,
+      "sha256": "65d56580e35bad9baf98e7c63b7ed5690ba991fc2830ef0878b5071a400b5cce"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/gap04-search-negative.png",
+      "bytes": 35411,
+      "sha256": "6c5641c65335a1e23dc9a91f69e0faf200904156b334bd2db2e976037dff528a"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/gap05-overlimit-ui.png",
+      "bytes": 45232,
+      "sha256": "999da272016ad41fc15ffe225996fe4fb68b79274c2f595d60c52272cb9e7161"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/gap05-received-ui.png",
+      "bytes": 38475,
+      "sha256": "7aa48bff2615dfe5f19ca889ab05bf6979dbc5e088357726ae39553ffe4f4045"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/gap05-ui-download.json",
+      "bytes": 364,
+      "sha256": "d073b455926477c9eba6f502afb530a834e1c7752a7a99c6748df5191d0e548b"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/gate-environment-review.json",
+      "bytes": 2038,
+      "sha256": "8e485b7e73f7015f44f0972f76494397b290a1f964f17498f03293c62bd74d49"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/github-artifact-search.json",
+      "bytes": 3878,
+      "sha256": "3f9eaef5b42f972e6933248fa2b0be60fd847e9c1946193ccc49a78f21f7e917"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/isolated-unit.txt",
+      "bytes": 11924,
+      "sha256": "de6018f6c6c90b97cf3b3ca60c46570f5af642f2be19a72802e7c55a2ef8dffb"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/local-additional-attempt1.json",
+      "bytes": 720,
+      "sha256": "8b312760edd4daaa4149a7d397fece8c3fd709ebd60982c491b127318177f715"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/local-additional.json",
+      "bytes": 3058,
+      "sha256": "c1a26fe663195c7ad65f0b301092e9e6da5de84fb2d2c1ae44f2f04809108fcd"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/local-api-attempt1.json",
+      "bytes": 1291,
+      "sha256": "5d398902182184c9516a14bffa4268be1afc3a6ecec391b0217bc2b3555cc6a8"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/local-api.json",
+      "bytes": 9172,
+      "sha256": "3b42338d1d9ae0baabe37ea846bed3206e469833e00904f2f655f0fef3b9839c"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/local-auth-attempt1.json",
+      "bytes": 904,
+      "sha256": "fe8c7e9ae6ac52e14f23c0f5cb66060075b968df4b8a11555db201134efe8c4a"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/local-auth-rate-limit.json",
+      "bytes": 567,
+      "sha256": "7bdbea1201daca357c7ff17ad768329bdf3b061d77747de6f898d920e7647829"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/local-auth.json",
+      "bytes": 4043,
+      "sha256": "cbdddb64a8845670fad9ee4a3d9a619f83f58aae49f318d98a99859896cf37d4"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/local-build-production.txt",
+      "bytes": 8210,
+      "sha256": "9b9c14f069b135c36c399b9d27eed80fcd5bff41db6d7e52434493dcd0fa4a0c"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/local-build.txt",
+      "bytes": 171517,
+      "sha256": "4b6ff4a772c6b62f75a4795a385f418b8eab21e9cb11973228718e92bb0f7f02"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/local-business.json",
+      "bytes": 10033,
+      "sha256": "bdbf874ffb027cc4c36f27b2cbd3bf388a8e4ba18d894269d3850fd9d6edaad6"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/local-chat.json",
+      "bytes": 4000,
+      "sha256": "6261b88fb920fad7728a2197b6c2e53e405d56870d2d8310178df1da884ccb7b"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/local-controls.json",
+      "bytes": 1444,
+      "sha256": "c421b775e903291815ad0c9199872ccf56851206818750677c8542f45072f57f"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/local-e2e.txt",
+      "bytes": 270,
+      "sha256": "8262a4c652526c59e1dc88211df3d5fb95e7d82abc7375690aceb1a559e4616b"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/local-environment.json",
+      "bytes": 1558,
+      "sha256": "f321f86418c74ce79b59c03b02d89970a63229411759b6fc10ea4bb92ac8bbe9"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/local-fixture-manifest.json",
+      "bytes": 11643,
+      "sha256": "59fdda449b06c09326946965946d692990b9faddbcfefbc6a2019fce5d52f900"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/local-jobs.json",
+      "bytes": 2932,
+      "sha256": "1ae166ef3bbe9821dc30cbb8fddc8dcea5603530b6b6c2bbdf2442a897468ae4"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/local-lint.txt",
+      "bytes": 583,
+      "sha256": "95d8f54f3164db4f5ad4e0e509f31b8f49785008b765ff692d2c81f35bab3a0d"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/local-retention-floor.json",
+      "bytes": 2384,
+      "sha256": "6b95b946099e10c94ba5ced429b93b17c5d3c8578843d4ba26ef3127ee068595"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/local-security.json",
+      "bytes": 3205,
+      "sha256": "c5c94f65542ad3a9889b4eda904af228a316adcd2125e9d9551093abd7e40d30"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/local-typecheck.txt",
+      "bytes": 420,
+      "sha256": "ad731ae8de8585e601ed2bf58f433d7cf3a8c79c60aa447499fce9e2132a14fc"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/local-unit.txt",
+      "bytes": 1635,
+      "sha256": "96201a55b889f0b55931f64e1a9c5075e970655df97038e4fcfb4cfa14752fdd"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/local-workspace-tests.txt",
+      "bytes": 17731,
+      "sha256": "95ee46459237955a73d11965a4130a7b4e574415a0a39885e58ae8c9da077e97"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/publication-safety-check.json",
+      "bytes": 1829,
+      "sha256": "6bdc5c4a5635b68fd0e69400d7f4f410bb05cfa4fb4c25281cfde1b81b9629e7"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/recovery-drill-attempt1.json",
+      "bytes": 1864,
+      "sha256": "b8a86b1ec42eca6d20f0f269322f4005ad94b69828ef4918f54e79a6dc75e68f"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/recovery-drill.json",
+      "bytes": 24257,
+      "sha256": "28cbf1bf8237c5a00a8f0d4c2bec94e99a170fdd46727b7f58e753c719632cbf"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/recovery-secrets-scan.json",
+      "bytes": 168,
+      "sha256": "2d52df0c22bc794d13fe34b18d13d098ce501b661f16dd4549f205f6ed9f5769"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/recovery-sheet-after.json",
+      "bytes": 75090,
+      "sha256": "16de26008ab5e22671c974d906e2829c2d48700a5564aa7d03f1dbe69958b8a7"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/recovery-sheet-before.json",
+      "bytes": 72400,
+      "sha256": "9ec38fb713769348dbfa168b4b0b86d183a8c35072a27dc945b51a68423ec645"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/recovery-sheet-planned.json",
+      "bytes": 5173,
+      "sha256": "116cf137481d271b9ab60df664f7e3025d7d19d683f072c991690e728772785c"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/recovery-sheet-verification.json",
+      "bytes": 9710,
+      "sha256": "ec5d30c04836e37b12dbfca783f9d48169cd009f6126b942c16c588edba35469"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/regression-cmp37-safe-attempt1.txt",
+      "bytes": 1456,
+      "sha256": "9af70c5b9b1a79b7aff4b743f7c6d8650941765e4913dc2c9c573c909866ab46"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/regression-cmp37-safe-round2.txt",
+      "bytes": 877,
+      "sha256": "1d103e631655796282c9be5b0dcab3b7b06daccf5510f3175d56cf1b69189194"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/regression-e2e-round2.txt",
+      "bytes": 12225,
+      "sha256": "e369bcab1fd8217f9c4535805aeef73cf9ac1b12f09caff6ac68420c05ef61d3"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/round2-audit-attempt1.json",
+      "bytes": 7397,
+      "sha256": "4b239e2b757c166bc51758a7e4cfc604c89c574920c884a6fecf180b54ca6718"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/round2-audit-fields.json",
+      "bytes": 5231,
+      "sha256": "a908dd25e497a5c59e54e732583cbbd1961a85a9cc4bfc413e84572f48e9ab3f"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/round2-audit-notifications.json",
+      "bytes": 3338,
+      "sha256": "d68d15c2447a182f2ea7b33e8a876156acb128e7e8b2598624200e3579101106"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/round2-controls.json",
+      "bytes": 5728,
+      "sha256": "ab776278cb3bc45635ab73d491417e7373c69d2acbdd1be00afb2b689fcaaef6"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/round2-k5.json",
+      "bytes": 2910,
+      "sha256": "084fe14c626a6d9a4bf9cceb848c9dd561a77b078520be0c2b6421c13a3c2a72"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/round2-notification-navigation.png",
+      "bytes": 184042,
+      "sha256": "fe87c350ee4e72618aa13db152584ba46c777b0e6e16f8db7e1637a8daabb216"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/round2-notifications-page1.png",
+      "bytes": 459024,
+      "sha256": "19d758b87db627e2f8dd1794efdc7c4f0c09547040ac0e6965a4b9a155e697f4"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/round2-notifications-page2.png",
+      "bytes": 350857,
+      "sha256": "1b2502fe3866174d38cc7d64ac2a3d1515569f0c18aefbaf4a8d743be1caf4cb"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/round2-reject-reason-ui.png",
+      "bytes": 84511,
+      "sha256": "fcf0fb94106bb8de86500231f5ae54ab5906ea2938c87b981947d1c98f98f291"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/round2-sheet-after.json",
+      "bytes": 68766,
+      "sha256": "97b02c0f84ee1ca6b93b072d6123c28274cad31af03a3ebcad6b47db8b0b27c9"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/round2-sheet-before.json",
+      "bytes": 64360,
+      "sha256": "ae48ed0f61b4b9b02167eb9bc68a2509bf6416e8867ec5a126422b44b032037c"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/round2-sheet-planned.json",
+      "bytes": 22875,
+      "sha256": "a2fb3867ee813ff9740c04084e4e8590366cf2050a08cfe823833f1fc7213711"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/round2-sheet-verification.json",
+      "bytes": 37635,
+      "sha256": "0e24590763f6d442b15d222c8cce7a82646e48d50cb88326d644f9ce9a38aa4c"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/round2-ui.json",
+      "bytes": 594,
+      "sha256": "a6288f5ff4980515830c17529a09264b09456f7db41e0c875979b4136c4c4ea5"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/secrets-scan.json",
+      "bytes": 178,
+      "sha256": "7f70517c98ef9d8ae9bf73bd4f09dd44d0fbf040907c7b07028ada49d184108a"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/sheet-after-local-update.json",
+      "bytes": 64360,
+      "sha256": "ae48ed0f61b4b9b02167eb9bc68a2509bf6416e8867ec5a126422b44b032037c"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/sheet-before-local-update.json",
+      "bytes": 66187,
+      "sha256": "9eb2cf7b49a6a78ab81a340ea773c223a1df2847a58fca2f1de98c21a63984bd"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/sheet-planned-changes.json",
+      "bytes": 17791,
+      "sha256": "62749adb85450fe821ac772215e9525ff74a405ec8b2adfca069b97a3de25321"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/sheet-snapshot.json",
+      "bytes": 57787,
+      "sha256": "abc5e6b3fa30b25d0d157727f3c32ee228e635451412fa3767b0db2c9aa393ea"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/sheet-update-verification.json",
+      "bytes": 19251,
+      "sha256": "c95266b601c88384da67c73241f21db5c16e2784ab27ecef1bbaf3cb7e9699ea"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/signoff-confirmation.json",
+      "bytes": 1992,
+      "sha256": "a9badec673c02f67fabb1732643f99184922a5251635fc49df47e1fe0705b262"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/signoff-sheet-after.json",
+      "bytes": 78590,
+      "sha256": "006f8841d33b5d95a07c188b9bd92650b301c3d55eea11e0d4b97a2be25a234a"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/signoff-sheet-before.json",
+      "bytes": 76789,
+      "sha256": "4e7cfdf4400ca874c91ea0286c0413a011e3c0afb727e0f8306694409c7507e1"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/signoff-sheet-planned.json",
+      "bytes": 4040,
+      "sha256": "95c38e8d804e6d3cd9a2824a6260eb7334e7a0c870d890246a021c4336531ca1"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/signoff-sheet-verification.json",
+      "bytes": 7525,
+      "sha256": "9180e26ba8b00902961127d0e2e64534e26afd801b3e379c441c3c52234c831d"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/source-documents-verification.json",
+      "bytes": 4442,
+      "sha256": "b0c20b5bb86c953fdd6ca69405ef2cc0bbc0f7923eef5c95f8f928f56380c5a2"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/sup02-notification-read.png",
+      "bytes": 197505,
+      "sha256": "75804ebb016f5658dbb6162748fe850ddf05cbc7e2b5fc20221e527255a24a7c"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/sup02-notification-unread.png",
+      "bytes": 173901,
+      "sha256": "62ee5302e260e01a9b43c6104410e7be0cd2b25b31c6d61880c9d041b30348b6"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/sup05-buy-closed.png",
+      "bytes": 111663,
+      "sha256": "8486827931e85eaa319c973268662d8b4b0407789bc148defb01ddedf57fda08"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/sup05-buy-reload.png",
+      "bytes": 110098,
+      "sha256": "1f06a871b8d6e065672f5eeda443aaef9513482441f344dae328be1f35d5b77a"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/sup05-sell-active.png",
+      "bytes": 115206,
+      "sha256": "ec8a2e1ab8f44cb2930d073b53a13d4919589fcd19fdc476e63646d19c2c30d0"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/sup05-sell-hidden.png",
+      "bytes": 112687,
+      "sha256": "c0b053d6d206f454c1488998938720f62bf6577e25d53071356e769edc817320"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/sup05-sell-reload.png",
+      "bytes": 110759,
+      "sha256": "9a785a248ce36a5fa90a4c6d28e99e52ed569dd571aa35e5ee3f1aa67641be19"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/sup05-sell-sold.png",
+      "bytes": 111681,
+      "sha256": "1b0ec7963d5a9976f4e03224222b04cb0cf26f4d7cff52287e73b27f76c8885e"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/sup07-admin-ui.png",
+      "bytes": 77778,
+      "sha256": "9e038b9d217833f150b1cdcb1959f026141c6d01c62c3fdfec30e63370ef4568"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/sup07-png-preview.png",
+      "bytes": 94182,
+      "sha256": "ee26b507f0b902ce88a0502af3c7dbe81896b161930a44d7305d94c5485a136e"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/sup07-png-ui.json",
+      "bytes": 368,
+      "sha256": "6fee1361bc6d8eef3d777eb15f4cef2364d3bc5aa6a1e57aa54077fe837150be"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/sup07-ui-download.json",
+      "bytes": 207,
+      "sha256": "35ce0f256df155bc7e4e7f72b3513048319c95bad06c8e39b456c92b9776dbc8"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence/ui-session-notes.json",
+      "bytes": 1183,
+      "sha256": "d32fec838cb69dd12c1b78cacdf8d127ae5fb5e10ff038caa537347c1bb30f87"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/evidence-log-review-changes.tsv",
+      "bytes": 20937,
+      "sha256": "9a184c95a38568384ebf2eb3d5034982ee674f1b7d16debc692fe117e9190f88"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/proposed-sheet-changes.tsv",
+      "bytes": 15159,
+      "sha256": "8962261f04c7a0ba3587b9d2cbe875a1a4803144bc5e0dd60401ad1d583e6aa6"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/recovery-sheet-changes.tsv",
+      "bytes": 4422,
+      "sha256": "0dbaaeefcc4752ad9a8b86efe79a8de6515491fedcab425f819333c2e8e7f163"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/round2-sheet-changes.tsv",
+      "bytes": 19124,
+      "sha256": "7d62b6680e656c425ee46df20a9068578bd1855c16903919595d0ddeb2e27208"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/runners/cmp37-uat-safe.e2e-spec.ts",
+      "bytes": 9263,
+      "sha256": "3036353df879e01e55bb9c348d1c1715efa370c01aedb91f1747ea55aadfcdf9"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/runners/local-additional.cjs",
+      "bytes": 4835,
+      "sha256": "50f7f54ec8fb9e91c8384be1020096da08935fbe7e7cb05e83ee8f151db18539"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/runners/local-auth.cjs",
+      "bytes": 5562,
+      "sha256": "b01d38d7fc7ac0814014c74988ac7ff7901274e513d0ebefd5857956b7e90386"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/runners/local-chat.cjs",
+      "bytes": 4553,
+      "sha256": "a37088f091880edc0eea1f4a38b66482fefb3e887576f63bdf6002fc16c55e0b"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/runners/local-controls.cjs",
+      "bytes": 5933,
+      "sha256": "c45ac264de2e5dae507199960d7caa0aec0e88d3c664fcc3e7f702e50bf5b3e9"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/runners/local-jobs.cjs",
+      "bytes": 4455,
+      "sha256": "8a693ed6eedb46c17793c3736536a0a9c897ebb77684b96fb9d607621953e5f8"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/runners/local-more.cjs",
+      "bytes": 6919,
+      "sha256": "0d8d9a6dce560287fb5fd7b299ca72688d4cc693add8d4c8bc40316e6cca3398"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/runners/local-retention.cjs",
+      "bytes": 5891,
+      "sha256": "4f3a32a1c9963cc4b73107b443d9a402225d37db0d4a4b5336f7a288598b7693"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/runners/local-retest.cjs",
+      "bytes": 7152,
+      "sha256": "17b2223f145a0acc92df2bbb1a72af4f6a8974c193c4912b9944024a26443917"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/runners/local-round2-audit.cjs",
+      "bytes": 9065,
+      "sha256": "c34d2126b4fa9781766fc6108dcb6a0c7b3d7f86b79396bf549537e4d37c46a0"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/runners/local-round2-fields.cjs",
+      "bytes": 4375,
+      "sha256": "d0c75c141ee10158b1e702d010643ffa3fd258107855f2ace4e83de86efa4fc4"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/runners/local-round2-k5.cjs",
+      "bytes": 4342,
+      "sha256": "147612a3478443f59a27cd19f46ce16c44cb89be91cb073b7e03bf1f689940de"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/runners/local-round2.cjs",
+      "bytes": 8771,
+      "sha256": "0899dd7f0a4026f368cdd56e6c1fc6f0a68d091167b9d03ea61917194f05cde0"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/runners/local-security.cjs",
+      "bytes": 5613,
+      "sha256": "6f30c41ad249b8b6eb066d4986c8854b9ae27f770f9635eee955effa79d0d86f"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/runners/recovery-drill.cjs",
+      "bytes": 13334,
+      "sha256": "945d1328fa99de765a4146c9d29047773a87c77aea8e0a1f4dc45ae5d6208ecd"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/signoff-sheet-changes.tsv",
+      "bytes": 3349,
+      "sha256": "7b2abd6572c3545bf93e4dc80fac31de533920c81ca324e49c1f1cb208226e78"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/sources/Ho_so_nghiep_vu_Campus_Marketplace_v1.2.docx",
+      "bytes": 57645,
+      "sha256": "0d8cbb78e14e20b38a0fb93da054306f5b5847e4ed4e157dbba77df53146cff4"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/sources/Huong_Dan_Tieu_Luan_QLDAPM.pdf",
+      "bytes": 268269,
+      "sha256": "ac7f08e4da6f31358990d17eb72318d5a616913413a49e6070496ba04a270d55"
+    },
+    {
+      "path": "docs/qa/UAT-2026-12-17/sources/README.md",
+      "bytes": 1451,
+      "sha256": "fc0a8a296bf3cab86844bef66a3ec8653e4e50b7fb028e787f5ed3a95d879d48"
+    },
+    {
+      "path": "tasks/AGENT_HANDOFF.md",
+      "bytes": 264285,
+      "sha256": "34c383f6f0eea8883b06adb279b9f3a3d0186891f6e437f846be9c3f8704dac9"
+    }
+  ]
+}

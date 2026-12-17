@@ -1,0 +1,9 @@
+{
+  "at": "2026-12-17T16:14:53.781Z",
+  "sha": "5838e92",
+  "environment": "local Next UI :3301 + BE :3305 + DB :55437",
+  "steps": "Buyer UI rejects 11MiB and suggests Google Drive; Buyer sends 5MiB, Seller receives and clicks Tải tệp",
+  "bytes": 5242881,
+  "equalBytes": true,
+  "sha256": "b7e13a62af7d2459f14bd11a6f8dddae73df3058d8c90e5aa7fca0625fc8fed1"
+}

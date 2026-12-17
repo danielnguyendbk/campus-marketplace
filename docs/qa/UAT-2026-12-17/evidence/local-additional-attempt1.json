@@ -1,0 +1,34 @@
+{
+  "sha": "5838e92",
+  "environment": "local dedicated PostgreSQL :55437; API :3305",
+  "rows": [
+    {
+      "id": "SUP-07",
+      "step": "JSON response",
+      "expected": 200,
+      "actual": 200,
+      "status": "Pass",
+      "at": "2026-12-17T16:11:04.508Z"
+    },
+    {
+      "id": "SUP-05",
+      "step": "type immutable",
+      "expected": 400,
+      "actual": 400,
+      "status": "Pass",
+      "at": "2026-12-17T16:11:04.511Z"
+    },
+    {
+      "id": "AT-10",
+      "step": "feed items shape",
+      "expected": "array",
+      "actual": "undefined",
+      "status": "Fail",
+      "at": "2026-12-17T16:11:04.515Z"
+    },
+    {
+      "status": "Runner stopped",
+      "message": "feed items shape"
+    }
+  ]
+}

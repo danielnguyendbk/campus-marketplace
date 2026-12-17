@@ -1,0 +1,320 @@
+[
+  {
+    "sheet": "Evidence_Log",
+    "cell": "F13",
+    "old": "Ho_so_nghiep_vu_Campus_Marketplace_v1.2.docx",
+    "new": "https://github.com/danielnguyendbk/campus-marketplace/blob/cffbce26505afea7c7de59aade91b4a2aa0faa8c/docs/qa/UAT-2026-12-17/sources/Ho_so_nghiep_vu_Campus_Marketplace_v1.2.docx ; https://github.com/danielnguyendbk/campus-marketplace/blob/cffbce26505afea7c7de59aade91b4a2aa0faa8c/docs/qa/UAT-2026-12-17/evidence/source-documents-verification.json"
+  },
+  {
+    "sheet": "Evidence_Log",
+    "cell": "G13",
+    "old": "Căn cứ phạm vi | [Rà soát 18/12/2026] Chưa có file gốc hoặc URL tài liệu nhóm trong checkout để đối chiếu nội dung; F mới là tên file. Cần chủ tài liệu bổ sung link/file nguồn thật. Trạng thái Nguồn là phân loại tài liệu, không phải UAT Pass.",
+    "new": "18/12: tìm được DOCX gốc v1.2, copy nguyên byte; SHA256 0d8cbb78e14e20b38a0fb93da054306f5b5847e4ed4e157dbba77df53146cff4. Đối chiếu 13/13 AT với Sheet, 0 khác biệt sau chuẩn hóa khoảng trắng/hoa thường. Nguồn phạm vi, không phải test UAT."
+  },
+  {
+    "sheet": "Evidence_Log",
+    "cell": "H13",
+    "old": "Nguồn",
+    "new": "Đã đối chiếu nguồn gốc; đã xuất bản"
+  },
+  {
+    "sheet": "Evidence_Log",
+    "cell": "F14",
+    "old": "Huong_Dan_Tieu_Luan_QLDAPM.pdf",
+    "new": "https://github.com/danielnguyendbk/campus-marketplace/blob/cffbce26505afea7c7de59aade91b4a2aa0faa8c/docs/qa/UAT-2026-12-17/sources/Huong_Dan_Tieu_Luan_QLDAPM.pdf ; https://github.com/danielnguyendbk/campus-marketplace/blob/cffbce26505afea7c7de59aade91b4a2aa0faa8c/docs/qa/UAT-2026-12-17/evidence/source-documents-verification.json"
+  },
+  {
+    "sheet": "Evidence_Log",
+    "cell": "G14",
+    "old": "Tham chiếu Gate | [Rà soát 18/12/2026] Chưa có file gốc hoặc URL tài liệu nhóm trong checkout để đối chiếu nội dung; F mới là tên file. Cần chủ tài liệu bổ sung link/file nguồn thật. Trạng thái Nguồn là phân loại tài liệu, không phải UAT Pass.",
+    "new": "18/12: tìm được PDF gốc 8 trang, copy nguyên byte; SHA256 ac7f08e4da6f31358990d17eb72318d5a616913413a49e6070496ba04a270d55. Đọc trang4 mục4.1–4.3 và rubric trang6: UAT>=95%, 0Sev1/2 mở, runbook/rollback8–10phút. Nguồn Gate, không phải test."
+  },
+  {
+    "sheet": "Evidence_Log",
+    "cell": "H14",
+    "old": "Nguồn",
+    "new": "Đã đối chiếu nguồn gốc; đã xuất bản"
+  },
+  {
+    "sheet": "Evidence_Log",
+    "cell": "G18",
+    "old": "Retest 14/12/2026 trên develop@5ed3075: Pass hai  | chiều và các đối chứng. Nhật ký thực chạy: UAT-EV-005 | [Rà soát 18/12/2026] Tham chiếu UAT-EV-005 chưa có ID tương ứng trong Evidence_Log hiện tại; chưa tìm artifact gốc. Không tạo dòng rỗng; cần cung cấp evidence gốc hoặc sửa tham chiếu sau khi xác minh. Kết quả matching local mới có ở UAT-LOCAL-20261217-01/02.",
+    "new": "Đính chính tham chiếu: chưa tìm được artifact UAT-EV-005 của lần14/12; không tạo dòng005 rỗng hoặc xác nhận ngược lịch sử. Đối chiếu matching SELL/BUY_REQUEST hiện tại dùng UAT-LOCAL-20261217-01/02, build5838e92, PostgreSQL local17/12: https://github.com/danielnguyendbk/campus-marketplace/blob/cffbce26505afea7c7de59aade91b4a2aa0faa8c/docs/qa/UAT-2026-12-17/evidence/local-business.json ; https://github.com/danielnguyendbk/campus-marketplace/blob/cffbce26505afea7c7de59aade91b4a2aa0faa8c/docs/qa/UAT-2026-12-17/evidence/round2-controls.json. Nội dung G cũ được lưu trong evidence-log-review-after.json; PR22 chỉ tham khảo code."
+  },
+  {
+    "sheet": "Evidence_Log",
+    "cell": "G23",
+    "old": "Chạy tích hợp BE+DB+WS thật; giữ nguyên E1/E2 của retest.e1e2 cho Phú retest | [Rà soát 18/12/2026] Trạng thái H trước: Hợp lệ. F hiện chỉ là link commit xác định build; chưa được cung cấp/tìm thấy log, ảnh hoặc video gốc độc lập của đúng lần chạy Supabase tại SHA/môi trường dòng E trong phạm vi checkout đã rà. Giữ nguyên Actual/Fail/Pass lịch sử và SHA; retest local có artifact ở UAT-LOCAL-20261217-01/02 là lần chạy khác, không xác nhận thay artifact gốc này.",
+    "new": "Tìm kiếm18/12 trong checkout/ignored docs, thư mục môn học, Git refs, PR28–33/comments/reviews, Issues và Actions (0 artifact): chưa thấy log/ảnh/video gốc của đúng SHA/môi trường dòngE. BA trả lời không có link/vị trí lưu bổ sung. Giữ C/D/E/F và kết quả lịch sử; retest local là lần chạy khác, không xác nhận ngược. G trước lưu tại https://github.com/danielnguyendbk/campus-marketplace/blob/cffbce26505afea7c7de59aade91b4a2aa0faa8c/docs/qa/UAT-2026-12-17/evidence/evidence-log-review-after.json ; phạm vi tìm: https://github.com/danielnguyendbk/campus-marketplace/blob/cffbce26505afea7c7de59aade91b4a2aa0faa8c/docs/qa/UAT-2026-12-17/evidence/github-artifact-search.json ; theo dõi https://github.com/danielnguyendbk/campus-marketplace/issues/34"
+  },
+  {
+    "sheet": "Evidence_Log",
+    "cell": "H23",
+    "old": "Chưa xác minh artifact gốc (lịch sử Supabase)",
+    "new": "Thiếu artifact gốc; chỉ lưu lịch sử"
+  },
+  {
+    "sheet": "Evidence_Log",
+    "cell": "G24",
+    "old": "Backend, PostgreSQL, Socket.IO và storage thật; frontend client và React/jsdom kết nối API thật. Chưa nghiệm thu trực tiếp trên trình duyệt Next.js; chưa kiểm tra mọi loại sự kiện thông báo. GAP-06 vẫn tái hiện. Commit dùng để xác định phiên bản; chưa đính kèm ảnh/video hoặc file log độc lập. | GAP-06 Fail tại thời điểm kiểm thử trên develop@a3777a4. Đã được sửa tại PR #32 và xác nhận Pass API/DB trong UAT-EV-008, UAT-EV-009. | [Rà soát 18/12/2026] Trạng thái H trước: Chờ xác nhận minh chứng. F hiện chỉ là link commit xác định build; chưa được cung cấp/tìm thấy log, ảnh hoặc video gốc độc lập của đúng lần chạy Supabase tại SHA/môi trường dòng E trong phạm vi checkout đã rà. Giữ nguyên Actual/Fail/Pass lịch sử và SHA; retest local có artifact ở UAT-LOCAL-20261217-01/02 là lần chạy khác, không xác nhận thay artifact gốc này.",
+    "new": "Tìm kiếm18/12 trong checkout/ignored docs, thư mục môn học, Git refs, PR28–33/comments/reviews, Issues và Actions (0 artifact): chưa thấy log/ảnh/video gốc của đúng SHA/môi trường dòngE. BA trả lời không có link/vị trí lưu bổ sung. Giữ C/D/E/F và kết quả lịch sử; retest local là lần chạy khác, không xác nhận ngược. G trước lưu tại https://github.com/danielnguyendbk/campus-marketplace/blob/cffbce26505afea7c7de59aade91b4a2aa0faa8c/docs/qa/UAT-2026-12-17/evidence/evidence-log-review-after.json ; phạm vi tìm: https://github.com/danielnguyendbk/campus-marketplace/blob/cffbce26505afea7c7de59aade91b4a2aa0faa8c/docs/qa/UAT-2026-12-17/evidence/github-artifact-search.json ; theo dõi https://github.com/danielnguyendbk/campus-marketplace/issues/34"
+  },
+  {
+    "sheet": "Evidence_Log",
+    "cell": "H24",
+    "old": "Chưa xác minh artifact gốc (lịch sử Supabase)",
+    "new": "Thiếu artifact gốc; chỉ lưu lịch sử"
+  },
+  {
+    "sheet": "Evidence_Log",
+    "cell": "G25",
+    "old": "Kiểm thử trên Supabase UAT cô lập; giữ nguyên retest.e1e2 ở PENDING. Production đã deploy Vercel + Render + Supabase Storage (STORAGE_DRIVER=supabase) tại develop@639d48e. | [Rà soát 18/12/2026] Trạng thái H trước: Hợp lệ. F hiện chỉ là link commit xác định build; chưa được cung cấp/tìm thấy log, ảnh hoặc video gốc độc lập của đúng lần chạy Supabase tại SHA/môi trường dòng E trong phạm vi checkout đã rà. Giữ nguyên Actual/Fail/Pass lịch sử và SHA; retest local có artifact ở UAT-LOCAL-20261217-01/02 là lần chạy khác, không xác nhận thay artifact gốc này.",
+    "new": "Tìm kiếm18/12 trong checkout/ignored docs, thư mục môn học, Git refs, PR28–33/comments/reviews, Issues và Actions (0 artifact): chưa thấy log/ảnh/video gốc của đúng SHA/môi trường dòngE. BA trả lời không có link/vị trí lưu bổ sung. Giữ C/D/E/F và kết quả lịch sử; retest local là lần chạy khác, không xác nhận ngược. G trước lưu tại https://github.com/danielnguyendbk/campus-marketplace/blob/cffbce26505afea7c7de59aade91b4a2aa0faa8c/docs/qa/UAT-2026-12-17/evidence/evidence-log-review-after.json ; phạm vi tìm: https://github.com/danielnguyendbk/campus-marketplace/blob/cffbce26505afea7c7de59aade91b4a2aa0faa8c/docs/qa/UAT-2026-12-17/evidence/github-artifact-search.json ; theo dõi https://github.com/danielnguyendbk/campus-marketplace/issues/34"
+  },
+  {
+    "sheet": "Evidence_Log",
+    "cell": "H25",
+    "old": "Chưa xác minh artifact gốc (lịch sử Supabase)",
+    "new": "Thiếu artifact gốc; chỉ lưu lịch sử"
+  },
+  {
+    "sheet": "Evidence_Log",
+    "cell": "G26",
+    "old": "PostgreSQL UAT, backend NestJS, Socket.IO và storage thật. Frontend sử dụng API client và React/jsdom, mô phỏng hộp thoại xác nhận. Chưa kiểm thử trên trình duyệt Next.js đầy đủ. Bài SELL kiểm thử c0783be2-47f9-4f8e-9aa9-35e43e13722a; BUY_REQUEST 575cee54-525d-4b87-945c-1e5d5bd3e21d. Report GAP-06 f0b7ded1-7d3f-46e8-a5e8-4d4d37642185. Chưa đính kèm ảnh/video/log độc lập. | Kết quả GAP-06 Fail ghi nhận trước PR #32 trên develop@a3777a4. Đã được Backend sửa và retest Pass sau PR #32, tham chiếu EV-21, UAT-EV-008 và UAT-EV-009. | [Rà soát 18/12/2026] Trạng thái H trước: Chờ xác nhận minh chứng. F hiện chỉ là link commit xác định build; chưa được cung cấp/tìm thấy log, ảnh hoặc video gốc độc lập của đúng lần chạy Supabase tại SHA/môi trường dòng E trong phạm vi checkout đã rà. Giữ nguyên Actual/Fail/Pass lịch sử và SHA; retest local có artifact ở UAT-LOCAL-20261217-01/02 là lần chạy khác, không xác nhận thay artifact gốc này.",
+    "new": "Tìm kiếm18/12 trong checkout/ignored docs, thư mục môn học, Git refs, PR28–33/comments/reviews, Issues và Actions (0 artifact): chưa thấy log/ảnh/video gốc của đúng SHA/môi trường dòngE. BA trả lời không có link/vị trí lưu bổ sung. Giữ C/D/E/F và kết quả lịch sử; retest local là lần chạy khác, không xác nhận ngược. G trước lưu tại https://github.com/danielnguyendbk/campus-marketplace/blob/cffbce26505afea7c7de59aade91b4a2aa0faa8c/docs/qa/UAT-2026-12-17/evidence/evidence-log-review-after.json ; phạm vi tìm: https://github.com/danielnguyendbk/campus-marketplace/blob/cffbce26505afea7c7de59aade91b4a2aa0faa8c/docs/qa/UAT-2026-12-17/evidence/github-artifact-search.json ; theo dõi https://github.com/danielnguyendbk/campus-marketplace/issues/34"
+  },
+  {
+    "sheet": "Evidence_Log",
+    "cell": "H26",
+    "old": "Chưa xác minh artifact gốc (lịch sử Supabase)",
+    "new": "Thiếu artifact gốc; chỉ lưu lịch sử"
+  },
+  {
+    "sheet": "Evidence_Log",
+    "cell": "G27",
+    "old": "Chạy tích hợp BE + PostgreSQL UAT + Storage cô lập + 3 background jobs thật (CleanupRetentionJob, ReportDeadlineJob, ReputationEvaluationJob); tự dọn dữ liệu test sau khi chạy. | [Rà soát 18/12/2026] Trạng thái H trước: Hợp lệ. F hiện chỉ là link commit xác định build; chưa được cung cấp/tìm thấy log, ảnh hoặc video gốc độc lập của đúng lần chạy Supabase tại SHA/môi trường dòng E trong phạm vi checkout đã rà. Giữ nguyên Actual/Fail/Pass lịch sử và SHA; retest local có artifact ở UAT-LOCAL-20261217-01/02 là lần chạy khác, không xác nhận thay artifact gốc này.",
+    "new": "Tìm kiếm18/12 trong checkout/ignored docs, thư mục môn học, Git refs, PR28–33/comments/reviews, Issues và Actions (0 artifact): chưa thấy log/ảnh/video gốc của đúng SHA/môi trường dòngE. BA trả lời không có link/vị trí lưu bổ sung. Giữ C/D/E/F và kết quả lịch sử; retest local là lần chạy khác, không xác nhận ngược. G trước lưu tại https://github.com/danielnguyendbk/campus-marketplace/blob/cffbce26505afea7c7de59aade91b4a2aa0faa8c/docs/qa/UAT-2026-12-17/evidence/evidence-log-review-after.json ; phạm vi tìm: https://github.com/danielnguyendbk/campus-marketplace/blob/cffbce26505afea7c7de59aade91b4a2aa0faa8c/docs/qa/UAT-2026-12-17/evidence/github-artifact-search.json ; theo dõi https://github.com/danielnguyendbk/campus-marketplace/issues/34"
+  },
+  {
+    "sheet": "Evidence_Log",
+    "cell": "H27",
+    "old": "Chưa xác minh artifact gốc (lịch sử Supabase)",
+    "new": "Thiếu artifact gốc; chỉ lưu lịch sử"
+  },
+  {
+    "sheet": "Evidence_Log",
+    "cell": "G29",
+    "old": "Chạy tích hợp BE + PostgreSQL UAT + Socket.IO /ws + storage cô lập + 3 background jobs thật; giữ nguyên fixture retest.e1e2; chưa quay màn hình trình duyệt Next.js cho SUP-07 (chờ Phú BA retest độc lập). | [Rà soát 18/12/2026] Trạng thái H trước: Hợp lệ. F hiện chỉ là link commit xác định build; chưa được cung cấp/tìm thấy log, ảnh hoặc video gốc độc lập của đúng lần chạy Supabase tại SHA/môi trường dòng E trong phạm vi checkout đã rà. Giữ nguyên Actual/Fail/Pass lịch sử và SHA; retest local có artifact ở UAT-LOCAL-20261217-01/02 là lần chạy khác, không xác nhận thay artifact gốc này.",
+    "new": "Tìm kiếm18/12 trong checkout/ignored docs, thư mục môn học, Git refs, PR28–33/comments/reviews, Issues và Actions (0 artifact): chưa thấy log/ảnh/video gốc của đúng SHA/môi trường dòngE. BA trả lời không có link/vị trí lưu bổ sung. Giữ C/D/E/F và kết quả lịch sử; retest local là lần chạy khác, không xác nhận ngược. G trước lưu tại https://github.com/danielnguyendbk/campus-marketplace/blob/cffbce26505afea7c7de59aade91b4a2aa0faa8c/docs/qa/UAT-2026-12-17/evidence/evidence-log-review-after.json ; phạm vi tìm: https://github.com/danielnguyendbk/campus-marketplace/blob/cffbce26505afea7c7de59aade91b4a2aa0faa8c/docs/qa/UAT-2026-12-17/evidence/github-artifact-search.json ; theo dõi https://github.com/danielnguyendbk/campus-marketplace/issues/34"
+  },
+  {
+    "sheet": "Evidence_Log",
+    "cell": "H29",
+    "old": "Chưa xác minh artifact gốc (lịch sử Supabase)",
+    "new": "Thiếu artifact gốc; chỉ lưu lịch sử"
+  },
+  {
+    "sheet": "Evidence_Log",
+    "cell": "G30",
+    "old": "Kiểm thử trực tiếp trên Supabase UAT cô lập, NestJS và storage local thật. Sử dụng report và PDF mẫu đã tạo trong UAT-EV-001 để xác minh lỗi cũ sau bản sửa. Không tạo lại report. Chưa nghiệm thu trực tiếp trên trình duyệt Next.js; chưa đính kèm ảnh/video/log độc lập. Tham chiếu PR #32, EV-21 và UAT-EV-008. | [Rà soát 18/12/2026] Trạng thái H trước: Chờ xác nhận minh chứng. F hiện chỉ là link commit xác định build; chưa được cung cấp/tìm thấy log, ảnh hoặc video gốc độc lập của đúng lần chạy Supabase tại SHA/môi trường dòng E trong phạm vi checkout đã rà. Giữ nguyên Actual/Fail/Pass lịch sử và SHA; retest local có artifact ở UAT-LOCAL-20261217-01/02 là lần chạy khác, không xác nhận thay artifact gốc này.",
+    "new": "Tìm kiếm18/12 trong checkout/ignored docs, thư mục môn học, Git refs, PR28–33/comments/reviews, Issues và Actions (0 artifact): chưa thấy log/ảnh/video gốc của đúng SHA/môi trường dòngE. BA trả lời không có link/vị trí lưu bổ sung. Giữ C/D/E/F và kết quả lịch sử; retest local là lần chạy khác, không xác nhận ngược. G trước lưu tại https://github.com/danielnguyendbk/campus-marketplace/blob/cffbce26505afea7c7de59aade91b4a2aa0faa8c/docs/qa/UAT-2026-12-17/evidence/evidence-log-review-after.json ; phạm vi tìm: https://github.com/danielnguyendbk/campus-marketplace/blob/cffbce26505afea7c7de59aade91b4a2aa0faa8c/docs/qa/UAT-2026-12-17/evidence/github-artifact-search.json ; theo dõi https://github.com/danielnguyendbk/campus-marketplace/issues/34"
+  },
+  {
+    "sheet": "Evidence_Log",
+    "cell": "H30",
+    "old": "Chưa xác minh artifact gốc (lịch sử Supabase)",
+    "new": "Thiếu artifact gốc; chỉ lưu lịch sử"
+  },
+  {
+    "sheet": "Evidence_Log",
+    "cell": "F31",
+    "old": "docs/qa/UAT-2026-12-17/REPORT-before-round2.md ; docs/qa/UAT-2026-12-17/evidence/local-api.json ; docs/qa/UAT-2026-12-17/evidence/local-chat.json ; docs/qa/UAT-2026-12-17/evidence/ui-session-notes.json ; docs/qa/UAT-2026-12-17/evidence/evidence-log-file-verification.json",
+    "new": "https://github.com/danielnguyendbk/campus-marketplace/blob/cffbce26505afea7c7de59aade91b4a2aa0faa8c/docs/qa/UAT-2026-12-17/REPORT-before-round2.md ; https://github.com/danielnguyendbk/campus-marketplace/blob/cffbce26505afea7c7de59aade91b4a2aa0faa8c/docs/qa/UAT-2026-12-17/evidence/local-api.json ; https://github.com/danielnguyendbk/campus-marketplace/blob/cffbce26505afea7c7de59aade91b4a2aa0faa8c/docs/qa/UAT-2026-12-17/evidence/local-chat.json ; https://github.com/danielnguyendbk/campus-marketplace/blob/cffbce26505afea7c7de59aade91b4a2aa0faa8c/docs/qa/UAT-2026-12-17/evidence/ui-session-notes.json"
+  },
+  {
+    "sheet": "Evidence_Log",
+    "cell": "G31",
+    "old": "Artifact hiện trong checkout local, chưa commit/publish cho nhóm; không chứng nhận Supabase hay production. Không thay thế EV-20 cũ. Có bước/đối chứng chưa chạy, xem ma trận 20 ca. Không BA/PM sign-off. | [Rà soát 18/12/2026] Đã đối chiếu file/log/ảnh local thật; các đối chứng còn thiếu ở vòng1 đã bổ sung tại UAT-LOCAL-20261217-02. Hồ sơ nhóm đã được BA/PM xác nhận theo GateG5!F14; artifact local vẫn chưa commit/publish để nhóm truy cập từ máy khác. Không đổi số liệu và thời điểm thực chạy vòng1.",
+    "new": "18/12 đã xuất bản artifact tại commit cffbce2; kiểm đọc anonymous đủ132/132Git blobs, không lệch. Giữ nguyên699 tests/101checks và thời điểm vòng1; các đối chứng bổ sung ở vòng2. Không thay EV-20 cũ. Chỉ UAT local5838e92; không chứng nhận Supabase/production. PR nháp: https://github.com/danielnguyendbk/campus-marketplace/pull/35"
+  },
+  {
+    "sheet": "Evidence_Log",
+    "cell": "H31",
+    "old": "Đã xác minh local; chưa xuất bản artifact",
+    "new": "Đã xác minh local; đã xuất bản artifact"
+  },
+  {
+    "sheet": "Evidence_Log",
+    "cell": "F32",
+    "old": "docs/qa/UAT-2026-12-17/REPORT-before-recovery.md ; docs/qa/UAT-2026-12-17/evidence/round2-controls.json ; docs/qa/UAT-2026-12-17/evidence/round2-audit-notifications.json ; docs/qa/UAT-2026-12-17/evidence/round2-audit-fields.json ; docs/qa/UAT-2026-12-17/evidence/round2-k5.json ; docs/qa/UAT-2026-12-17/evidence/round2-ui.json ; docs/qa/UAT-2026-12-17/evidence/regression-e2e-round2.txt ; docs/qa/UAT-2026-12-17/evidence/regression-cmp37-safe-round2.txt",
+    "new": "https://github.com/danielnguyendbk/campus-marketplace/blob/cffbce26505afea7c7de59aade91b4a2aa0faa8c/docs/qa/UAT-2026-12-17/REPORT-before-recovery.md ; https://github.com/danielnguyendbk/campus-marketplace/blob/cffbce26505afea7c7de59aade91b4a2aa0faa8c/docs/qa/UAT-2026-12-17/evidence/round2-controls.json ; https://github.com/danielnguyendbk/campus-marketplace/blob/cffbce26505afea7c7de59aade91b4a2aa0faa8c/docs/qa/UAT-2026-12-17/evidence/round2-audit-fields.json ; https://github.com/danielnguyendbk/campus-marketplace/blob/cffbce26505afea7c7de59aade91b4a2aa0faa8c/docs/qa/UAT-2026-12-17/evidence/regression-e2e-round2.txt ; https://github.com/danielnguyendbk/campus-marketplace/blob/cffbce26505afea7c7de59aade91b4a2aa0faa8c/docs/qa/UAT-2026-12-17/evidence/regression-cmp37-safe-round2.txt"
+  },
+  {
+    "sheet": "Evidence_Log",
+    "cell": "G32",
+    "old": "Chỉ local, chưa publish artifact. CMP37 bỏ DROP SCHEMA và skip đúng1ca cleanup theo AGENTS; giữ6 assertions nghiệp vụ. MIME byte fixture không xác nhận decode mọi định dạng. Không BA/PM sign-off. Attempt harnessFail giữ nguyên. | [Rà soát 18/12/2026] File JSON/log/ảnh tồn tại và đã đọc đối chiếu, 52 checks bổ sung Pass; giới hạn1cleanupSkip giữ nguyên. BA xác nhận G5-08 đã được ghi sau lần chạy, xem GateG5!F12/F14; câu chờ BA ở C là lịch sử. Artifact vẫn chưa publish cho nhóm.",
+    "new": "18/12 đã xuất bản artifact tại commit cffbce2; kiểm đọc anonymous đủ132/132Git blobs, không lệch. Giữ52checks bổ sung và1cleanupSkip; số test distinct tổng2vòng904Pass,153checks live. Chờ BA ở C là lịch sử, sau đó BA đã xác nhận Gate. Chỉ UAT local5838e92; không chứng nhận Supabase/production. PR nháp: https://github.com/danielnguyendbk/campus-marketplace/pull/35"
+  },
+  {
+    "sheet": "Evidence_Log",
+    "cell": "H32",
+    "old": "Đã xác minh local; chưa xuất bản artifact",
+    "new": "Đã xác minh local; đã xuất bản artifact"
+  },
+  {
+    "sheet": "Evidence_Log",
+    "cell": "F33",
+    "old": "docs/qa/UAT-2026-12-17/evidence/defect-closure-review.json ; docs/qa/UAT-2026-12-17/DEFECT_CLOSURE.md",
+    "new": "https://github.com/danielnguyendbk/campus-marketplace/blob/cffbce26505afea7c7de59aade91b4a2aa0faa8c/docs/qa/UAT-2026-12-17/evidence/defect-closure-review.json ; https://github.com/danielnguyendbk/campus-marketplace/blob/cffbce26505afea7c7de59aade91b4a2aa0faa8c/docs/qa/UAT-2026-12-17/DEFECT_CLOSURE.md"
+  },
+  {
+    "sheet": "Evidence_Log",
+    "cell": "G33",
+    "old": "Chỉ xác nhận phạm vi local đã retest; artifact trong checkout local chưa publish. Không xác nhận deployment Supabase/production; không BA/PM sign-off. | [Rà soát 18/12/2026] Đã đọc closure review và biên bản export xác nhận5lỗi Closed, G5-02 Pass; không coi closure review là UAT mới. File/log có thật trong checkout, chưa publish.",
+    "new": "18/12 đã xuất bản artifact tại commit cffbce2; kiểm đọc anonymous đủ132/132Git blobs, không lệch. Closure review4/4true; không phải lần chạy UAT mới. Giữ Severity và lịch sử Fail. Chỉ UAT local5838e92; không chứng nhận Supabase/production. PR nháp: https://github.com/danielnguyendbk/campus-marketplace/pull/35"
+  },
+  {
+    "sheet": "Evidence_Log",
+    "cell": "H33",
+    "old": "Đã xác minh closure local; chưa xuất bản artifact",
+    "new": "Đã xác minh local; đã xuất bản artifact"
+  },
+  {
+    "sheet": "Evidence_Log",
+    "cell": "F34",
+    "old": "docs/operations/UAT_LOCAL_RECOVERY_RUNBOOK.md ; docs/qa/UAT-2026-12-17/evidence/recovery-drill.json ; docs/qa/UAT-2026-12-17/evidence/gate-environment-review.json ; docs/qa/UAT-2026-12-17/evidence/recovery-sheet-verification.json",
+    "new": "https://github.com/danielnguyendbk/campus-marketplace/blob/cffbce26505afea7c7de59aade91b4a2aa0faa8c/docs/qa/UAT-2026-12-17/evidence/recovery-drill.json ; https://github.com/danielnguyendbk/campus-marketplace/blob/cffbce26505afea7c7de59aade91b4a2aa0faa8c/docs/qa/UAT-2026-12-17/evidence/gate-environment-review.json ; https://github.com/danielnguyendbk/campus-marketplace/blob/cffbce26505afea7c7de59aade91b4a2aa0faa8c/docs/operations/UAT_LOCAL_RECOVERY_RUNBOOK.md"
+  },
+  {
+    "sheet": "Evidence_Log",
+    "cell": "G34",
+    "old": "Chỉ UAT local, không production/Supabase. Backup chứa hash/OTP hash và file private, chỉ giữ ngoài repo trong thư mục0700, không upload. Không DROP/restore đè nguồn; chỉ restore DB mới. Rollback cùng known-good SHA, không down migration hay FE/version khác SHA. Số đo local: pause572ms, restore1647ms, rollback1114ms. Giữ attempt restore đầu bị public exists. Không BA/PM sign-off. | [Rà soát 18/12/2026] Đã kiểm log recovery14/14Pass, runbook và export Sheet xác nhận G5-07/G5-09 Pass. G5-08 sau đó đã được BA xác nhận trong Gate; không còn chờ BA như trạng thái H trước. Giới hạn local và chưa publish artifact giữ nguyên.",
+    "new": "18/12 đã xuất bản artifact tại commit cffbce2; kiểm đọc anonymous đủ132/132Git blobs, không lệch. 14/14checks recovery; raw backup/private storage giữ ngoài repo, không xuất bản. Cùng known-good SHA, không thử down migration/FE khác SHA. Chỉ UAT local5838e92; không chứng nhận Supabase/production. PR nháp: https://github.com/danielnguyendbk/campus-marketplace/pull/35"
+  },
+  {
+    "sheet": "Evidence_Log",
+    "cell": "H34",
+    "old": "Đã xác minh phục hồi local; chưa xuất bản artifact",
+    "new": "Đã xác minh local; đã xuất bản artifact"
+  },
+  {
+    "sheet": "Evidence_Log",
+    "cell": "F35",
+    "old": "docs/qa/UAT-2026-12-17/SIGNOFF.md ; docs/qa/UAT-2026-12-17/evidence/signoff-confirmation.json ; docs/qa/UAT-2026-12-17/evidence/signoff-sheet-verification.json",
+    "new": "https://github.com/danielnguyendbk/campus-marketplace/blob/cffbce26505afea7c7de59aade91b4a2aa0faa8c/docs/qa/UAT-2026-12-17/SIGNOFF.md ; https://github.com/danielnguyendbk/campus-marketplace/blob/cffbce26505afea7c7de59aade91b4a2aa0faa8c/docs/qa/UAT-2026-12-17/evidence/signoff-confirmation.json ; https://github.com/danielnguyendbk/campus-marketplace/blob/cffbce26505afea7c7de59aade91b4a2aa0faa8c/docs/qa/UAT-2026-12-17/evidence/signoff-sheet-verification.json"
+  },
+  {
+    "sheet": "Evidence_Log",
+    "cell": "F36",
+    "old": "docs/qa/UAT-2026-12-17/EVIDENCE_LOG_REVIEW.md ; docs/qa/UAT-2026-12-17/evidence/evidence-log-file-verification.json ; docs/qa/UAT-2026-12-17/evidence/evidence-log-review-findings.json",
+    "new": "https://github.com/danielnguyendbk/campus-marketplace/blob/cffbce26505afea7c7de59aade91b4a2aa0faa8c/docs/qa/UAT-2026-12-17/EVIDENCE_LOG_REVIEW.md ; https://github.com/danielnguyendbk/campus-marketplace/blob/cffbce26505afea7c7de59aade91b4a2aa0faa8c/docs/qa/UAT-2026-12-17/evidence/evidence-log-file-verification.json ; https://github.com/danielnguyendbk/campus-marketplace/blob/cffbce26505afea7c7de59aade91b4a2aa0faa8c/docs/qa/UAT-2026-12-17/evidence/evidence-log-review-findings.json"
+  },
+  {
+    "sheet": "Evidence_Log",
+    "cell": "G36",
+    "old": "Còn2nguồn EV-09/10 chỉ tênfile; UAT-EV-005 ởG18 và EV-22 ởGateF13 chưa có dòng ID. Không tạo evidence rỗng hoặc dùng log local để xác nhận ngược lần Supabase cũ. Chưa publish các artifact local.",
+    "new": "Kết luận review trước được giữ ở C; xử lý tiếp18/12: EV09/10 tìm được nguồn; sửa tham chiếu005 sang retest local; bổ sung EV22 CI/config thật; artifact local đã publish. Bảy hồ sơ Supabase gốc chưa tìm được; signoff vẫn thiếu link biên bản nhóm. Theo dõi https://github.com/danielnguyendbk/campus-marketplace/issues/34"
+  },
+  {
+    "sheet": "Evidence_Log",
+    "cell": "H36",
+    "old": "Đã rà soát; còn thiếu artifact/tài liệu gốc",
+    "new": "Đã rà soát; tồn đọng gốc theo Issue#34"
+  },
+  {
+    "sheet": "Evidence_Log",
+    "cell": "A37",
+    "old": "",
+    "new": "EV-22"
+  },
+  {
+    "sheet": "Evidence_Log",
+    "cell": "B37",
+    "old": "",
+    "new": "Tham khảo CI / deployment config"
+  },
+  {
+    "sheet": "Evidence_Log",
+    "cell": "C37",
+    "old": "",
+    "new": "Đọc metadata GitHub: CI PR31/32/33 success; Vercel commit status success cả3; KeepAlive2run success tại PR31/32. Cấu hình Render/KeepAlive có trong source."
+  },
+  {
+    "sheet": "Evidence_Log",
+    "cell": "D37",
+    "old": "",
+    "new": "18/12/2026 (đối chiếu metadata)"
+  },
+  {
+    "sheet": "Evidence_Log",
+    "cell": "E37",
+    "old": "",
+    "new": "639d48e / 5838e92 / e29263c; CI/config, không UAT runtime"
+  },
+  {
+    "sheet": "Evidence_Log",
+    "cell": "F37",
+    "old": "",
+    "new": "https://github.com/danielnguyendbk/campus-marketplace/blob/cffbce26505afea7c7de59aade91b4a2aa0faa8c/docs/qa/UAT-2026-12-17/EV22_DEPLOYMENT_CI_REFERENCE.md ; https://github.com/danielnguyendbk/campus-marketplace/blob/cffbce26505afea7c7de59aade91b4a2aa0faa8c/docs/qa/UAT-2026-12-17/evidence/ev22-ci-status-metadata.json"
+  },
+  {
+    "sheet": "Evidence_Log",
+    "cell": "G37",
+    "old": "",
+    "new": "Không xác nhận live Render/production hay uptime/SLA. Không có KeepAlive PR33 trong metadata, không suy diễn. CI không thay artifact UAT Supabase gốc."
+  },
+  {
+    "sheet": "Evidence_Log",
+    "cell": "H37",
+    "old": "",
+    "new": "Đã đối chiếu CI/cấu hình; Tham khảo"
+  },
+  {
+    "sheet": "Evidence_Log",
+    "cell": "A38",
+    "old": "",
+    "new": "PUBLICATION-EVIDENCE-20261218-01"
+  },
+  {
+    "sheet": "Evidence_Log",
+    "cell": "B38",
+    "old": "",
+    "new": "Publication / truy vết nguồn, không phải ca UAT"
+  },
+  {
+    "sheet": "Evidence_Log",
+    "cell": "C38",
+    "old": "",
+    "new": "Đã xuất bản132file evidence/source/runbook qua draftPR35, anonymous Git tree đọc được132/132blob và khớp commit. Tìm được EV09/10; sửa tham chiếu005; lập EV22 có metadata thật. Không phục dựng7artifact Supabase thiếu."
+  },
+  {
+    "sheet": "Evidence_Log",
+    "cell": "D38",
+    "old": "",
+    "new": "18/12/2026"
+  },
+  {
+    "sheet": "Evidence_Log",
+    "cell": "E38",
+    "old": "",
+    "new": "Publication cffbce26505afea7c7de59aade91b4a2aa0faa8c; tested build5838e92"
+  },
+  {
+    "sheet": "Evidence_Log",
+    "cell": "F38",
+    "old": "",
+    "new": "https://github.com/danielnguyendbk/campus-marketplace/blob/cffbce26505afea7c7de59aade91b4a2aa0faa8c/docs/qa/UAT-2026-12-17/README.md ; https://github.com/danielnguyendbk/campus-marketplace/pull/35 ; https://github.com/danielnguyendbk/campus-marketplace/issues/34"
+  },
+  {
+    "sheet": "Evidence_Log",
+    "cell": "G38",
+    "old": "",
+    "new": "Không env/token/OTP/rawdump/private storage; ảnh test giả. Không merge/deploy. BA nói không có vị trí lưu7artifact gốc; issue tiếp tục mở. BA/PM và Gate giữ nguyên."
+  },
+  {
+    "sheet": "Evidence_Log",
+    "cell": "H38",
+    "old": "",
+    "new": "Đã xuất bản; còn thiếu7artifact lịch sử"
+  }
+]

@@ -1,0 +1,39 @@
+{
+  "id": "UAT-LOCAL-20261217-SIGNOFF-01",
+  "recordedAtUtc": "2026-12-17T16:59:46.967582+00:00",
+  "recordedAtLocal": "2026-12-17T23:59:46.967582+07:00",
+  "timezone": "Asia/Ho_Chi_Minh (UTC+07:00)",
+  "actor": "Phú",
+  "authority": "BA; xác nhận cả phần PM sau khi được hỏi về vai trò PM hoặc ủy quyền ký phần PM",
+  "source": "User confirmation in this Codex conversation; no separate signed document or chat URL supplied",
+  "userQuote": "có tôi xác nhận cả 2 đều pass",
+  "context": "Assistant asked for BA confirmation of G5-08 local UAT and whether Phú also holds PM role or delegated PM sign-off authority; user answered yes and confirmed both Pass.",
+  "decisions": {
+    "G5-08": "Pass",
+    "G5-10": "Pass"
+  },
+  "scope": {
+    "sha": "5838e9297e6dd662688ad8543cc9bab47b2c5c16",
+    "environment": "isolated local UAT, PostgreSQL55437 / FE3301 / BE3305 / local storage",
+    "acceptedEvidence": [
+      "UAT-LOCAL-20261217-01",
+      "UAT-LOCAL-20261217-02",
+      "UAT-LOCAL-20261217-CLOSE-01",
+      "UAT-LOCAL-20261217-RECOVERY-01"
+    ],
+    "acknowledgedLimits": [
+      "904 automated tests Pass and 153 live assertions; 1 cleanup DROP SCHEMA test skipped, 6 related business tests passed",
+      "14 recovery drill checks passed in local only",
+      "Not approval of production/Supabase deployment or production recovery SLA",
+      "Artifacts in local checkout; raw database backups/private files remain outside repository"
+    ]
+  },
+  "nature": "Approval record, not a new test execution; recorded time is capture time, not independently verified user-message send time",
+  "projectApproversClarification": {
+    "BA": "Phú",
+    "PM": "Châu",
+    "PMConfirmationDateProvided": "17/12/2026",
+    "source": "User-provided project information and current Gate_G5!F14, read during 18/12 review",
+    "limitation": "No group minutes URL or independent PM confirmation artifact supplied; original chat quote retained as history"
+  }
+}

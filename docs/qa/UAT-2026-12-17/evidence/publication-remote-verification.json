@@ -1,0 +1,13 @@
+{
+  "at": "2026-12-17T17:35:25.385412+00:00",
+  "publicationCommit": "cffbce26505afea7c7de59aade91b4a2aa0faa8c",
+  "branch": "docs/uat-reconciliation-20261217",
+  "repository": "https://github.com/danielnguyendbk/campus-marketplace",
+  "pullRequest": "https://github.com/danielnguyendbk/campus-marketplace/pull/35",
+  "draft": true,
+  "anonymousTreeRead": true,
+  "verifiedFiles": 132,
+  "totalFiles": 132,
+  "blobMismatches": [],
+  "method": "Anonymous GitHub tree read; compare every published file Git blob SHA to local commit; no media bytes downloaded"
+}

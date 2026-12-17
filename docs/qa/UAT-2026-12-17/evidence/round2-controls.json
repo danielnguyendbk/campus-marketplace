@@ -1,0 +1,235 @@
+{
+  "sha": "5838e92",
+  "environment": "dedicated PostgreSQL/storage local; SMTP local; synthetic MIME byte fixtures, image decoding only tested for PNG",
+  "rows": [
+    {
+      "id": "PREFLIGHT",
+      "step": "isolated database",
+      "expected": "local UAT",
+      "actual": {
+        "db": "campus_uat_20261217",
+        "port": 55437
+      },
+      "status": "Pass",
+      "at": "2026-12-17T16:29:56.268Z"
+    },
+    {
+      "id": "AT-01",
+      "step": "expired SMTP request",
+      "expected": 200,
+      "actual": 200,
+      "status": "Pass",
+      "at": "2026-12-17T16:29:56.332Z"
+    },
+    {
+      "id": "AT-01",
+      "step": "expired OTP denied",
+      "expected": 400,
+      "actual": 400,
+      "status": "Pass",
+      "at": "2026-12-17T16:29:56.432Z"
+    },
+    {
+      "id": "AT-01",
+      "step": "replay SMTP request",
+      "expected": 200,
+      "actual": 200,
+      "status": "Pass",
+      "at": "2026-12-17T16:29:56.446Z"
+    },
+    {
+      "id": "AT-01",
+      "step": "fresh OTP verify",
+      "expected": 200,
+      "actual": 200,
+      "status": "Pass",
+      "at": "2026-12-17T16:29:56.509Z"
+    },
+    {
+      "id": "AT-01",
+      "step": "register consumes ticket",
+      "expected": 201,
+      "actual": 201,
+      "status": "Pass",
+      "at": "2026-12-17T16:29:56.583Z"
+    },
+    {
+      "id": "AT-01",
+      "step": "ticket replay no duplicate",
+      "expected": "409 and 1 account",
+      "actual": {
+        "status": 409,
+        "accounts": 1
+      },
+      "status": "Pass",
+      "at": "2026-12-17T16:29:56.587Z"
+    },
+    {
+      "id": "AT-03",
+      "step": "PENDING exact envelope item keys",
+      "expected": [
+        "id",
+        "title",
+        "postType",
+        "thumbnailUrl",
+        "createdAt"
+      ],
+      "actual": {
+        "items": 22,
+        "invalid": []
+      },
+      "status": "Pass",
+      "at": "2026-12-17T16:29:56.666Z"
+    },
+    {
+      "id": "AT-10",
+      "step": "cold start ordering and pagination",
+      "expected": [
+        "1f1f5310-d359-4836-a0e3-976ad5b308d8",
+        "cfd1a9d8-b82d-4f9f-b785-d75a3690ffac",
+        "8ce6fb91-2211-45bf-a0cf-2f4f2204fe41",
+        "70716b4c-9e0f-4bc0-a194-984bb388cc91",
+        "8430e079-9c8b-4c02-b498-af5a0abe3f8b",
+        "9cf3cc0a-4e60-4315-8a42-3d169867962f"
+      ],
+      "actual": [
+        "1f1f5310-d359-4836-a0e3-976ad5b308d8",
+        "cfd1a9d8-b82d-4f9f-b785-d75a3690ffac",
+        "8ce6fb91-2211-45bf-a0cf-2f4f2204fe41",
+        "70716b4c-9e0f-4bc0-a194-984bb388cc91",
+        "8430e079-9c8b-4c02-b498-af5a0abe3f8b",
+        "9cf3cc0a-4e60-4315-8a42-3d169867962f"
+      ],
+      "status": "Pass",
+      "at": "2026-12-17T16:29:56.752Z"
+    },
+    {
+      "id": "AT-11",
+      "step": "matching hidden/suspended exclusion",
+      "expected": "no invalid owners/status",
+      "actual": {
+        "hidden": "7f77396d-5696-4de9-80a8-fc6432c86f8f",
+        "excluded": true
+      },
+      "status": "Pass",
+      "at": "2026-12-17T16:29:56.782Z"
+    },
+    {
+      "id": "AT-11",
+      "step": "out of budget soft score",
+      "expected": "no budget matchedReason",
+      "actual": {
+        "included": true,
+        "reasons": [
+          "Khớp danh mục",
+          "Khớp từ khóa",
+          "Cùng khu vực"
+        ]
+      },
+      "status": "Pass",
+      "at": "2026-12-17T16:29:56.782Z"
+    },
+    {
+      "id": "AT-02",
+      "step": "personalization matchedReasons",
+      "expected": "category + keyword",
+      "actual": {
+        "id": "3fe83e9e-3a1e-4dc2-80dd-39b923b3098f",
+        "reasons": [
+          "Phù hợp danh mục yêu thích",
+          "Khớp từ khóa quan tâm",
+          "Cùng khu vực"
+        ]
+      },
+      "status": "Pass",
+      "at": "2026-12-17T16:29:56.788Z"
+    },
+    {
+      "id": "SUP-07",
+      "step": "6 files rejected",
+      "expected": 400,
+      "actual": 400,
+      "status": "Pass",
+      "at": "2026-12-17T16:29:56.806Z"
+    },
+    {
+      "id": "SUP-07",
+      "step": "over 5MiB rejected",
+      "expected": 413,
+      "actual": 413,
+      "status": "Pass",
+      "at": "2026-12-17T16:29:56.814Z"
+    },
+    {
+      "id": "SUP-07",
+      "step": "unsupported MIME rejected",
+      "expected": 415,
+      "actual": 415,
+      "status": "Pass",
+      "at": "2026-12-17T16:29:56.816Z"
+    },
+    {
+      "id": "SUP-07",
+      "step": "5 files mixed MIME/exact 5MiB",
+      "expected": 200,
+      "actual": 200,
+      "status": "Pass",
+      "at": "2026-12-17T16:29:56.831Z"
+    },
+    {
+      "id": "SUP-07",
+      "step": "download matrix index 0",
+      "expected": "200 exact bytes",
+      "actual": {
+        "status": 200,
+        "bytes": 68
+      },
+      "status": "Pass",
+      "at": "2026-12-17T16:29:56.838Z"
+    },
+    {
+      "id": "SUP-07",
+      "step": "download matrix index 1",
+      "expected": "200 exact bytes",
+      "actual": {
+        "status": 200,
+        "bytes": 10
+      },
+      "status": "Pass",
+      "at": "2026-12-17T16:29:56.846Z"
+    },
+    {
+      "id": "SUP-07",
+      "step": "download matrix index 2",
+      "expected": "200 exact bytes",
+      "actual": {
+        "status": 200,
+        "bytes": 25
+      },
+      "status": "Pass",
+      "at": "2026-12-17T16:29:56.852Z"
+    },
+    {
+      "id": "SUP-07",
+      "step": "download matrix index 3",
+      "expected": "200 exact bytes",
+      "actual": {
+        "status": 200,
+        "bytes": 31
+      },
+      "status": "Pass",
+      "at": "2026-12-17T16:29:56.859Z"
+    },
+    {
+      "id": "SUP-07",
+      "step": "download matrix index 4",
+      "expected": "200 exact bytes",
+      "actual": {
+        "status": 200,
+        "bytes": 5242880
+      },
+      "status": "Pass",
+      "at": "2026-12-17T16:29:56.882Z"
+    }
+  ]
+}

@@ -1,0 +1,161 @@
+{
+  "retrievedAt": "2026-12-17T17:26:27.514026+00:00",
+  "records": [
+    {
+      "sha": "639d48e0a8791f934dff451eb717df7e4c3db70b",
+      "commitUrl": "https://github.com/danielnguyendbk/campus-marketplace/commit/639d48e0a8791f934dff451eb717df7e4c3db70b",
+      "checkRuns": [
+        {
+          "name": "Ping Backend & Frontend",
+          "status": "completed",
+          "conclusion": "success",
+          "html_url": "https://github.com/danielnguyendbk/campus-marketplace/actions/runs/50014046720/job/154170605281",
+          "started_at": "2026-12-17T08:50:10Z",
+          "completed_at": "2026-12-17T08:50:14Z"
+        },
+        {
+          "name": "Lint, Typecheck, Test & Build",
+          "status": "completed",
+          "conclusion": "success",
+          "html_url": "https://github.com/danielnguyendbk/campus-marketplace/actions/runs/50004259303/job/154137725696",
+          "started_at": "2026-12-17T07:50:10Z",
+          "completed_at": "2026-12-17T07:51:30Z"
+        }
+      ],
+      "workflowRuns": [
+        {
+          "id": 50014046720,
+          "name": "Keep Alive Ping Bot",
+          "head_sha": "639d48e0a8791f934dff451eb717df7e4c3db70b",
+          "status": "completed",
+          "conclusion": "success",
+          "html_url": "https://github.com/danielnguyendbk/campus-marketplace/actions/runs/50014046720",
+          "created_at": "2026-12-17T08:50:07Z",
+          "updated_at": "2026-12-17T08:50:15Z"
+        },
+        {
+          "id": 50004259303,
+          "name": "Campus Marketplace Monorepo CI",
+          "head_sha": "639d48e0a8791f934dff451eb717df7e4c3db70b",
+          "status": "completed",
+          "conclusion": "success",
+          "html_url": "https://github.com/danielnguyendbk/campus-marketplace/actions/runs/50004259303",
+          "created_at": "2026-12-17T07:50:08Z",
+          "updated_at": "2026-12-17T07:51:31Z"
+        }
+      ],
+      "commitStatuses": [
+        {
+          "context": "Vercel",
+          "state": "success",
+          "target_url": "https://vercel.com/daniels-projects-08b49f4c/campus-marketplace/Hw6WTqStoDPAZLkxr28XFQQj8wbt",
+          "created_at": "2026-12-17T07:51:00Z"
+        }
+      ]
+    },
+    {
+      "sha": "5838e9297e6dd662688ad8543cc9bab47b2c5c16",
+      "commitUrl": "https://github.com/danielnguyendbk/campus-marketplace/commit/5838e9297e6dd662688ad8543cc9bab47b2c5c16",
+      "checkRuns": [
+        {
+          "name": "Ping Backend & Frontend",
+          "status": "completed",
+          "conclusion": "success",
+          "html_url": "https://github.com/danielnguyendbk/campus-marketplace/actions/runs/50090464821/job/154434945948",
+          "started_at": "2026-12-17T15:36:50Z",
+          "completed_at": "2026-12-17T15:36:56Z"
+        },
+        {
+          "name": "Lint, Typecheck, Test & Build",
+          "status": "completed",
+          "conclusion": "success",
+          "html_url": "https://github.com/danielnguyendbk/campus-marketplace/actions/runs/50082620595/job/154407207950",
+          "started_at": "2026-12-17T15:00:29Z",
+          "completed_at": "2026-12-17T15:02:01Z"
+        }
+      ],
+      "workflowRuns": [
+        {
+          "id": 50090464821,
+          "name": "Keep Alive Ping Bot",
+          "head_sha": "5838e9297e6dd662688ad8543cc9bab47b2c5c16",
+          "status": "completed",
+          "conclusion": "success",
+          "html_url": "https://github.com/danielnguyendbk/campus-marketplace/actions/runs/50090464821",
+          "created_at": "2026-12-17T15:36:26Z",
+          "updated_at": "2026-12-17T15:36:57Z"
+        },
+        {
+          "id": 50082620595,
+          "name": "Campus Marketplace Monorepo CI",
+          "head_sha": "5838e9297e6dd662688ad8543cc9bab47b2c5c16",
+          "status": "completed",
+          "conclusion": "success",
+          "html_url": "https://github.com/danielnguyendbk/campus-marketplace/actions/runs/50082620595",
+          "created_at": "2026-12-17T15:00:26Z",
+          "updated_at": "2026-12-17T15:02:01Z"
+        }
+      ],
+      "commitStatuses": [
+        {
+          "context": "Vercel",
+          "state": "success",
+          "target_url": "https://vercel.com/daniels-projects-08b49f4c/campus-marketplace/CRHSaBKJZybx7ASwrZHa45TGS6nD",
+          "created_at": "2026-12-17T15:01:18Z"
+        }
+      ]
+    },
+    {
+      "sha": "e29263c867ff31dc9dad906375a6339c1507c48a",
+      "commitUrl": "https://github.com/danielnguyendbk/campus-marketplace/commit/e29263c867ff31dc9dad906375a6339c1507c48a",
+      "checkRuns": [
+        {
+          "name": "Lint, Typecheck, Test & Build",
+          "status": "completed",
+          "conclusion": "success",
+          "html_url": "https://github.com/danielnguyendbk/campus-marketplace/actions/runs/50091247059/job/154437719184",
+          "started_at": "2026-12-17T15:40:07Z",
+          "completed_at": "2026-12-17T15:41:21Z"
+        }
+      ],
+      "workflowRuns": [
+        {
+          "id": 50091247059,
+          "name": "Campus Marketplace Monorepo CI",
+          "head_sha": "e29263c867ff31dc9dad906375a6339c1507c48a",
+          "status": "completed",
+          "conclusion": "success",
+          "html_url": "https://github.com/danielnguyendbk/campus-marketplace/actions/runs/50091247059",
+          "created_at": "2026-12-17T15:40:05Z",
+          "updated_at": "2026-12-17T15:41:21Z"
+        }
+      ],
+      "commitStatuses": [
+        {
+          "context": "Vercel",
+          "state": "success",
+          "target_url": "https://vercel.com/daniels-projects-08b49f4c/campus-marketplace/84v18tKF5JAFbRr7Ykt6jZMvTdQD",
+          "created_at": "2026-12-17T15:40:49Z"
+        }
+      ]
+    }
+  ],
+  "issueSearches": [
+    {
+      "query": "\"UAT-EV-005\"",
+      "total": 0,
+      "links": []
+    },
+    {
+      "query": "\"EV-20\"",
+      "total": 0,
+      "links": []
+    },
+    {
+      "query": "\"UAT-EV-009\"",
+      "total": 0,
+      "links": []
+    }
+  ],
+  "scope": "GitHub CI/status metadata, not runtime deployment validation or original Supabase UAT evidence"
+}

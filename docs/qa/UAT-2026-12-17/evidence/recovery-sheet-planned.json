@@ -1,0 +1,80 @@
+[
+  {
+    "tab": "Evidence_Log",
+    "cell": "A34",
+    "old": "",
+    "new": "UAT-LOCAL-20261217-RECOVERY-01"
+  },
+  {
+    "tab": "Evidence_Log",
+    "cell": "B34",
+    "old": "",
+    "new": "G5-07/08/09 / environment review + backup/restore/rollback rehearsal"
+  },
+  {
+    "tab": "Evidence_Log",
+    "cell": "C34",
+    "old": "",
+    "new": "Diễn tập local14/14checks Pass: snapshot19bảng public, public/private storage và463file artifact BE; restore vào DB mới khớp mọi hash/count; BE phụ3315 login/read/upload/download thành công; mô phỏng DB/file hỏng và entrypoint thiếu; rollback sang DB/storage/artifact khác từ backup, health/title/image phục hồi. Hash nguồn không đổi, FE3301/BE3305 vẫn200. Rà lại env BE thực và bundle FE đang phục vụ trỏ3305."
+  },
+  {
+    "tab": "Evidence_Log",
+    "cell": "D34",
+    "old": "",
+    "new": "17/12/2026"
+  },
+  {
+    "tab": "Evidence_Log",
+    "cell": "E34",
+    "old": "",
+    "new": "5838e9297e6dd662688ad8543cc9bab47b2c5c16 / PostgreSQL local55437 campus_uat_20261217 / FE3301 BE3305 / shadow3315 / storage/tmp riêng"
+  },
+  {
+    "tab": "Evidence_Log",
+    "cell": "F34",
+    "old": "",
+    "new": "docs/operations/UAT_LOCAL_RECOVERY_RUNBOOK.md ; docs/qa/UAT-2026-12-17/evidence/recovery-drill.json ; evidence/gate-environment-review.json"
+  },
+  {
+    "tab": "Evidence_Log",
+    "cell": "G34",
+    "old": "",
+    "new": "Chỉ UAT local, không production/Supabase. Backup chứa hash/OTP hash và file private, chỉ giữ ngoài repo trong thư mục0700, không upload. Không DROP/restore đè nguồn; chỉ restore DB mới. Rollback cùng known-good SHA, không down migration hay FE/version khác SHA. Số đo local: pause572ms, restore1647ms, rollback1114ms. Giữ attempt restore đầu bị public exists. Không BA/PM sign-off."
+  },
+  {
+    "tab": "Evidence_Log",
+    "cell": "H34",
+    "old": "",
+    "new": "Pass kỹ thuật local; G5-08 chờ BA xác nhận"
+  },
+  {
+    "tab": "Gate_G5",
+    "cell": "C11",
+    "old": "Pending",
+    "new": "Pass"
+  },
+  {
+    "tab": "Gate_G5",
+    "cell": "F11",
+    "old": "EV-19, UAT-EV-001, UAT-EV-002 (develop@639d48e, campus-marketplace-uat cistetlwtshhykbwmnik, health=ok, Next.js localhost:3001 + NestJS localhost:3005; chưa thao tác production)",
+    "new": "EV-19, UAT-EV-001, UAT-EV-002 (develop@639d48e, campus-marketplace-uat cistetlwtshhykbwmnik, health=ok, Next.js localhost:3001 + NestJS localhost:3005; chưa thao tác production) | [LOCAL review17/12/2026] Pass tại5838e92: PostgreSQL cluster riêng55437/data_directory đúng; BE3305 hiệu lực trỏ DB/local storage, cron tắt, không remote endpoint; FE3301 served production client bundle hash khớp build và API base3305. Health FE/BE200; write/upload/download thật có ở retest và recovery shadow. UAT-LOCAL-20261217-RECOVERY-01. Không thay kết quả Supabase cũ."
+  },
+  {
+    "tab": "Gate_G5",
+    "cell": "F12",
+    "old": " | Technical regression local hoàn tất tại5838e92:52checks mớiPass,E2E238Pass+CMP37an toàn6Pass/1cleanupSkip; evidence UAT-LOCAL-20261217-02 và docs/qa/UAT-2026-12-17/REPORT.md. C12 giữPending vì D12 yêu cầu BA xác nhận và review các lỗi cònmở; không ghi thay BA/PM.",
+    "new": " | Technical regression local hoàn tất tại5838e92:52checks mớiPass,E2E238Pass+CMP37an toàn6Pass/1cleanupSkip; evidence UAT-LOCAL-20261217-02 và docs/qa/UAT-2026-12-17/REPORT.md. C12 giữPending vì D12 yêu cầu BA xác nhận và review các lỗi cònmở; không ghi thay BA/PM. | [Review17/12/2026] Đã đối chiếu evidence01/02/CLOSE và Sheet hiện tại: GAP03/05/06/07/09,DEF001 Closed; G5-02 Pass, không còn Sev1/2 mở. Regression kỹ thuật có904 tests Pass và153 live checks qua2vòng; CMP37 cleanup1skip đã nêu rõ. Recovery14checks Pass bổ sung. C12 giữ Pending do D12 yêu cầu BA xác nhận; không ghi thay BA/PM. UAT-LOCAL-20261217-RECOVERY-01"
+  },
+  {
+    "tab": "Gate_G5",
+    "cell": "C13",
+    "old": "Pending",
+    "new": "Pass"
+  },
+  {
+    "tab": "Gate_G5",
+    "cell": "F13",
+    "old": "Đã cấu hình deploy & runbook: Render (render.yaml, /health), Vercel (apps/frontend), Supabase Storage (STORAGE_DRIVER=supabase), Bot Keep-Alive (.github/workflows/keep-alive.yml + UptimeRobot 5 phút); chờ kiểm tra checklist backup/rollback chính thức.",
+    "new": "Đã cấu hình deploy & runbook: Render (render.yaml, /health), Vercel (apps/frontend), Supabase Storage (STORAGE_DRIVER=supabase), Bot Keep-Alive (.github/workflows/keep-alive.yml + UptimeRobot 5 phút); chờ kiểm tra checklist backup/rollback chính thức. | [ĐÃ DIỄN TẬP LOCAL17/12/2026] Runbook docs/operations/UAT_LOCAL_RECOVERY_RUNBOOK.md có preflight, backup nhất quán, restore DB mới, kiểm hash/file/API, rollback artifact/config/data, health, BAU và lưu giữ backup. Log recovery-drill.json:14/14Pass;19bảng,463artifact files; nguồn không đổi. Pass phạm vi UAT local; không xác nhận production, down migration hoặc rollback FE/khác SHA; các giới hạn ghi trong runbook. UAT-LOCAL-20261217-RECOVERY-01"
+  }
+]

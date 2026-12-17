@@ -1,0 +1,18 @@
+{
+  "at": "2026-12-17T17:40:14.051928+00:00",
+  "expectedCells": 53,
+  "matchedCells": 53,
+  "mismatches": [],
+  "unexpectedEvidenceChanges": [],
+  "unchangedTabsAndFormulas": {
+    "UAT_Plan": true,
+    "Defect_Log": true,
+    "Gate_G5": true,
+    "_formulas": true
+  },
+  "signoffRecordUnchanged": true,
+  "gateValues": {
+    "C15": "PASS"
+  },
+  "status": "PASS"
+}

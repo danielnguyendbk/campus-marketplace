@@ -1,0 +1,147 @@
+
+> campus-marketplace@1.0.0 test /Users/aphus/Documents/Education/Software Project Management/project/campus-marketplace
+> pnpm --filter "@campus/*" run test
+
+Scope: 3 of 4 workspace projects
+apps/backend test$ jest
+apps/frontend test$ vitest run
+packages/api-contract test$ echo @campus/api-contract: no tests required
+packages/api-contract test: @campus/api-contract: no tests required
+packages/api-contract test: Done
+apps/frontend test:  RUN  v2.1.9 /Users/aphus/Documents/Education/Software Project Management/project/campus-marketplace/apps/frontend
+apps/backend test: PASS src/modules/feed/feed.service.spec.ts (6.285 s)
+apps/backend test: PASS src/modules/verification/services/verification.service.spec.ts (6.448 s)
+apps/backend test: PASS src/modules/posts/posts.service.spec.ts (6.501 s)
+apps/backend test: PASS src/modules/realtime/realtime.gateway.spec.ts (6.934 s)
+apps/backend test: PASS src/modules/posts/post-lifecycle.service.spec.ts (7.011 s)
+apps/backend test: PASS src/modules/reports/reports.service.spec.ts (7.017 s)
+apps/backend test: PASS src/modules/chat/chat.service.spec.ts (7.021 s)
+apps/backend test: [33m[Nest] 7275  - [39m12/17/2026, 11:09:16 PM [33m   WARN[39m [38;5;3m[RealtimeGateway] [39m[33mSocket connection rejected: token provided via query parameter [socketId=mock-socket-1][39m
+apps/backend test: [33m[Nest] 7275  - [39m12/17/2026, 11:09:16 PM [33m   WARN[39m [38;5;3m[RealtimeGateway] [39m[33mSocket connection rejected: missing authentication token [socketId=mock-socket-1][39m
+apps/backend test: [33m[Nest] 7275  - [39m12/17/2026, 11:09:16 PM [33m   WARN[39m [38;5;3m[RealtimeGateway] [39m[33mSocket connection rejected: invalid or expired token [socketId=mock-socket-1][39m
+apps/backend test: [33m[Nest] 7275  - [39m12/17/2026, 11:09:16 PM [33m   WARN[39m [38;5;3m[RealtimeGateway] [39m[33mSocket connection rejected: account suspended [userId=11111111-1111-4111-8111-111111111111][39m
+apps/backend test: [33m[Nest] 7275  - [39m12/17/2026, 11:09:16 PM [33m   WARN[39m [38;5;3m[RealtimeGateway] [39m[33mSocket connection rejected: account not verified [userId=11111111-1111-4111-8111-111111111111, status=PENDING][39m
+apps/backend test: [32m[Nest] 7275  - [39m12/17/2026, 11:09:16 PM [32m    LOG[39m [38;5;3m[RealtimeGateway] [39m[32mSocket connected: mock-socket-1 [userId=11111111-1111-4111-8111-111111111111, room=user_11111111-1111-4111-8111-111111111111][39m
+apps/backend test: [32m[Nest] 7275  - [39m12/17/2026, 11:09:16 PM [32m    LOG[39m [38;5;3m[RealtimeGateway] [39m[32mUser 11111111-1111-4111-8111-111111111111 joined conversation room: conversation_22222222-2222-4222-8222-222222222222 [socketId=mock-socket-1][39m
+apps/backend test: [32m[Nest] 7275  - [39m12/17/2026, 11:09:16 PM [32m    LOG[39m [38;5;3m[RealtimeGateway] [39m[32mUser 11111111-1111-4111-8111-111111111111 joined conversation room: conversation_22222222-2222-4222-8222-222222222222 [socketId=mock-socket-1][39m
+apps/backend test: [32m[Nest] 7275  - [39m12/17/2026, 11:09:16 PM [32m    LOG[39m [38;5;3m[RealtimeGateway] [39m[32mSocket connected: mock-socket-1 [userId=11111111-1111-4111-8111-111111111111, room=user_11111111-1111-4111-8111-111111111111][39m
+apps/backend test: [32m[Nest] 7275  - [39m12/17/2026, 11:09:16 PM [32m    LOG[39m [38;5;3m[RealtimeGateway] [39m[32mUser 11111111-1111-4111-8111-111111111111 left conversation room: conversation_22222222-2222-4222-8222-222222222222 [socketId=mock-socket-1][39m
+apps/backend test: PASS src/modules/chat/repositories/message.repository.spec.ts
+apps/backend test: PASS src/modules/reputation/reputation.service.spec.ts
+apps/backend test: [33m[Nest] 7271  - [39m12/17/2026, 11:09:16 PM [33m   WARN[39m [38;5;3m[ReputationService] [39m[33mSkipped reputation cycle no_response:seller-1:k3:19bed7a1ece8e35c: expected 3 reports but linked 2[39m
+apps/backend test: PASS src/modules/auth/otp.service.spec.ts
+apps/backend test: PASS src/common/filters/http-exception.filter.spec.ts
+apps/backend test: PASS src/modules/reputation/repositories/reputation.repository.spec.ts
+apps/backend test: PASS src/modules/feed/services/matching.service.spec.ts
+apps/backend test: [33m[Nest] 7276  - [39m12/17/2026, 11:09:17 PM [33m   WARN[39m [38;5;3m[ReputationRepository] [39m[33mInvalid reputation_no_response_threshold_k="undefined" (expected integer 3..5); falling back to 3.[39m
+apps/backend test: PASS src/modules/verification/repositories/evidence.repository.spec.ts
+apps/backend test: PASS src/modules/auth/auth.service.spec.ts
+apps/backend test: PASS src/modules/user/user.service.spec.ts
+apps/backend test: PASS src/modules/posts/repositories/post.repository.spec.ts
+apps/backend test: PASS src/modules/reports/repositories/reports.repository.spec.ts
+apps/backend test: PASS src/database/postgres.service.spec.ts
+apps/backend test: [33m[Nest] 7276  - [39m12/17/2026, 11:09:17 PM [33m   WARN[39m [38;5;3m[PostgresService] [39m[33mPostgreSQL credentials not provided in environment. Database pool will operate in unconfigured mode for local development/health-check.[39m
+apps/backend test: [32m[Nest] 7276  - [39m12/17/2026, 11:09:17 PM [32m    LOG[39m [38;5;3m[PostgresService] [39m[32mPostgreSQL connection pool closed cleanly.[39m
+apps/backend test: [32m[Nest] 7276  - [39m12/17/2026, 11:09:17 PM [32m    LOG[39m [38;5;3m[PostgresService] [39m[32mPostgreSQL connection pool closed cleanly.[39m
+apps/backend test: PASS src/common/interceptors/transform.interceptor.spec.ts
+apps/backend test: PASS src/modules/feed/repositories/matching.repository.spec.ts
+apps/backend test: PASS src/modules/admin/admin-users.service.spec.ts
+apps/backend test: PASS src/common/storage/supabase-storage.client.spec.ts
+apps/backend test: [33m[Nest] 7276  - [39m12/17/2026, 11:09:18 PM [33m   WARN[39m [38;5;3m[SupabaseStorageClient] [39m[33mSupabase Storage delete failed for bucket "campus-private" with HTTP 500.[39m
+apps/backend test: PASS src/modules/feed/guards/feed-access.guard.spec.ts
+apps/backend test: PASS src/modules/feed/repositories/feed.repository.spec.ts
+apps/backend test: PASS src/modules/realtime/guards/ws-auth.guard.spec.ts
+apps/backend test: PASS src/jobs/cleanup-retention.job.spec.ts
+apps/backend test: PASS src/config/database.config.spec.ts
+apps/backend test: PASS src/jobs/report-deadline.job.spec.ts
+apps/backend test: PASS src/modules/posts/posts.controller.spec.ts
+apps/backend test: PASS src/modules/user/repositories/user-profile.repository.spec.ts
+apps/backend test: PASS src/common/auth/verification.guard.spec.ts
+apps/backend test: PASS src/jobs/reputation-evaluation.job.spec.ts
+apps/backend test: PASS src/modules/realtime/realtime.service.spec.ts
+apps/backend test: [95m[Nest] 7271  - [39m12/17/2026, 11:09:19 PM [95m  DEBUG[39m [38;5;3m[RealtimeService] [39m[95mEmitting event [custom.event] to conversation [conv-1][39m
+apps/backend test: [95m[Nest] 7271  - [39m12/17/2026, 11:09:19 PM [95m  DEBUG[39m [38;5;3m[RealtimeService] [39m[95mEmitting event [custom.event] to user [user-1][39m
+apps/backend test: [95m[Nest] 7271  - [39m12/17/2026, 11:09:19 PM [95m  DEBUG[39m [38;5;3m[RealtimeService] [39m[95mEmitting event [room.event] to room [custom-room][39m
+apps/backend test: [95m[Nest] 7271  - [39m12/17/2026, 11:09:19 PM [95m  DEBUG[39m [38;5;3m[RealtimeService] [39m[95mEmitting event [message.created] to conversation [conv-1][39m
+apps/backend test: [95m[Nest] 7271  - [39m12/17/2026, 11:09:19 PM [95m  DEBUG[39m [38;5;3m[RealtimeService] [39m[95mEmitting event [notification.created] to user [user-1][39m
+apps/backend test: [95m[Nest] 7271  - [39m12/17/2026, 11:09:19 PM [95m  DEBUG[39m [38;5;3m[RealtimeService] [39m[95mEmitting event [report.updated] to user [buyer-1][39m
+apps/backend test: [95m[Nest] 7271  - [39m12/17/2026, 11:09:19 PM [95m  DEBUG[39m [38;5;3m[RealtimeService] [39m[95mEmitting event [report.updated] to user [buyer-1][39m
+apps/backend test: [95m[Nest] 7271  - [39m12/17/2026, 11:09:19 PM [95m  DEBUG[39m [38;5;3m[RealtimeService] [39m[95mEmitting event [report.updated] to user [seller-1][39m
+apps/backend test: PASS src/modules/verification/admin-verification.controller.spec.ts
+apps/backend test: PASS src/modules/chat/repositories/conversation.repository.spec.ts
+apps/backend test: PASS src/common/auth/jwt-auth.guard.spec.ts
+apps/backend test: PASS src/common/storage/storage.service.spec.ts
+apps/backend test: PASS src/modules/chat/chat.controller.spec.ts
+apps/backend test: PASS src/modules/notifications/notifications.service.spec.ts
+apps/backend test: PASS src/modules/chat/services/chat-attachment-storage.service.spec.ts
+apps/backend test: [33m[Nest] 7273  - [39m12/17/2026, 11:09:19 PM [33m   WARN[39m [38;5;3m[ChatAttachmentStorageService] [39m[33mBlocked unsafe attachment read path: posts/post-1/0.jpg[39m
+apps/backend test: [33m[Nest] 7273  - [39m12/17/2026, 11:09:19 PM [33m   WARN[39m [38;5;3m[ChatAttachmentStorageService] [39m[33mBlocked unsafe attachment read path: evidences/user-1/card.jpg[39m
+apps/backend test: [33m[Nest] 7273  - [39m12/17/2026, 11:09:19 PM [33m   WARN[39m [38;5;3m[ChatAttachmentStorageService] [39m[33mBlocked unsafe attachment read path: ../attachments/x.pdf[39m
+apps/backend test: [33m[Nest] 7273  - [39m12/17/2026, 11:09:19 PM [33m   WARN[39m [38;5;3m[ChatAttachmentStorageService] [39m[33mBlocked unsafe attachment read path: attachments/../evidences/user-1/card.jpg[39m
+apps/backend test: [33m[Nest] 7273  - [39m12/17/2026, 11:09:19 PM [33m   WARN[39m [38;5;3m[ChatAttachmentStorageService] [39m[33mBlocked non-chat or unsafe attachment deletion key: posts/post-1/0.jpg[39m
+apps/backend test: [33m[Nest] 7273  - [39m12/17/2026, 11:09:19 PM [33m   WARN[39m [38;5;3m[ChatAttachmentStorageService] [39m[33mBlocked non-chat or unsafe attachment deletion key: evidences/user-1/card.jpg[39m
+apps/backend test: [33m[Nest] 7273  - [39m12/17/2026, 11:09:19 PM [33m   WARN[39m [38;5;3m[ChatAttachmentStorageService] [39m[33mBlocked non-chat or unsafe attachment deletion key: student-cards/user-1/card.jpg[39m
+apps/backend test: [33m[Nest] 7273  - [39m12/17/2026, 11:09:19 PM [33m   WARN[39m [38;5;3m[ChatAttachmentStorageService] [39m[33mBlocked non-chat or unsafe attachment deletion key: ../attachments/x.pdf[39m
+apps/backend test: [33m[Nest] 7273  - [39m12/17/2026, 11:09:19 PM [33m   WARN[39m [38;5;3m[ChatAttachmentStorageService] [39m[33mBlocked non-chat or unsafe attachment deletion key: attachments/../posts/post-1/0.jpg[39m
+apps/backend test: [33m[Nest] 7273  - [39m12/17/2026, 11:09:19 PM [33m   WARN[39m [38;5;3m[ChatAttachmentStorageService] [39m[33mBlocked non-chat or unsafe attachment deletion key: attachments/../evidences/user-1/card.jpg[39m
+apps/backend test: [33m[Nest] 7273  - [39m12/17/2026, 11:09:19 PM [33m   WARN[39m [38;5;3m[ChatAttachmentStorageService] [39m[33mBlocked non-chat or unsafe attachment deletion key: attachments[39m
+apps/backend test: [33m[Nest] 7273  - [39m12/17/2026, 11:09:19 PM [33m   WARN[39m [38;5;3m[ChatAttachmentStorageService] [39m[33mBlocked non-chat or unsafe attachment deletion key: [39m
+apps/backend test: PASS src/common/guards/throttle.guard.spec.ts
+apps/backend test: PASS src/modules/verification/services/storage.service.spec.ts
+apps/backend test: PASS src/modules/user/user.controller.spec.ts
+apps/backend test: [32m[Nest] 7272  - [39m12/17/2026, 11:09:20 PM [32m    LOG[39m [38;5;3m[StorageService] [39m[32mStored private file securely at ref: evidence/user-123/69fbe070-c0c3-466e-a4db-23039f3b557d.png[39m
+apps/backend test: [32m[Nest] 7272  - [39m12/17/2026, 11:09:20 PM [32m    LOG[39m [38;5;3m[StorageService] [39m[32mDeleted private file ref: evidence/user-123/69fbe070-c0c3-466e-a4db-23039f3b557d.png[39m
+apps/backend test: PASS src/modules/auth/utils/email.util.spec.ts
+apps/backend test: PASS src/modules/reports/state/report-state-machine.spec.ts
+apps/backend test: PASS src/common/auth/active-account.guard.spec.ts
+apps/backend test: PASS src/modules/admin/admin-audit-logs.service.spec.ts
+apps/backend test: PASS src/modules/auth/mail/smtp-mail.service.spec.ts
+apps/backend test: [32m[Nest] 7272  - [39m12/17/2026, 11:09:21 PM [32m    LOG[39m [38;5;3m[SmtpMailService] [39m[32mDispatched OTP email to student@ptithcm.edu.vn via SMTP.[39m
+apps/backend test: PASS src/modules/reports/reports.controller.spec.ts
+apps/backend test: PASS src/modules/verification/verification.controller.spec.ts
+apps/backend test: PASS src/modules/feed/feed.controller.spec.ts
+apps/backend test: PASS src/modules/auth/utils/otp-crypto.util.spec.ts
+apps/backend test: PASS src/modules/reputation/admin-reputation.controller.spec.ts
+apps/backend test: PASS src/modules/feed/matching.controller.spec.ts
+apps/backend test: PASS src/modules/health/health.controller.spec.ts
+apps/backend test: PASS src/common/auth/roles.guard.spec.ts
+apps/backend test: PASS src/common/logging/log-sanitizer.util.spec.ts
+apps/backend test: PASS src/modules/categories/categories.service.spec.ts
+apps/backend test: PASS src/modules/notifications/repositories/notifications.repository.spec.ts
+apps/backend test: PASS src/modules/admin/repositories/admin-reports.repository.spec.ts
+apps/backend test: PASS src/modules/admin/repositories/admin-audit-logs.repository.spec.ts
+apps/backend test: PASS src/modules/auth/repositories/user.repository.spec.ts
+apps/backend test: PASS src/modules/reports/services/report-evidence-storage.service.spec.ts
+apps/backend test: PASS src/common/pipes/validation.pipe.spec.ts
+apps/backend test: [33m[Nest] 7272  - [39m12/17/2026, 11:09:22 PM [33m   WARN[39m [38;5;3m[ReportEvidenceStorageService] [39m[33mBlocked non-report evidence deletion key: attachments/conv-1/chat.pdf[39m
+apps/backend test: [33m[Nest] 7272  - [39m12/17/2026, 11:09:22 PM [33m   WARN[39m [38;5;3m[ReportEvidenceStorageService] [39m[33mBlocked non-report evidence deletion key: posts/post-1/0.jpg[39m
+apps/backend test: [33m[Nest] 7272  - [39m12/17/2026, 11:09:22 PM [33m   WARN[39m [38;5;3m[ReportEvidenceStorageService] [39m[33mBlocked non-report evidence deletion key: evidences/user-1/card.jpg[39m
+apps/backend test: [33m[Nest] 7272  - [39m12/17/2026, 11:09:22 PM [33m   WARN[39m [38;5;3m[ReportEvidenceStorageService] [39m[33mBlocked non-report evidence deletion key: student-cards/user-1/card.jpg[39m
+apps/backend test: [33m[Nest] 7272  - [39m12/17/2026, 11:09:22 PM [33m   WARN[39m [38;5;3m[ReportEvidenceStorageService] [39m[33mBlocked unsafe report evidence deletion path: report-evidences/../attachments/x.pdf[39m
+apps/backend test: [33m[Nest] 7272  - [39m12/17/2026, 11:09:22 PM [33m   WARN[39m [38;5;3m[ReportEvidenceStorageService] [39m[33mBlocked report evidence read outside report prefix (rep-1): report-evidences/rep-2/proof.png[39m
+apps/backend test: [33m[Nest] 7272  - [39m12/17/2026, 11:09:22 PM [33m   WARN[39m [38;5;3m[ReportEvidenceStorageService] [39m[33mBlocked unsafe report evidence read path (rep-1): report-evidences/rep-1/../rep-2/proof.png[39m
+apps/backend test: [33m[Nest] 7272  - [39m12/17/2026, 11:09:22 PM [33m   WARN[39m [38;5;3m[ReportEvidenceStorageService] [39m[33mBlocked report evidence read outside report prefix (rep-1): attachments/conv-1/chat.pdf[39m
+apps/backend test: PASS src/modules/admin/admin-reports.service.spec.ts
+apps/backend test: Test Suites: 66 passed, 66 total
+apps/backend test: Tests:       498 passed, 498 total
+apps/backend test: Snapshots:   0 total
+apps/backend test: Time:        14.202 s
+apps/backend test: Ran all test suites.
+apps/backend test: Done
+apps/frontend test:  ✓ src/test/api.test.ts (48 tests) 56ms
+apps/frontend test:  ✓ src/test/wire-remaining-apis.test.tsx (4 tests) 242ms
+apps/frontend test: stderr | src/test/notifications-audit-reports.test.tsx > GAP-06 evidence UI preparation > displays file metadata, delegates view/download and prevents duplicate actions while pending
+apps/frontend test: Error: Not implemented: navigation (except hash changes)
+apps/frontend test:     at module.exports (/Users/aphus/Documents/Education/Software Project Management/project/campus-marketplace/node_modules/.pnpm/jsdom@25.0.1/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+apps/frontend test:     at navigateFetch (/Users/aphus/Documents/Education/Software Project Management/project/campus-marketplace/node_modules/.pnpm/jsdom@25.0.1/node_modules/jsdom/lib/jsdom/living/window/navigation.js:77:3)
+apps/frontend test:     at exports.navigate (/Users/aphus/Documents/Education/Software Project Management/project/campus-marketplace/node_modules/.pnpm/jsdom@25.0.1/node_modules/jsdom/lib/jsdom/living/window/navigation.js:55:3)
+apps/frontend test:     at Timeout._onTimeout (/Users/aphus/Documents/Education/Software Project Management/project/campus-marketplace/node_modules/.pnpm/jsdom@25.0.1/node_modules/jsdom/lib/jsdom/living/nodes/HTMLHyperlinkElementUtils-impl.js:81:7)
+apps/frontend test:     at listOnTimeout (node:internal/timers:581:17)
+apps/frontend test:     at processTimers (node:internal/timers:519:7) undefined
+apps/frontend test:  ✓ src/test/notifications-audit-reports.test.tsx (26 tests) 584ms
+apps/frontend test:  ✓ src/test/App.test.tsx (84 tests) 2472ms
+apps/frontend test:  Test Files  4 passed (4)
+apps/frontend test:       Tests  162 passed (162)
+apps/frontend test:    Start at  23:09:10
+apps/frontend test:    Duration  19.22s (transform 1.22s, setup 8.35s, collect 3.82s, tests 3.35s, environment 48.44s, prepare 3.46s)
+apps/frontend test: Done

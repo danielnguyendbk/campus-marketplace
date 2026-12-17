@@ -1,0 +1,83 @@
+PASS test/posts.e2e-spec.ts
+PASS test/reports.e2e-spec.ts
+PASS test/chat.e2e-spec.ts
+PASS test/feed.e2e-spec.ts
+PASS test/chat-retention.e2e-spec.ts
+PASS test/post-matches.e2e-spec.ts
+PASS test/reports-seller-response.e2e-spec.ts
+PASS test/reputation.e2e-spec.ts
+PASS test/admin-verification.e2e-spec.ts
+PASS test/audit-notifications.e2e-spec.ts
+PASS test/realtime-gateway.e2e-spec.ts
+PASS test/auth.e2e-spec.ts
+PASS test/user-profile.e2e-spec.ts
+PASS test/admin-users.e2e-spec.ts
+PASS test/verification.e2e-spec.ts
+[31m[Nest] 18259  - [39m12/17/2026, 11:28:56 PM [31m  ERROR[39m [38;5;3m[AllExceptionsFilter] [39m[31m[GET] /test-errors/internal-server-error-exception Status: 500 - Internal Server Error: SELECT * FROM "users" WHERE password_hash = "super_secret_hash_987"[39m
+InternalServerErrorException: SELECT * FROM "users" WHERE password_hash = "super_secret_hash_987"
+    at TestErrorController.throwInternalServerErrorException (/Users/aphus/Documents/Education/Software Project Management/project/campus-marketplace/apps/backend/test/error-envelope.e2e-spec.ts:12:11)
+    at /Users/aphus/Documents/Education/Software Project Management/project/campus-marketplace/node_modules/.pnpm/@nestjs+core@10.4.22_@nestjs+common@10.4.22_class-transformer@0.5.1_class-validator@0.1_0b6b11c95cc7da82513c1fd9173498e0/node_modules/@nestjs/core/router/router-execution-context.js:38:29
+    at InterceptorsConsumer.transformDeferred (/Users/aphus/Documents/Education/Software Project Management/project/campus-marketplace/node_modules/.pnpm/@nestjs+core@10.4.22_@nestjs+common@10.4.22_class-transformer@0.5.1_class-validator@0.1_0b6b11c95cc7da82513c1fd9173498e0/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:31:33)
+    at /Users/aphus/Documents/Education/Software Project Management/project/campus-marketplace/node_modules/.pnpm/@nestjs+core@10.4.22_@nestjs+common@10.4.22_class-transformer@0.5.1_class-validator@0.1_0b6b11c95cc7da82513c1fd9173498e0/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:18:86
+    at AsyncResource.runInAsyncScope (node:async_hooks:206:9)
+    at bound (node:async_hooks:238:16)
+    at Observable._subscribe (/Users/aphus/Documents/Education/Software Project Management/project/campus-marketplace/node_modules/.pnpm/rxjs@7.8.2/node_modules/rxjs/src/internal/observable/defer.ts:54:15)
+    at Observable.Object.<anonymous>.Observable._trySubscribe (/Users/aphus/Documents/Education/Software Project Management/project/campus-marketplace/node_modules/.pnpm/rxjs@7.8.2/node_modules/rxjs/src/internal/Observable.ts:235:19)
+    at /Users/aphus/Documents/Education/Software Project Management/project/campus-marketplace/node_modules/.pnpm/rxjs@7.8.2/node_modules/rxjs/src/internal/Observable.ts:225:18
+    at Object.errorContext (/Users/aphus/Documents/Education/Software Project Management/project/campus-marketplace/node_modules/.pnpm/rxjs@7.8.2/node_modules/rxjs/src/internal/util/errorContext.ts:29:5)
+    at Observable.Object.<anonymous>.Observable.subscribe (/Users/aphus/Documents/Education/Software Project Management/project/campus-marketplace/node_modules/.pnpm/rxjs@7.8.2/node_modules/rxjs/src/internal/Observable.ts:211:5)
+    at doInnerSub (/Users/aphus/Documents/Education/Software Project Management/project/campus-marketplace/node_modules/.pnpm/rxjs@7.8.2/node_modules/rxjs/src/internal/operators/mergeInternals.ts:71:40)
+    at outerNext (/Users/aphus/Documents/Education/Software Project Management/project/campus-marketplace/node_modules/.pnpm/rxjs@7.8.2/node_modules/rxjs/src/internal/operators/mergeInternals.ts:53:58)
+    at OperatorSubscriber._this._next (/Users/aphus/Documents/Education/Software Project Management/project/campus-marketplace/node_modules/.pnpm/rxjs@7.8.2/node_modules/rxjs/src/internal/operators/OperatorSubscriber.ts:70:13)
+    at OperatorSubscriber.Object.<anonymous>.Subscriber.next (/Users/aphus/Documents/Education/Software Project Management/project/campus-marketplace/node_modules/.pnpm/rxjs@7.8.2/node_modules/rxjs/src/internal/Subscriber.ts:71:12)
+    at /Users/aphus/Documents/Education/Software Project Management/project/campus-marketplace/node_modules/.pnpm/rxjs@7.8.2/node_modules/rxjs/src/internal/observable/innerFrom.ts:90:24
+    at processTicksAndRejections (node:internal/process/task_queues:95:5)
+[31m[Nest] 18259  - [39m12/17/2026, 11:28:56 PM [31m  ERROR[39m [38;5;3m[AllExceptionsFilter] [39m[31m[GET] /test-errors/database-failure Status: 500 - Internal Server Error: connection to postgresql://postgres:****@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres failed: password authentication failed[39m
+Error: connection to postgresql://postgres:****@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres failed: password authentication failed
+    at TestErrorController.throwDatabaseError (/Users/aphus/Documents/Education/Software Project Management/project/campus-marketplace/apps/backend/test/error-envelope.e2e-spec.ts:20:11)
+    at /Users/aphus/Documents/Education/Software Project Management/project/campus-marketplace/node_modules/.pnpm/@nestjs+core@10.4.22_@nestjs+common@10.4.22_class-transformer@0.5.1_class-validator@0.1_0b6b11c95cc7da82513c1fd9173498e0/node_modules/@nestjs/core/router/router-execution-context.js:38:29
+    at InterceptorsConsumer.transformDeferred (/Users/aphus/Documents/Education/Software Project Management/project/campus-marketplace/node_modules/.pnpm/@nestjs+core@10.4.22_@nestjs+common@10.4.22_class-transformer@0.5.1_class-validator@0.1_0b6b11c95cc7da82513c1fd9173498e0/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:31:33)
+    at /Users/aphus/Documents/Education/Software Project Management/project/campus-marketplace/node_modules/.pnpm/@nestjs+core@10.4.22_@nestjs+common@10.4.22_class-transformer@0.5.1_class-validator@0.1_0b6b11c95cc7da82513c1fd9173498e0/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:18:86
+    at AsyncResource.runInAsyncScope (node:async_hooks:206:9)
+    at bound (node:async_hooks:238:16)
+    at Observable._subscribe (/Users/aphus/Documents/Education/Software Project Management/project/campus-marketplace/node_modules/.pnpm/rxjs@7.8.2/node_modules/rxjs/src/internal/observable/defer.ts:54:15)
+    at Observable.Object.<anonymous>.Observable._trySubscribe (/Users/aphus/Documents/Education/Software Project Management/project/campus-marketplace/node_modules/.pnpm/rxjs@7.8.2/node_modules/rxjs/src/internal/Observable.ts:235:19)
+    at /Users/aphus/Documents/Education/Software Project Management/project/campus-marketplace/node_modules/.pnpm/rxjs@7.8.2/node_modules/rxjs/src/internal/Observable.ts:225:18
+    at Object.errorContext (/Users/aphus/Documents/Education/Software Project Management/project/campus-marketplace/node_modules/.pnpm/rxjs@7.8.2/node_modules/rxjs/src/internal/util/errorContext.ts:29:5)
+    at Observable.Object.<anonymous>.Observable.subscribe (/Users/aphus/Documents/Education/Software Project Management/project/campus-marketplace/node_modules/.pnpm/rxjs@7.8.2/node_modules/rxjs/src/internal/Observable.ts:211:5)
+    at doInnerSub (/Users/aphus/Documents/Education/Software Project Management/project/campus-marketplace/node_modules/.pnpm/rxjs@7.8.2/node_modules/rxjs/src/internal/operators/mergeInternals.ts:71:40)
+    at outerNext (/Users/aphus/Documents/Education/Software Project Management/project/campus-marketplace/node_modules/.pnpm/rxjs@7.8.2/node_modules/rxjs/src/internal/operators/mergeInternals.ts:53:58)
+    at OperatorSubscriber._this._next (/Users/aphus/Documents/Education/Software Project Management/project/campus-marketplace/node_modules/.pnpm/rxjs@7.8.2/node_modules/rxjs/src/internal/operators/OperatorSubscriber.ts:70:13)
+    at OperatorSubscriber.Object.<anonymous>.Subscriber.next (/Users/aphus/Documents/Education/Software Project Management/project/campus-marketplace/node_modules/.pnpm/rxjs@7.8.2/node_modules/rxjs/src/internal/Subscriber.ts:71:12)
+    at /Users/aphus/Documents/Education/Software Project Management/project/campus-marketplace/node_modules/.pnpm/rxjs@7.8.2/node_modules/rxjs/src/internal/observable/innerFrom.ts:90:24
+    at processTicksAndRejections (node:internal/process/task_queues:95:5)
+[31m[Nest] 18259  - [39m12/17/2026, 11:28:56 PM [31m  ERROR[39m [38;5;3m[AllExceptionsFilter] [39m[31m[GET] /test-errors/runtime-crash Status: 500 - Internal Server Error: Cannot read properties of null (reading 'secret_api_token')[39m
+TypeError: Cannot read properties of null (reading 'secret_api_token')
+    at TestErrorController.throwRuntimeCrash (/Users/aphus/Documents/Education/Software Project Management/project/campus-marketplace/apps/backend/test/error-envelope.e2e-spec.ts:29:50)
+    at /Users/aphus/Documents/Education/Software Project Management/project/campus-marketplace/node_modules/.pnpm/@nestjs+core@10.4.22_@nestjs+common@10.4.22_class-transformer@0.5.1_class-validator@0.1_0b6b11c95cc7da82513c1fd9173498e0/node_modules/@nestjs/core/router/router-execution-context.js:38:29
+    at InterceptorsConsumer.transformDeferred (/Users/aphus/Documents/Education/Software Project Management/project/campus-marketplace/node_modules/.pnpm/@nestjs+core@10.4.22_@nestjs+common@10.4.22_class-transformer@0.5.1_class-validator@0.1_0b6b11c95cc7da82513c1fd9173498e0/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:31:33)
+    at /Users/aphus/Documents/Education/Software Project Management/project/campus-marketplace/node_modules/.pnpm/@nestjs+core@10.4.22_@nestjs+common@10.4.22_class-transformer@0.5.1_class-validator@0.1_0b6b11c95cc7da82513c1fd9173498e0/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:18:86
+    at AsyncResource.runInAsyncScope (node:async_hooks:206:9)
+    at bound (node:async_hooks:238:16)
+    at Observable._subscribe (/Users/aphus/Documents/Education/Software Project Management/project/campus-marketplace/node_modules/.pnpm/rxjs@7.8.2/node_modules/rxjs/src/internal/observable/defer.ts:54:15)
+    at Observable.Object.<anonymous>.Observable._trySubscribe (/Users/aphus/Documents/Education/Software Project Management/project/campus-marketplace/node_modules/.pnpm/rxjs@7.8.2/node_modules/rxjs/src/internal/Observable.ts:235:19)
+    at /Users/aphus/Documents/Education/Software Project Management/project/campus-marketplace/node_modules/.pnpm/rxjs@7.8.2/node_modules/rxjs/src/internal/Observable.ts:225:18
+    at Object.errorContext (/Users/aphus/Documents/Education/Software Project Management/project/campus-marketplace/node_modules/.pnpm/rxjs@7.8.2/node_modules/rxjs/src/internal/util/errorContext.ts:29:5)
+    at Observable.Object.<anonymous>.Observable.subscribe (/Users/aphus/Documents/Education/Software Project Management/project/campus-marketplace/node_modules/.pnpm/rxjs@7.8.2/node_modules/rxjs/src/internal/Observable.ts:211:5)
+    at doInnerSub (/Users/aphus/Documents/Education/Software Project Management/project/campus-marketplace/node_modules/.pnpm/rxjs@7.8.2/node_modules/rxjs/src/internal/operators/mergeInternals.ts:71:40)
+    at outerNext (/Users/aphus/Documents/Education/Software Project Management/project/campus-marketplace/node_modules/.pnpm/rxjs@7.8.2/node_modules/rxjs/src/internal/operators/mergeInternals.ts:53:58)
+    at OperatorSubscriber._this._next (/Users/aphus/Documents/Education/Software Project Management/project/campus-marketplace/node_modules/.pnpm/rxjs@7.8.2/node_modules/rxjs/src/internal/operators/OperatorSubscriber.ts:70:13)
+    at OperatorSubscriber.Object.<anonymous>.Subscriber.next (/Users/aphus/Documents/Education/Software Project Management/project/campus-marketplace/node_modules/.pnpm/rxjs@7.8.2/node_modules/rxjs/src/internal/Subscriber.ts:71:12)
+    at /Users/aphus/Documents/Education/Software Project Management/project/campus-marketplace/node_modules/.pnpm/rxjs@7.8.2/node_modules/rxjs/src/internal/observable/innerFrom.ts:90:24
+    at processTicksAndRejections (node:internal/process/task_queues:95:5)
+PASS test/error-envelope.e2e-spec.ts
+PASS test/hardening.e2e-spec.ts
+PASS test/app.e2e-spec.ts
+PASS test/admin-reports.e2e-spec.ts
+PASS test/contract-schemas.e2e-spec.ts
+
+Test Suites: 20 passed, 20 total
+Tests:       238 passed, 238 total
+Snapshots:   0 total
+Time:        12.645 s
+Ran all test suites.
