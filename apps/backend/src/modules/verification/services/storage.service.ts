@@ -2,6 +2,13 @@ import { Injectable, Logger, BadRequestException, NotFoundException } from '@nes
 import * as crypto from 'crypto';
 import * as fs from 'fs/promises';
 import * as path from 'path';
+import {
+  deleteSupabaseObject,
+  downloadSupabaseObject,
+  getSupabasePrivateBucket,
+  isSupabaseStorageEnabled,
+  uploadSupabaseObject,
+} from '../../../common/storage/supabase-storage.client';
 
 export interface UploadResult {
   ref: string;
@@ -51,11 +58,20 @@ export class StorageService implements IStorageService {
     const uniqueId = crypto.randomUUID();
     const ref = `${prefix}/${uniqueId}${ext}`;
 
-    const fullPath = path.join(this.baseStorageDir, ref);
-    const dir = path.dirname(fullPath);
+    if (isSupabaseStorageEnabled()) {
+      await uploadSupabaseObject(
+        getSupabasePrivateBucket(),
+        ref,
+        file.buffer,
+        file.mimetype || 'application/octet-stream',
+      );
+    } else {
+      const fullPath = path.join(this.baseStorageDir, ref);
+      const dir = path.dirname(fullPath);
 
-    await fs.mkdir(dir, { recursive: true });
-    await fs.writeFile(fullPath, file.buffer);
+      await fs.mkdir(dir, { recursive: true });
+      await fs.writeFile(fullPath, file.buffer);
+    }
 
     this.logger.log(`Stored private file securely at ref: ${ref}`);
     return { ref };
@@ -108,16 +124,34 @@ export class StorageService implements IStorageService {
 
   async getPrivateFile(ref: string): Promise<PrivateFileResult> {
     const fullPath = this.resolveSafePath(ref);
+    const ext = path.extname(fullPath).toLowerCase();
+    let mimetype = 'application/octet-stream';
+    if (ext === '.jpg' || ext === '.jpeg') mimetype = 'image/jpeg';
+    else if (ext === '.png') mimetype = 'image/png';
+    else if (ext === '.webp') mimetype = 'image/webp';
+    else if (ext === '.pdf') mimetype = 'application/pdf';
+    const filename = path.basename(fullPath);
+
+    if (isSupabaseStorageEnabled()) {
+      const downloaded = await downloadSupabaseObject(
+        getSupabasePrivateBucket(),
+        ref.replace(/\\/g, '/').replace(/^\/+/, ''),
+      );
+      if (!downloaded) {
+        throw new NotFoundException({
+          code: 'FILE_NOT_FOUND',
+          message: 'Tệp minh chứng không tồn tại hoặc đã bị xóa.',
+        });
+      }
+      return {
+        buffer: downloaded.buffer,
+        mimetype: mimetype !== 'application/octet-stream' ? mimetype : downloaded.contentType,
+        filename,
+      };
+    }
+
     try {
       const buffer = await fs.readFile(fullPath);
-      const ext = path.extname(fullPath).toLowerCase();
-      let mimetype = 'application/octet-stream';
-      if (ext === '.jpg' || ext === '.jpeg') mimetype = 'image/jpeg';
-      else if (ext === '.png') mimetype = 'image/png';
-      else if (ext === '.webp') mimetype = 'image/webp';
-      else if (ext === '.pdf') mimetype = 'application/pdf';
-
-      const filename = path.basename(fullPath);
       return { buffer, mimetype, filename };
     } catch (err: unknown) {
       const error = err as NodeJS.ErrnoException;
@@ -134,7 +168,14 @@ export class StorageService implements IStorageService {
   async deleteFile(ref: string): Promise<void> {
     try {
       const fullPath = this.resolveSafePath(ref);
-      await fs.unlink(fullPath);
+      if (isSupabaseStorageEnabled()) {
+        await deleteSupabaseObject(
+          getSupabasePrivateBucket(),
+          ref.replace(/\\/g, '/').replace(/^\/+/, ''),
+        );
+      } else {
+        await fs.unlink(fullPath);
+      }
       this.logger.log(`Deleted private file ref: ${ref}`);
     } catch {
       // Ignore if file doesn't exist

@@ -8,6 +8,12 @@ import {
 import * as crypto from 'crypto';
 import * as fs from 'fs/promises';
 import * as path from 'path';
+import {
+  deleteSupabaseObject,
+  getSupabasePrivateBucket,
+  isSupabaseStorageEnabled,
+  uploadSupabaseObject,
+} from '../../../common/storage/supabase-storage.client';
 
 export const REPORT_EVIDENCE_MAX_FILES = 5;
 export const REPORT_EVIDENCE_MAX_BYTES = 5 * 1024 * 1024; // 5 MB
@@ -171,8 +177,17 @@ export class ReportEvidenceStorageService {
         }
 
         if (process.env.NODE_ENV !== 'test' && file.buffer?.length) {
-          await fs.mkdir(path.dirname(resolvedTarget), { recursive: true });
-          await fs.writeFile(resolvedTarget, file.buffer);
+          if (isSupabaseStorageEnabled()) {
+            await uploadSupabaseObject(
+              getSupabasePrivateBucket(),
+              storageKey,
+              file.buffer,
+              file.mimetype || 'application/octet-stream',
+            );
+          } else {
+            await fs.mkdir(path.dirname(resolvedTarget), { recursive: true });
+            await fs.writeFile(resolvedTarget, file.buffer);
+          }
         }
 
         savedKeys.push(storageKey);
@@ -207,6 +222,10 @@ export class ReportEvidenceStorageService {
 
     if (process.env.NODE_ENV === 'test') {
       return true;
+    }
+
+    if (isSupabaseStorageEnabled()) {
+      return deleteSupabaseObject(getSupabasePrivateBucket(), normalizedKey);
     }
 
     try {

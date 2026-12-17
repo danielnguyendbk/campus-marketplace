@@ -1,0 +1,39 @@
+name: Keep Alive Ping Bot
+
+on:
+  schedule:
+    # Ping every 10 minutes to keep Render Free web service and Supabase active
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    name: Ping Backend & Frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+
+    steps:
+      - name: Ping Backend Health Endpoint
+        env:
+          BACKEND_HEALTH_URL: ${{ vars.BACKEND_HEALTH_URL }}
+        run: |
+          if [ -z "$BACKEND_HEALTH_URL" ]; then
+            echo "BACKEND_HEALTH_URL repository variable is not set yet; skipping."
+            exit 0
+          fi
+          echo "Pinging backend health endpoint..."
+          curl -fsS --max-time 30 --retry 2 "$BACKEND_HEALTH_URL"
+          echo ""
+
+      - name: Ping Frontend Homepage (optional)
+        env:
+          FRONTEND_URL: ${{ vars.FRONTEND_URL }}
+        run: |
+          if [ -z "$FRONTEND_URL" ]; then
+            echo "FRONTEND_URL repository variable is not set; skipping."
+            exit 0
+          fi
+          echo "Pinging frontend URL..."
+          curl -fsS -o /dev/null --max-time 20 "$FRONTEND_URL"
+          echo "Frontend OK"
+

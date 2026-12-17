@@ -2,6 +2,12 @@ import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
+import {
+  getSupabasePublicBucket,
+  getSupabasePublicMediaBaseUrl,
+  isSupabaseStorageEnabled,
+  uploadSupabaseObject,
+} from './supabase-storage.client';
 
 const MIME_TO_EXTENSION: Record<string, string> = {
   'image/jpeg': 'jpg',
@@ -10,10 +16,10 @@ const MIME_TO_EXTENSION: Record<string, string> = {
 };
 
 /**
- * Local Static / Mock CDN Storage Service for post images.
+ * Storage Service for public post images.
  * Stores object keys (`posts/<postId>/<sortOrder>-<uuid>.<ext>`) in PostgreSQL
- * and resolves them to valid public HTTP/HTTPS URIs without exposing raw `storageKey`
- * in API responses (OpenAPI PostImage schema).
+ * and persists bytes to local disk or Supabase Storage (`STORAGE_DRIVER=supabase`),
+ * resolving keys to public HTTP/HTTPS URIs without exposing raw `storageKey`.
  */
 @Injectable()
 export class StorageService {
@@ -31,6 +37,12 @@ export class StorageService {
     if (configured) {
       return configured.replace(/\/+$/, '');
     }
+    if (isSupabaseStorageEnabled()) {
+      const supabasePublicUrl = getSupabasePublicMediaBaseUrl();
+      if (supabasePublicUrl) {
+        return supabasePublicUrl;
+      }
+    }
     const port = process.env.PORT?.trim() || '3000';
     return `http://localhost:${port}/uploads`;
   }
@@ -44,9 +56,18 @@ export class StorageService {
     const storageKey = `posts/${postId}/${sortOrder}-${randomUUID()}.${ext}`;
 
     if (process.env.NODE_ENV !== 'test' && file.buffer?.length) {
-      const targetPath = path.resolve(this.uploadsRoot, storageKey);
-      await fs.promises.mkdir(path.dirname(targetPath), { recursive: true });
-      await fs.promises.writeFile(targetPath, file.buffer);
+      if (isSupabaseStorageEnabled()) {
+        await uploadSupabaseObject(
+          getSupabasePublicBucket(),
+          storageKey,
+          file.buffer,
+          file.mimetype || 'image/jpeg',
+        );
+      } else {
+        const targetPath = path.resolve(this.uploadsRoot, storageKey);
+        await fs.promises.mkdir(path.dirname(targetPath), { recursive: true });
+        await fs.promises.writeFile(targetPath, file.buffer);
+      }
     }
 
     return storageKey;
