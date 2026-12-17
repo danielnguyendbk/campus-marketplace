@@ -48,4 +48,3 @@ Mã evidence mới `UAT-LOCAL-20261217-02`, bổ sung cho `UAT-LOCAL-20261217-01
 **Sheet đã cập nhật và export đọc lại xác nhận 63/63 ô; công thức và BA/PM sign-off giữ nguyên** — [biên bản](evidence/round2-sheet-verification.json), [từng ô](round2-sheet-changes.tsv). Kết quả đã lưu: GAP09 Closed theo bằng chứng local; G5-08 F12 ghi kỹ thuật hoàn tất, C12 giữ Pending vì điều kiện gốc yêu cầu BA xác nhận. G5-10 và mọi BA/PM sign-off giữ nguyên. G5-02 đã tự tính Pass sau closure review5lỗi, G5-09 còn backup/restore/rollback; không tuyên bố G5 tổng thể đạt.
 
 Để Phú gửi PM: “Đã bổ sung các đối chứng còn thiếu trên UAT local cô lập và có đủ minh chứng kỹ thuật cho20ca để khép GAP09. RegressionE2E238Pass và CMP37 nghiệp vụ6Pass, chỉskip ca cleanup DROPschema; không phát hiện bug mới. G5-08 hoàn tất kiểm chứng kỹ thuật, chờ BA xác nhận theo checklist; không ký thay. G5 tổng thể còn xác nhận BA, backup/rollback và sign-off.”
-

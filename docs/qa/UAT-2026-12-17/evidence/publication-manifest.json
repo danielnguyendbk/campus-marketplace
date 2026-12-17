@@ -1,6 +1,6 @@
 {
-  "createdAt": "2026-12-17T17:31:57.551092+00:00",
-  "scope": "Files prepared for initial publication snapshot; manifest excludes itself; subsequent sheet readback may be in follow-up commit",
+  "createdAt": "2026-12-17T17:34:10.255395+00:00",
+  "scope": "Prepared publication snapshot excluding this manifest; immutable Git commit defines the version. Later Sheet verification files may be in follow-up commits.",
   "files": [
     {
       "path": "docs/operations/UAT_LOCAL_RECOVERY_RUNBOOK.md",
@@ -29,8 +29,8 @@
     },
     {
       "path": "docs/qa/UAT-2026-12-17/REPORT-before-recovery.md",
-      "bytes": 8611,
-      "sha256": "da3a702ad7f525a5c4cdb08014f80eab12ee925a8039becc8a0402994f12d8bf"
+      "bytes": 8610,
+      "sha256": "7568ce31d154c3f9dfeb56916d7bd67621b781558963688dc42c203adb4e560a"
     },
     {
       "path": "docs/qa/UAT-2026-12-17/REPORT-before-round2.md",
@@ -59,8 +59,8 @@
     },
     {
       "path": "docs/qa/UAT-2026-12-17/closure-sheet-changes.tsv",
-      "bytes": 10496,
-      "sha256": "4d23d38f16502caa2e341246edca1a9f64fc0816d9ed0bc11c502d2c22233682"
+      "bytes": 10476,
+      "sha256": "64d4e767f3e39adad2e06b1294ec0e0e20e71514d5cc91d87a9df091dab1bc99"
     },
     {
       "path": "docs/qa/UAT-2026-12-17/evidence/closure-sheet-after.json",
@@ -539,23 +539,23 @@
     },
     {
       "path": "docs/qa/UAT-2026-12-17/evidence-log-review-changes.tsv",
-      "bytes": 20982,
-      "sha256": "ac9b11f4848fcde0ef7ebf2905142cf1d2273e3edd3c2c9bcf9649c4acd33e20"
+      "bytes": 20937,
+      "sha256": "9a184c95a38568384ebf2eb3d5034982ee674f1b7d16debc692fe117e9190f88"
     },
     {
       "path": "docs/qa/UAT-2026-12-17/proposed-sheet-changes.tsv",
-      "bytes": 15190,
-      "sha256": "41649f5258f67e7a93355838e1fec514202bbdaed9562926b7a32b47eea428cd"
+      "bytes": 15159,
+      "sha256": "8962261f04c7a0ba3587b9d2cbe875a1a4803144bc5e0dd60401ad1d583e6aa6"
     },
     {
       "path": "docs/qa/UAT-2026-12-17/recovery-sheet-changes.tsv",
-      "bytes": 4436,
-      "sha256": "8483423f777db28c07aade08eafef461e739d9274092af9b0649c6cbfa8ee54b"
+      "bytes": 4422,
+      "sha256": "0dbaaeefcc4752ad9a8b86efe79a8de6515491fedcab425f819333c2e8e7f163"
     },
     {
       "path": "docs/qa/UAT-2026-12-17/round2-sheet-changes.tsv",
-      "bytes": 19188,
-      "sha256": "843ea9e041cf77f916281b8cb4f3efb2351c4103fbedfd0b776117bebc26b6ee"
+      "bytes": 19124,
+      "sha256": "7d62b6680e656c425ee46df20a9068578bd1855c16903919595d0ddeb2e27208"
     },
     {
       "path": "docs/qa/UAT-2026-12-17/runners/cmp37-uat-safe.e2e-spec.ts",
@@ -634,8 +634,8 @@
     },
     {
       "path": "docs/qa/UAT-2026-12-17/signoff-sheet-changes.tsv",
-      "bytes": 3362,
-      "sha256": "99c46ffb7c3c067836b800028869e5b5c9e7d310d1a440b6f385a1fa31056dec"
+      "bytes": 3349,
+      "sha256": "7b2abd6572c3545bf93e4dc80fac31de533920c81ca324e49c1f1cb208226e78"
     },
     {
       "path": "docs/qa/UAT-2026-12-17/sources/Ho_so_nghiep_vu_Campus_Marketplace_v1.2.docx",
@@ -654,8 +654,8 @@
     },
     {
       "path": "tasks/AGENT_HANDOFF.md",
-      "bytes": 261451,
-      "sha256": "e89eea725aff26c0677f92eaabab467fa69c4659862bd521a0208a0b656fac7e"
+      "bytes": 264285,
+      "sha256": "34c383f6f0eea8883b06adb279b9f3a3d0186891f6e437f846be9c3f8704dac9"
     }
   ]
 }
