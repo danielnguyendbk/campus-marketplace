@@ -224,28 +224,33 @@ class InMemoryPostgresForRetention {
     }
 
     // PostLifecycleService.updatePostStatus (hide / activate / sold / close).
-    if (
-      normalized.startsWith('UPDATE "posts" p') &&
-      normalized.includes('SET "status" = $1')
-    ) {
-      const post = this.posts.get(String(params[1]));
-      if (!post) return { rows: [] };
-
-      post.status = String(params[0]) as FakePostRecord['status'];
-      post.updated_at = new Date();
-
-      const endedAtMatch = normalized.match(/"ended_at" = \$(\d+)/);
-      if (endedAtMatch) {
-        const value = params[Number(endedAtMatch[1]) - 1];
-        post.ended_at = value ? new Date(String(value)) : null;
+    if (normalized.startsWith('UPDATE "posts" p')) {
+      const setClause = normalized.split(' WHERE ')[0] ?? '';
+      if (/\bSET\b.*\bp\."/i.test(setClause)) {
+        throw new Error(
+          'PostgreSQL syntax error (42601): column target in UPDATE ... SET must not be table-qualified (DEF-001)',
+        );
       }
+      if (normalized.includes('SET "status" = $1')) {
+        const post = this.posts.get(String(params[1]));
+        if (!post) return { rows: [] };
 
-      const closeReasonMatch = normalized.match(/"close_reason" = \$(\d+)/);
-      if (closeReasonMatch) {
-        post.close_reason = (params[Number(closeReasonMatch[1]) - 1] as string) ?? null;
+        post.status = String(params[0]) as FakePostRecord['status'];
+        post.updated_at = new Date();
+
+        const endedAtMatch = normalized.match(/"ended_at" = \$(\d+)/);
+        if (endedAtMatch) {
+          const value = params[Number(endedAtMatch[1]) - 1];
+          post.ended_at = value ? new Date(String(value)) : null;
+        }
+
+        const closeReasonMatch = normalized.match(/"close_reason" = \$(\d+)/);
+        if (closeReasonMatch) {
+          post.close_reason = (params[Number(closeReasonMatch[1]) - 1] as string) ?? null;
+        }
+
+        return { rows: [post] };
       }
-
-      return { rows: [post] };
     }
 
     if (normalized.startsWith('INSERT INTO "conversations"')) {
@@ -857,6 +862,72 @@ describe('FR-12 / BR-11 Chat retention & cleanup (e2e)', () => {
       expect(soldRes.body.data.status).toBe('SOLD');
       expect(typeof soldRes.body.data.endedAt).toBe('string');
       await assertRetentionUnchanged('SOLD');
+    });
+
+    it('keeps expires_at computed from created_at after closing a post (CMP-42)', async () => {
+      const closablePost: FakePostRecord = {
+        id: randomUUID(),
+        owner_id: sellerUser.id,
+        post_type: 'SELL',
+        title: 'Bàn phím cơ (Close Retention)',
+        description: 'Bàn phím kiểm thử đóng tin không đổi TTL chat.',
+        category_id: 'ELECTRONICS',
+        province: 'Hà Nội',
+        status: 'ACTIVE',
+        close_reason: null,
+        ended_at: null,
+        created_at: new Date('2026-12-02T08:00:00Z'),
+        updated_at: new Date('2026-12-02T08:00:00Z'),
+      };
+      fakeDb.seedPost(closablePost);
+
+      const convRes = await request(app.getHttpServer())
+        .post('/api/v1/conversations')
+        .set('Authorization', `Bearer ${buyerToken}`)
+        .send({ postId: closablePost.id })
+        .expect(201);
+      const closeConvId = convRes.body.data.id as string;
+
+      const textRes = await request(app.getHttpServer())
+        .post(`/api/v1/conversations/${closeConvId}/messages`)
+        .set('Authorization', `Bearer ${buyerToken}`)
+        .send({ content: 'Tin nhắn còn hạn khi đóng tin' })
+        .expect(201);
+      const uploadRes = await request(app.getHttpServer())
+        .post(`/api/v1/conversations/${closeConvId}/attachments`)
+        .set('Authorization', `Bearer ${buyerToken}`)
+        .attach('file', Buffer.from('%PDF-1.7 CloseCheck'), 'close-check.pdf')
+        .expect(201);
+
+      const textExpiresAt = textRes.body.data.expiresAt as string;
+      const attachmentExpiresAt = uploadRes.body.data.expiresAt as string;
+      const attachmentFileExpiresAt = uploadRes.body.data.attachment.expiresAt as string;
+
+      const closeRes = await request(app.getHttpServer())
+        .post(`/api/v1/posts/${closablePost.id}/close`)
+        .set('Authorization', `Bearer ${sellerToken}`)
+        .send({ reason: 'Chủ tin chủ động đóng bài đăng' })
+        .expect(200);
+      expect(closeRes.body.data.status).toBe('CLOSED');
+      expect(typeof closeRes.body.data.endedAt).toBe('string');
+
+      const listRes = await request(app.getHttpServer())
+        .get(`/api/v1/conversations/${closeConvId}/messages?page=1&limit=100`)
+        .set('Authorization', `Bearer ${buyerToken}`)
+        .expect(200);
+      const listedText = listRes.body.data.find(
+        (m: { id: string }) => m.id === textRes.body.data.id,
+      );
+      const listedAttachment = listRes.body.data.find(
+        (m: { id: string }) => m.id === uploadRes.body.data.id,
+      );
+
+      expect(listedText.expiresAt).toBe(textExpiresAt);
+      expect(listedText.content).toBe('Tin nhắn còn hạn khi đóng tin');
+      expect(listedAttachment.expiresAt).toBe(attachmentExpiresAt);
+      expect(listedAttachment.attachment.expiresAt).toBe(attachmentFileExpiresAt);
+      expect(listedAttachment.attachment.status).toBe('ACTIVE');
+      expect(listedAttachment.attachment.downloadUrl).not.toBeNull();
     });
   });
 

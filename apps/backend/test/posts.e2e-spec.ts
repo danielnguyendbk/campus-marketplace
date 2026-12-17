@@ -389,6 +389,14 @@ class InMemoryPostgresForPosts {
     }
 
     if (normalized.startsWith('UPDATE "posts"')) {
+      // Guard against DEF-001 (CMP-42): PostgreSQL forbids table-qualified column targets in UPDATE ... SET.
+      const setClause = normalized.split(' WHERE ')[0] ?? '';
+      if (/\bSET\b.*\bp\."/i.test(setClause)) {
+        throw new Error(
+          'PostgreSQL syntax error (42601): column target in UPDATE ... SET must not be table-qualified (DEF-001)',
+        );
+      }
+
       const postId = String(params[1]);
       const post = this.posts.find((p) => p.id === postId);
       if (!post) return { rows: [] };
@@ -1275,9 +1283,31 @@ describe('CMP-9 SELL & CMP-10 BUY_REQUEST Post Creation (e2e)', () => {
         expect(res.body.success).toBe(true);
         expect(res.body.data.status).toBe('ACTIVE');
       });
+      it('AC9b (CMP-42): Owner can hide and reactivate a BUY_REQUEST post (ACTIVE -> HIDDEN -> ACTIVE)', async () => {
+        const hideBuyRes = await request(app.getHttpServer())
+          .post(`/api/v1/posts/${testBuyPostId}/hide`)
+          .set('Authorization', `Bearer ${approvedToken}`)
+          .expect(200);
+        expect(hideBuyRes.body.data.status).toBe('HIDDEN');
+
+        const activateBuyRes = await request(app.getHttpServer())
+          .post(`/api/v1/posts/${testBuyPostId}/activate`)
+          .set('Authorization', `Bearer ${approvedToken}`)
+          .expect(200);
+        expect(activateBuyRes.body.data.status).toBe('ACTIVE');
+      });
     });
 
     describe('POST /api/v1/posts/:id/sold', () => {
+      it('AC10a (CMP-42): Outsider receives 403 FORBIDDEN when attempting to mark another user SELL post as SOLD', async () => {
+        const res = await request(app.getHttpServer())
+          .post(`/api/v1/posts/${testSellPostId}/sold`)
+          .set('Authorization', `Bearer ${buyerToken}`)
+          .expect(403);
+
+        expect(res.body.error.code).toBe('FORBIDDEN');
+      });
+
       it('AC10: Reject marking BUY_REQUEST as SOLD (409 INVALID_POST_TYPE)', async () => {
         const res = await request(app.getHttpServer())
           .post(`/api/v1/posts/${testBuyPostId}/sold`)
@@ -1287,7 +1317,7 @@ describe('CMP-9 SELL & CMP-10 BUY_REQUEST Post Creation (e2e)', () => {
         expect(res.body.error.code).toBe('INVALID_POST_TYPE');
       });
 
-      it('AC11: Owner marks SELL post as SOLD successfully (ACTIVE -> SOLD)', async () => {
+      it('AC11: Owner marks SELL post as SOLD successfully (ACTIVE -> SOLD), sets endedAt, and removes it from search/feed', async () => {
         const res = await request(app.getHttpServer())
           .post(`/api/v1/posts/${testSellPostId}/sold`)
           .set('Authorization', `Bearer ${approvedToken}`)
@@ -1295,7 +1325,17 @@ describe('CMP-9 SELL & CMP-10 BUY_REQUEST Post Creation (e2e)', () => {
 
         expect(res.body.success).toBe(true);
         expect(res.body.data.status).toBe('SOLD');
-        expect(res.body.data.endedAt).toBeDefined();
+        expect(typeof res.body.data.endedAt).toBe('string');
+        expect(Number.isFinite(Date.parse(res.body.data.endedAt))).toBe(true);
+
+        const searchAfterSold = await request(app.getHttpServer())
+          .get('/api/v1/posts')
+          .query({ q: 'Bàn học sinh viên gấp gọn gỗ cao su' })
+          .set('Authorization', `Bearer ${buyerToken}`)
+          .expect(200);
+        expect(
+          searchAfterSold.body.data.some((p: { id: string }) => p.id === testSellPostId),
+        ).toBe(false);
       });
 
       it('AC12: Calling sold on an already SOLD post returns 409 POST_ALREADY_SOLD', async () => {
@@ -1324,9 +1364,38 @@ describe('CMP-9 SELL & CMP-10 BUY_REQUEST Post Creation (e2e)', () => {
 
         expect(res.body.error.code).toBe('POST_TERMINATED');
       });
+      it('AC14b (CMP-42): Terminal state: SOLD post cannot be closed (409 POST_TERMINATED)', async () => {
+        const res = await request(app.getHttpServer())
+          .post(`/api/v1/posts/${testSellPostId}/close`)
+          .set('Authorization', `Bearer ${approvedToken}`)
+          .send({ reason: 'Thử đóng tin đã bán' })
+          .expect(409);
+
+        expect(res.body.error.code).toBe('POST_TERMINATED');
+      });
     });
 
     describe('POST /api/v1/posts/:id/close', () => {
+      it('AC15a (CMP-42): Outsider receives 403 FORBIDDEN when attempting to close another user post', async () => {
+        const res = await request(app.getHttpServer())
+          .post(`/api/v1/posts/${testBuyPostId}/close`)
+          .set('Authorization', `Bearer ${buyerToken}`)
+          .send({ reason: 'Người ngoài đóng hộ' })
+          .expect(403);
+
+        expect(res.body.error.code).toBe('FORBIDDEN');
+      });
+
+      it('AC15b (CMP-42): Reject reason exceeding 100 characters with 400 VALIDATION_FAILED', async () => {
+        const res = await request(app.getHttpServer())
+          .post(`/api/v1/posts/${testBuyPostId}/close`)
+          .set('Authorization', `Bearer ${approvedToken}`)
+          .send({ reason: 'a'.repeat(101) })
+          .expect(400);
+
+        expect(res.body.error.code).toBe('VALIDATION_FAILED');
+      });
+
       it('AC15: Owner closes BUY_REQUEST post successfully with reason', async () => {
         const res = await request(app.getHttpServer())
           .post(`/api/v1/posts/${testBuyPostId}/close`)
@@ -1360,13 +1429,46 @@ describe('CMP-9 SELL & CMP-10 BUY_REQUEST Post Creation (e2e)', () => {
         expect(res.body.error.code).toBe('POST_ALREADY_CLOSED');
       });
 
-      it('AC18: Terminal state: CLOSED post cannot be reactivated (409 POST_TERMINATED)', async () => {
-        const res = await request(app.getHttpServer())
+      it('AC18: Terminal state: CLOSED post cannot be reactivated or hidden (409 POST_TERMINATED)', async () => {
+        const activateRes = await request(app.getHttpServer())
           .post(`/api/v1/posts/${testBuyPostId}/activate`)
           .set('Authorization', `Bearer ${approvedToken}`)
           .expect(409);
+        expect(activateRes.body.error.code).toBe('POST_TERMINATED');
 
-        expect(res.body.error.code).toBe('POST_TERMINATED');
+        const hideRes = await request(app.getHttpServer())
+          .post(`/api/v1/posts/${testBuyPostId}/hide`)
+          .set('Authorization', `Bearer ${approvedToken}`)
+          .expect(409);
+        expect(hideRes.body.error.code).toBe('POST_TERMINATED');
+      });
+
+      it('AC18b (CMP-42): Terminal state: CLOSED SELL post cannot be marked SOLD (409 POST_TERMINATED)', async () => {
+        const closedSellRes = await request(app.getHttpServer())
+          .post('/api/v1/posts')
+          .set('Authorization', `Bearer ${approvedToken}`)
+          .field('postType', 'SELL')
+          .field('title', 'Quạt mini sinh viên')
+          .field('description', 'Quạt chạy êm')
+          .field('categoryId', 'APPLIANCES')
+          .field('province', 'TP. Hồ Chí Minh')
+          .field('price', '70000')
+          .field('condition', 'LIKE_NEW')
+          .attach('images', Buffer.from('FAKE_BYTES'), 'fan.jpg')
+          .expect(201);
+        const closedSellId = closedSellRes.body.data.id as string;
+
+        await request(app.getHttpServer())
+          .post(`/api/v1/posts/${closedSellId}/close`)
+          .set('Authorization', `Bearer ${approvedToken}`)
+          .send({ reason: 'Không còn nhu cầu bán' })
+          .expect(200);
+
+        const soldRes = await request(app.getHttpServer())
+          .post(`/api/v1/posts/${closedSellId}/sold`)
+          .set('Authorization', `Bearer ${approvedToken}`)
+          .expect(409);
+        expect(soldRes.body.error.code).toBe('POST_TERMINATED');
       });
 
       it('AC19: Strict envelope check for PostResponse on lifecycle transitions', async () => {
