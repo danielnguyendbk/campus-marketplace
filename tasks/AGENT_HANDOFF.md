@@ -96,6 +96,28 @@ Tài liệu này là kênh bàn giao trạng thái công việc giữa các AI A
 
 ---
 
+### Cập nhật Backend Tests — Hoàn thiện Regression Tests & SQL Guard cho `CMP-42` / `DEF-001` (2026-12-17)
+
+- **Người thực hiện:** Quốc Huy (BE2) / AI Agent (theo kế hoạch `cmp42_def001_completion_plan.md`, bổ trợ PR #29 `ab456d4` đã merge).
+- **Branch:** `test/be-cmp42-def001-regression` (tạo từ `origin/develop` tại `5838e92`, chỉ tác động `apps/backend/` và `tasks/AGENT_HANDOFF.md`, không đổi phạm vi MVP hay schema DB).
+- **Nội dung đã triển khai:**
+  1. **Unit Tests (`apps/backend/src/modules/posts/post-lifecycle.service.spec.ts`):**
+     - Bổ sung kiểm tra mở lại bài `BUY_REQUEST` từ `HIDDEN -> ACTIVE` (ghi `POST_ACTIVATE` với `postType: 'BUY_REQUEST'`).
+     - Bổ sung kiểm tra đóng bài `BUY_REQUEST` kèm `reason` hợp lệ (`ACTIVE -> CLOSED`, `endedAt` + `closeReason` + audit `POST_CLOSE`).
+     - Bổ sung kiểm tra quyền chủ sở hữu (`403 ForbiddenException`) và không tồn tại (`404 NotFoundException`) cho cả `markPostSold` và `closePost`.
+  2. **E2E Tests & PostgreSQL SQL Guard (`apps/backend/test/posts.e2e-spec.ts`):**
+     - Thêm SQL guard trong `InMemoryPostgresForPosts` chặn cú pháp `UPDATE "posts" ... SET p."..."` để lỗi `DEF-001` không thể tái phát âm thầm trên mock DB.
+     - Bổ sung luồng `BUY_REQUEST` (`ACTIVE -> HIDDEN -> ACTIVE`), kiểm tra outsider `403 FORBIDDEN` cho `POST /posts/:id/sold` và `POST /posts/:id/close`, kiểm tra `reason > 100` ký tự (`400 VALIDATION_FAILED`), xác nhận tin `SOLD` có `endedAt` và biến mất khỏi `GET /api/v1/posts`, cùng ma trận trạng thái kết thúc (`SOLD -> close`, `CLOSED -> hide`, `CLOSED -> sold` đều `409 POST_TERMINATED`).
+  3. **Chat Retention E2E (`apps/backend/test/chat-retention.e2e-spec.ts`):**
+     - Thêm SQL guard chặn `SET p."..."` trong `InMemoryPostgresForRetention` và bổ sung ca AC4 cho `POST /posts/:id/close` xác nhận `expires_at` của cả tin nhắn text và tệp đính kèm giữ nguyên theo `created_at` (không đổi theo `post.endedAt`).
+- **Kiểm chứng (DoD):**
+  - Backend Unit (`post.repository.spec.ts`, `post-lifecycle.service.spec.ts`): **PASS 33/33 tests** (2/2 suites).
+  - Backend E2E (`posts.e2e-spec.ts`, `chat-retention.e2e-spec.ts`): **PASS 52/52 tests** (2/2 suites).
+  - `pnpm typecheck`: **PASS**; `pnpm lint`: **PASS** (0 warnings/0 errors); `pnpm build`: **PASS**.
+- **Trạng thái bàn giao:** Chờ merge PR liên kết với Jira `CMP-42`, phối hợp Thạch (FE) kiểm UI 4 thao tác trên môi trường FE–BE–DB UAT cô lập (`campus-marketplace-uat`), bổ sung link `UAT-EV-003`/`UAT-EV-007` + minh chứng retest vào `Evidence_Log`, sau đó chuyển Phú (BA) retest độc lập và chờ PM xác nhận trước khi `Closed`.
+
+---
+
 ### Cập nhật Full-stack (Contract + Backend + Frontend) — Sửa `GAP-06` (`SUP-07`: Admin xem/tải chứng cứ báo cáo) & Chuẩn hóa Responsive Toàn bộ Frontend (2026-12-17)
 
 - **Người thực hiện:** Huy / AI Agent (theo kế hoạch đã duyệt `gap06_admin_evidence_and_responsive_plan.md`).

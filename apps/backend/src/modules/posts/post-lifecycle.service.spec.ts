@@ -133,6 +133,43 @@ describe('PostLifecycleService', () => {
       expect(result.status).toBe('HIDDEN');
     });
 
+    it('successfully activates a HIDDEN BUY_REQUEST post for the owner (CMP-42)', async () => {
+      const hiddenBuyRequest = {
+        ...mockActiveSellPostDetail,
+        post: {
+          ...mockActiveSellPostDetail.post,
+          id: 'post-buy-1',
+          post_type: 'BUY_REQUEST',
+          status: 'HIDDEN',
+        },
+      };
+      mockPostRepository.findPostDetailById
+        .mockResolvedValueOnce(hiddenBuyRequest)
+        .mockResolvedValueOnce({
+          ...hiddenBuyRequest,
+          post: { ...hiddenBuyRequest.post, status: 'ACTIVE' },
+        });
+      mockPostRepository.updatePostStatus.mockResolvedValueOnce({});
+
+      const result = await service.activatePost('post-buy-1', ownerUser);
+
+      expect(mockPostRepository.updatePostStatus).toHaveBeenCalledWith('post-buy-1', 'ACTIVE');
+      expect(mockPostRepository.insertStatusAuditLog).toHaveBeenCalledWith(
+        expect.objectContaining({
+          actorId: 'user-owner',
+          action: 'POST_ACTIVATE',
+          postId: 'post-buy-1',
+          details: expect.objectContaining({
+            previousStatus: 'HIDDEN',
+            newStatus: 'ACTIVE',
+            postType: 'BUY_REQUEST',
+          }),
+        }),
+        undefined,
+      );
+      expect(result.status).toBe('ACTIVE');
+    });
+
     it('throws NotFoundException when post does not exist', async () => {
       mockPostRepository.findPostDetailById.mockResolvedValueOnce(null);
 
@@ -187,6 +224,43 @@ describe('PostLifecycleService', () => {
           action: 'POST_ACTIVATE',
           postId: 'post-1',
           details: expect.objectContaining({ previousStatus: 'HIDDEN', newStatus: 'ACTIVE' }),
+        }),
+        undefined,
+      );
+      expect(result.status).toBe('ACTIVE');
+    });
+
+    it('successfully activates a HIDDEN BUY_REQUEST post for the owner (CMP-42)', async () => {
+      const hiddenBuyRequest = {
+        ...mockActiveSellPostDetail,
+        post: {
+          ...mockActiveSellPostDetail.post,
+          id: 'post-buy-1',
+          post_type: 'BUY_REQUEST',
+          status: 'HIDDEN',
+        },
+      };
+      mockPostRepository.findPostDetailById
+        .mockResolvedValueOnce(hiddenBuyRequest)
+        .mockResolvedValueOnce({
+          ...hiddenBuyRequest,
+          post: { ...hiddenBuyRequest.post, status: 'ACTIVE' },
+        });
+      mockPostRepository.updatePostStatus.mockResolvedValueOnce({});
+
+      const result = await service.activatePost('post-buy-1', ownerUser);
+
+      expect(mockPostRepository.updatePostStatus).toHaveBeenCalledWith('post-buy-1', 'ACTIVE');
+      expect(mockPostRepository.insertStatusAuditLog).toHaveBeenCalledWith(
+        expect.objectContaining({
+          actorId: 'user-owner',
+          action: 'POST_ACTIVATE',
+          postId: 'post-buy-1',
+          details: expect.objectContaining({
+            previousStatus: 'HIDDEN',
+            newStatus: 'ACTIVE',
+            postType: 'BUY_REQUEST',
+          }),
         }),
         undefined,
       );
@@ -285,6 +359,25 @@ describe('PostLifecycleService', () => {
       expect(result.status).toBe('SOLD');
     });
 
+    it('throws NotFoundException when post does not exist', async () => {
+      mockPostRepository.findPostDetailById.mockResolvedValueOnce(null);
+
+      await expect(service.markPostSold('non-existent', ownerUser)).rejects.toThrow(
+        NotFoundException,
+      );
+      expect(mockPostRepository.updatePostStatus).not.toHaveBeenCalled();
+    });
+
+    it('throws ForbiddenException when caller is not the owner or admin (CMP-42)', async () => {
+      mockPostRepository.findPostDetailById.mockResolvedValueOnce(mockActiveSellPostDetail);
+
+      await expect(service.markPostSold('post-1', strangerUser)).rejects.toThrow(
+        ForbiddenException,
+      );
+      expect(mockPostRepository.updatePostStatus).not.toHaveBeenCalled();
+      expect(mockPostRepository.insertStatusAuditLog).not.toHaveBeenCalled();
+    });
+
     it('throws ConflictException when post is a BUY_REQUEST', async () => {
       mockPostRepository.findPostDetailById.mockResolvedValueOnce({
         ...mockActiveSellPostDetail,
@@ -361,6 +454,78 @@ describe('PostLifecycleService', () => {
       );
       expect(result.status).toBe('CLOSED');
       expect(result.closeReason).toBe('Đã tìm được người mua ngoài đời');
+    });
+
+    it('successfully closes an ACTIVE BUY_REQUEST post with valid reason (CMP-42)', async () => {
+      const buyRequestDetail = {
+        ...mockActiveSellPostDetail,
+        post: {
+          ...mockActiveSellPostDetail.post,
+          id: 'post-buy-2',
+          post_type: 'BUY_REQUEST',
+          status: 'ACTIVE',
+        },
+      };
+      mockPostRepository.findPostDetailById
+        .mockResolvedValueOnce(buyRequestDetail)
+        .mockResolvedValueOnce({
+          ...buyRequestDetail,
+          post: {
+            ...buyRequestDetail.post,
+            status: 'CLOSED',
+            close_reason: 'Đã mua được giáo trình cần tìm',
+            ended_at: new Date(),
+          },
+        });
+      mockPostRepository.updatePostStatus.mockResolvedValueOnce({});
+
+      const result = await service.closePost('post-buy-2', ownerUser, {
+        reason: 'Đã mua được giáo trình cần tìm',
+      });
+
+      expect(mockPostRepository.updatePostStatus).toHaveBeenCalledWith(
+        'post-buy-2',
+        'CLOSED',
+        expect.objectContaining({
+          closeReason: 'Đã mua được giáo trình cần tìm',
+          endedAt: expect.any(Date),
+        }),
+      );
+      expect(mockPostRepository.insertStatusAuditLog).toHaveBeenCalledWith(
+        expect.objectContaining({
+          actorId: 'user-owner',
+          action: 'POST_CLOSE',
+          postId: 'post-buy-2',
+          details: expect.objectContaining({
+            previousStatus: 'ACTIVE',
+            newStatus: 'CLOSED',
+            postType: 'BUY_REQUEST',
+            reason: 'Đã mua được giáo trình cần tìm',
+          }),
+        }),
+        undefined,
+      );
+      expect(result.status).toBe('CLOSED');
+      expect(result.endedAt).toBeDefined();
+    });
+
+    it('throws NotFoundException when post does not exist', async () => {
+      mockPostRepository.findPostDetailById.mockResolvedValueOnce(null);
+
+      await expect(
+        service.closePost('non-existent', ownerUser, { reason: 'Lý do hợp lệ' }),
+      ).rejects.toThrow(NotFoundException);
+      expect(mockPostRepository.updatePostStatus).not.toHaveBeenCalled();
+    });
+
+    it('throws ForbiddenException when caller is not the owner or admin (CMP-42)', async () => {
+      mockPostRepository.findPostDetailById.mockResolvedValueOnce(mockActiveSellPostDetail);
+
+      await expect(
+        service.closePost('post-1', strangerUser, { reason: 'Người ngoài đóng hộ' }),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockPostRepository.updatePostStatus).not.toHaveBeenCalled();
+      expect(mockPostRepository.insertStatusAuditLog).not.toHaveBeenCalled();
     });
 
     it('throws BadRequestException when reason is empty or only whitespace', async () => {
