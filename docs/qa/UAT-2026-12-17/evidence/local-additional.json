@@ -1,0 +1,133 @@
+{
+  "sha": "5838e92",
+  "environment": "local dedicated PostgreSQL :55437; API :3305",
+  "rows": [
+    {
+      "id": "SUP-07",
+      "step": "JSON response",
+      "expected": 200,
+      "actual": 200,
+      "status": "Pass",
+      "at": "2026-12-17T16:11:47.798Z"
+    },
+    {
+      "id": "SUP-05",
+      "step": "type immutable",
+      "expected": 400,
+      "actual": 400,
+      "status": "Pass",
+      "at": "2026-12-17T16:11:47.800Z"
+    },
+    {
+      "id": "AT-10",
+      "step": "feed items shape",
+      "expected": "array",
+      "actual": "object",
+      "status": "Pass",
+      "at": "2026-12-17T16:11:47.804Z"
+    },
+    {
+      "id": "AT-10",
+      "step": "only ACTIVE APPROVED in feed",
+      "expected": "all valid",
+      "actual": {
+        "count": 14,
+        "invalid": []
+      },
+      "status": "Pass",
+      "at": "2026-12-17T16:11:47.808Z"
+    },
+    {
+      "id": "SUP-02",
+      "step": "other owner read denied",
+      "expected": 403,
+      "actual": 403,
+      "status": "Pass",
+      "at": "2026-12-17T16:11:47.813Z"
+    },
+    {
+      "id": "SUP-02",
+      "step": "mark read persisted",
+      "expected": true,
+      "actual": {
+        "status": 200,
+        "is_read": true
+      },
+      "status": "Pass",
+      "at": "2026-12-17T16:11:47.816Z"
+    },
+    {
+      "id": "SUP-01",
+      "step": "audit business actions",
+      "expected": "post/report/verification actions",
+      "actual": [
+        {
+          "action": "ADMIN_DISMISS_REPORT"
+        },
+        {
+          "action": "ADMIN_EARLY_RESOLVE_REPORT"
+        },
+        {
+          "action": "APPROVE_VERIFICATION"
+        },
+        {
+          "action": "POST_ACTIVATE"
+        },
+        {
+          "action": "POST_CLOSE"
+        },
+        {
+          "action": "POST_HIDE"
+        },
+        {
+          "action": "POST_MARK_SOLD"
+        },
+        {
+          "action": "REJECT_VERIFICATION"
+        },
+        {
+          "action": "REPORT_CREATED"
+        },
+        {
+          "action": "REPORT_NO_RESPONSE_TIMEOUT"
+        },
+        {
+          "action": "REPORT_SELLER_RESPONDED"
+        },
+        {
+          "action": "REPUTATION_DEDUCTED"
+        },
+        {
+          "action": "VIEW_REPORT_EVIDENCE"
+        }
+      ],
+      "status": "Pass",
+      "at": "2026-12-17T16:11:47.817Z"
+    },
+    {
+      "id": "SUP-05",
+      "step": "UI data persistence values",
+      "expected": "SELL 135000 and BUY 180000",
+      "actual": [
+        {
+          "id": "4aab60b5-5ec6-4801-a2b5-67bdff58d0c8",
+          "title": "UAT UI SELL 1712 edited",
+          "status": "SOLD",
+          "ended_at": "2026-12-17T16:03:51.196Z",
+          "price": "135000.00",
+          "budget_max": null
+        },
+        {
+          "id": "80595cf5-aeed-45fd-ac4b-8a14995223d6",
+          "title": "UAT UI BUY 1712 edited",
+          "status": "CLOSED",
+          "ended_at": "2026-12-17T16:04:52.464Z",
+          "price": null,
+          "budget_max": "180000.00"
+        }
+      ],
+      "status": "Pass",
+      "at": "2026-12-17T16:11:47.818Z"
+    }
+  ]
+}

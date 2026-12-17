@@ -1,0 +1,114 @@
+{
+  "sha": "5838e92",
+  "environment": "dedicated PostgreSQL :55437, storage /tmp/campus-uat-20261217; cron disabled, jobs invoked explicitly",
+  "rows": [
+    {
+      "id": "AT-08",
+      "step": "deadline reports",
+      "expected": "3 NO_RESPONSE unresolved",
+      "actual": {
+        "summary": {
+          "skippedDueToLock": false,
+          "reportsMarkedNoResponse": 3
+        },
+        "reports": [
+          {
+            "id": "f750e34f-c249-4f5e-a4e0-aba652aa423a",
+            "status": "NO_RESPONSE",
+            "resolved_at": null
+          },
+          {
+            "id": "802ba863-f53e-440f-b1d6-2a04473ee0cd",
+            "status": "NO_RESPONSE",
+            "resolved_at": null
+          },
+          {
+            "id": "7da80bcb-0024-46a8-8be5-a4d5a0a84e96",
+            "status": "NO_RESPONSE",
+            "resolved_at": null
+          }
+        ]
+      },
+      "status": "Pass",
+      "at": "2026-12-17T16:08:15.321Z"
+    },
+    {
+      "id": "AT-08",
+      "step": "reputation -0.1",
+      "expected": "4.9",
+      "actual": {
+        "reputation_score": "4.9",
+        "summary": {
+          "skippedDueToLock": false,
+          "thresholdK": 3,
+          "sellersEvaluated": 1,
+          "eventsCreated": 1,
+          "reportsLinked": 3,
+          "cyclesSkippedIdempotent": 0,
+          "hasMoreCandidates": false
+        }
+      },
+      "status": "Pass",
+      "at": "2026-12-17T16:08:15.325Z"
+    },
+    {
+      "id": "AT-08",
+      "step": "replay idempotent",
+      "expected": 1,
+      "actual": 1,
+      "status": "Pass",
+      "at": "2026-12-17T16:08:15.339Z"
+    },
+    {
+      "id": "SUP-04",
+      "step": "SYSTEM deadline audit",
+      "expected": "3 SYSTEM with null actor",
+      "actual": [
+        {
+          "actor_type": "SYSTEM",
+          "actor_id": null,
+          "action": "REPORT_NO_RESPONSE_TIMEOUT"
+        },
+        {
+          "actor_type": "SYSTEM",
+          "actor_id": null,
+          "action": "REPORT_NO_RESPONSE_TIMEOUT"
+        },
+        {
+          "actor_type": "SYSTEM",
+          "actor_id": null,
+          "action": "REPORT_NO_RESPONSE_TIMEOUT"
+        },
+        {
+          "actor_type": "SYSTEM",
+          "actor_id": null,
+          "action": "REPUTATION_DEDUCTED"
+        }
+      ],
+      "status": "Pass",
+      "at": "2026-12-17T16:08:15.339Z"
+    },
+    {
+      "id": "AT-09",
+      "step": "cleanup expired chat attachment",
+      "expected": "DELETED + local file absent",
+      "actual": {
+        "summary": {
+          "skippedDueToLock": false,
+          "expiredAttachmentsMarked": 1,
+          "attachmentsDeleted": 1,
+          "expiredMessagesScrubbed": 0,
+          "expiredOtpsDeleted": 0
+        },
+        "attachments": [
+          {
+            "id": "a60dd254-79fa-47d2-bdd1-27c30770bbd7",
+            "status": "DELETED"
+          }
+        ]
+      },
+      "status": "Pass",
+      "at": "2026-12-17T16:08:15.351Z"
+    }
+  ]
+}

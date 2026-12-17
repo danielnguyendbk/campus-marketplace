@@ -1,0 +1,16 @@
+PASS src/modules/reports/services/report-evidence-storage.service.spec.ts
+[Nest] 435  - 12/17/2026, 10:57:31 PM    WARN [ReportEvidenceStorageService] Blocked non-report evidence deletion key: attachments/conv-1/chat.pdf
+[Nest] 435  - 12/17/2026, 10:57:31 PM    WARN [ReportEvidenceStorageService] Blocked non-report evidence deletion key: posts/post-1/0.jpg
+[Nest] 435  - 12/17/2026, 10:57:31 PM    WARN [ReportEvidenceStorageService] Blocked non-report evidence deletion key: evidences/user-1/card.jpg
+[Nest] 435  - 12/17/2026, 10:57:31 PM    WARN [ReportEvidenceStorageService] Blocked non-report evidence deletion key: student-cards/user-1/card.jpg
+[Nest] 435  - 12/17/2026, 10:57:31 PM    WARN [ReportEvidenceStorageService] Blocked unsafe report evidence deletion path: report-evidences/../attachments/x.pdf
+[Nest] 435  - 12/17/2026, 10:57:31 PM    WARN [ReportEvidenceStorageService] Blocked report evidence read outside report prefix (rep-1): report-evidences/rep-2/proof.png
+[Nest] 435  - 12/17/2026, 10:57:31 PM    WARN [ReportEvidenceStorageService] Blocked unsafe report evidence read path (rep-1): report-evidences/rep-1/../rep-2/proof.png
+[Nest] 435  - 12/17/2026, 10:57:31 PM    WARN [ReportEvidenceStorageService] Blocked report evidence read outside report prefix (rep-1): attachments/conv-1/chat.pdf
+PASS src/modules/admin/admin-reports.service.spec.ts
+
+Test Suites: 2 passed, 2 total
+Tests:       17 passed, 17 total
+Snapshots:   0 total
+Time:        2.827 s
+Ran all test suites matching /src\/modules\/admin\/admin-reports.service.spec.ts|src\/modules\/reports\/services\/report-evidence-storage.service.spec.ts/i.

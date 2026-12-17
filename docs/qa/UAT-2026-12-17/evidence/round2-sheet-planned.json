@@ -1,0 +1,380 @@
+[
+  {
+    "tab": "Evidence_Log",
+    "cell": "A32",
+    "old": "",
+    "new": "UAT-LOCAL-20261217-02"
+  },
+  {
+    "tab": "Evidence_Log",
+    "cell": "B32",
+    "old": "",
+    "new": "Regression local / đối chứng AT-01/02/03/08/10/11/13; SUP-01/02/03/04/06/07; GAP-09; G5-08"
+  },
+  {
+    "tab": "Evidence_Log",
+    "cell": "C32",
+    "old": "",
+    "new": "52 checks live bổ sung Pass (OTP/feed/matching/MIME, audit/recipient/SYSTEM, K5, superseded/reject UI, phân trang và điều hướng UI). E2E238/238 Pass + CMP37 an toàn6Pass/1cleanupSkip. Bổ sung cho101 checks live vòng1; không cộng trùng39E2E cũ. Đủ evidence kỹ thuật phạm vi13AT+7SUP để Closed GAP09. G508 còn BA xác nhận, không ký hộ."
+  },
+  {
+    "tab": "Evidence_Log",
+    "cell": "D32",
+    "old": "",
+    "new": "17/12/2026"
+  },
+  {
+    "tab": "Evidence_Log",
+    "cell": "E32",
+    "old": "",
+    "new": "5838e9297e6dd662688ad8543cc9bab47b2c5c16 / PostgreSQL local127.0.0.1:55437 campus_uat_20261217 / BE3305 FE3301 SMTP3325 storage/tmp riêng"
+  },
+  {
+    "tab": "Evidence_Log",
+    "cell": "F32",
+    "old": "",
+    "new": "docs/qa/UAT-2026-12-17/REPORT.md ; evidence/round2-*.json ; evidence/regression-e2e-round2.txt ; evidence/regression-cmp37-safe-round2.txt"
+  },
+  {
+    "tab": "Evidence_Log",
+    "cell": "G32",
+    "old": "",
+    "new": "Chỉ local, chưa publish artifact. CMP37 bỏ DROP SCHEMA và skip đúng1ca cleanup theo AGENTS; giữ6 assertions nghiệp vụ. MIME byte fixture không xác nhận decode mọi định dạng. Không BA/PM sign-off. Attempt harnessFail giữ nguyên."
+  },
+  {
+    "tab": "Evidence_Log",
+    "cell": "H32",
+    "old": "",
+    "new": "Đã thực chạy; technical regression Pass trong phạm vi ghi rõ"
+  },
+  {
+    "tab": "UAT_Plan",
+    "cell": "O5",
+    "old": "Thực chạy DB UAT thật + SMTP catcher: email @gmail.com bị chặn 400; request-otp=200 (gửi OTP 6 số qua SmtpMailService); verify OTP sai=400, OTP đúng=200; register=201 (PENDING); POST /me/evidence=201 (PNG lưu storage/uat-private); GET /me/verification=200 (PENDING, ẩn cardImageUrl).",
+    "new": "Thực chạy DB UAT thật + SMTP catcher: email @gmail.com bị chặn 400; request-otp=200 (gửi OTP 6 số qua SmtpMailService); verify OTP sai=400, OTP đúng=200; register=201 (PENDING); POST /me/evidence=201 (PNG lưu storage/uat-private); GET /me/verification=200 (PENDING, ẩn cardImageUrl). | [LOCAL round2 17/12/2026 5838e92] OTP hết hạn400; ticket lần đầu201, replay409, chỉ1account. UAT-LOCAL-20261217-02"
+  },
+  {
+    "tab": "UAT_Plan",
+    "cell": "P5",
+    "old": "46373.0",
+    "new": "17/12/2026"
+  },
+  {
+    "tab": "UAT_Plan",
+    "cell": "Q5",
+    "old": "develop@639d48e (campus-marketplace-uat)",
+    "new": "5838e92 / PostgreSQL LOCAL campus_uat_20261217:55437 / FE3301 BE3305 storage/tmp"
+  },
+  {
+    "tab": "UAT_Plan",
+    "cell": "S5",
+    "old": "UAT-EV-002",
+    "new": "UAT-EV-002; UAT-LOCAL-20261217-02"
+  },
+  {
+    "tab": "UAT_Plan",
+    "cell": "O6",
+    "old": "Admin PATCH /admin/verifications/:id APPROVED=200; user đăng nhập lại có status APPROVED; PATCH /me/preferences=200; GET /feed=200 (10 bài); POST /posts SELL kèm ảnh PNG=201; GET /posts/:id=200 (trả URL ảnh public, ẩn SĐT người bán).",
+    "new": "Admin PATCH /admin/verifications/:id APPROVED=200; user đăng nhập lại có status APPROVED; PATCH /me/preferences=200; GET /feed=200 (10 bài); POST /posts SELL kèm ảnh PNG=201; GET /posts/:id=200 (trả URL ảnh public, ẩn SĐT người bán). | [LOCAL round2 17/12/2026 5838e92] Feed fixture có đúng nhãn sở thích danh mục và keyword. UAT-LOCAL-20261217-02"
+  },
+  {
+    "tab": "UAT_Plan",
+    "cell": "P6",
+    "old": "46373.0",
+    "new": "17/12/2026"
+  },
+  {
+    "tab": "UAT_Plan",
+    "cell": "Q6",
+    "old": "develop@639d48e (campus-marketplace-uat)",
+    "new": "5838e92 / PostgreSQL LOCAL campus_uat_20261217:55437 / FE3301 BE3305 storage/tmp"
+  },
+  {
+    "tab": "UAT_Plan",
+    "cell": "S6",
+    "old": "UAT-EV-002",
+    "new": "UAT-EV-002; UAT-LOCAL-20261217-02"
+  },
+  {
+    "tab": "UAT_Plan",
+    "cell": "O7",
+    "old": "Guest GET /feed=401, GET /posts=401; PENDING GET /feed=200 (2 tin, không lộ matchedReasons/SĐT), bị chặn 403 trên search/detail/reveal-phone/chat/report/createPost; WS /ws trả ACCOUNT_NOT_VERIFIED.",
+    "new": "Guest GET /feed=401, GET /posts=401; PENDING GET /feed=200 (2 tin, không lộ matchedReasons/SĐT), bị chặn 403 trên search/detail/reveal-phone/chat/report/createPost; WS /ws trả ACCOUNT_NOT_VERIFIED. | [LOCAL round2 17/12/2026 5838e92] PendingFeed mỗiitem đúng5key theo contract. UAT-LOCAL-20261217-02"
+  },
+  {
+    "tab": "UAT_Plan",
+    "cell": "P7",
+    "old": "46371.0",
+    "new": "17/12/2026"
+  },
+  {
+    "tab": "UAT_Plan",
+    "cell": "Q7",
+    "old": "develop@ab456d4 (campus-marketplace-uat)",
+    "new": "5838e92 / PostgreSQL LOCAL campus_uat_20261217:55437 / FE3301 BE3305 storage/tmp"
+  },
+  {
+    "tab": "UAT_Plan",
+    "cell": "S7",
+    "old": "EV-19",
+    "new": "EV-19; UAT-LOCAL-20261217-02"
+  },
+  {
+    "tab": "UAT_Plan",
+    "cell": "O12",
+    "old": "Seller C (cô lập, K=3): ReportDeadlineJob chuyển 3 report quá hạn → NO_RESPONSE (resolved_at=null, resolved_by=null, no_response_count=3, không tự kết luận lỗi); ReputationEvaluationJob lần 1 trừ 5.0→4.9 (tạo 1 ReputationEvent delta=-0.1, hiển thị 4.9 trên GET /posts/:id); chạy lại lần 2 không trừ trùng (vẫn 4.9, 1 event); test sàn 0.1 + 6 report NO_RESPONSE → 0.1→0.0 (-0.1) rồi 0.0→0.0 (0.0), không âm và verification_status vẫn APPROVED.",
+    "new": "Seller C (cô lập, K=3): ReportDeadlineJob chuyển 3 report quá hạn → NO_RESPONSE (resolved_at=null, resolved_by=null, no_response_count=3, không tự kết luận lỗi); ReputationEvaluationJob lần 1 trừ 5.0→4.9 (tạo 1 ReputationEvent delta=-0.1, hiển thị 4.9 trên GET /posts/:id); chạy lại lần 2 không trừ trùng (vẫn 4.9, 1 event); test sàn 0.1 + 6 report NO_RESPONSE → 0.1→0.0 (-0.1) rồi 0.0→0.0 (0.0), không âm và verification_status vẫn APPROVED. | [LOCAL round2 17/12/2026 5838e92] Job với K5:5NO_RESPONSE,5→4.9,replay1event; đãkhôiphục Kcũ. UAT-LOCAL-20261217-02"
+  },
+  {
+    "tab": "UAT_Plan",
+    "cell": "P12",
+    "old": "46372.0",
+    "new": "17/12/2026"
+  },
+  {
+    "tab": "UAT_Plan",
+    "cell": "Q12",
+    "old": "develop@efb0560 (campus-marketplace-uat)",
+    "new": "5838e92 / PostgreSQL LOCAL campus_uat_20261217:55437 / FE3301 BE3305 storage/tmp"
+  },
+  {
+    "tab": "UAT_Plan",
+    "cell": "S12",
+    "old": "EV-20; UAT-LOCAL-20261217-01 (local; giới hạn từng bước tại REPORT.md)",
+    "new": "EV-20; UAT-LOCAL-20261217-01 (local; giới hạn từng bước tại REPORT.md); UAT-LOCAL-20261217-02"
+  },
+  {
+    "tab": "UAT_Plan",
+    "cell": "O14",
+    "old": "User APPROVED mới chưa khai báo sở thích gọi GET /feed?page=1&limit=50=200 (6 bài, 100% ACTIVE, owner APPROVED) và page=2=200; kiểm tra đối chứng bài HIDDEN, SOLD, CLOSED và bài ACTIVE của owner SUSPENDED đều không xuất hiện (leaked=0).",
+    "new": "User APPROVED mới chưa khai báo sở thích gọi GET /feed?page=1&limit=50=200 (6 bài, 100% ACTIVE, owner APPROVED) và page=2=200; kiểm tra đối chứng bài HIDDEN, SOLD, CLOSED và bài ACTIVE của owner SUSPENDED đều không xuất hiện (leaked=0). | [LOCAL round2 17/12/2026 5838e92] User mới:page1+page2limit3 khớp6ID theo created_atDESC,idDESC. UAT-LOCAL-20261217-02"
+  },
+  {
+    "tab": "UAT_Plan",
+    "cell": "P14",
+    "old": "46372.0",
+    "new": "17/12/2026"
+  },
+  {
+    "tab": "UAT_Plan",
+    "cell": "Q14",
+    "old": "develop@efb0560 (campus-marketplace-uat)",
+    "new": "5838e92 / PostgreSQL LOCAL campus_uat_20261217:55437 / FE3301 BE3305 storage/tmp"
+  },
+  {
+    "tab": "UAT_Plan",
+    "cell": "S14",
+    "old": "EV-20; UAT-LOCAL-20261217-01 (local; giới hạn từng bước tại REPORT.md)",
+    "new": "EV-20; UAT-LOCAL-20261217-01 (local; giới hạn từng bước tại REPORT.md); UAT-LOCAL-20261217-02"
+  },
+  {
+    "tab": "UAT_Plan",
+    "cell": "O15",
+    "old": "Tạo SELL (100k) và BUY_REQUEST (80k–120k) cùng TEXTBOOK, HCM: GET /posts/:id/matches hai chiều trả 200, cả hai chiều khớp nhau với đủ 4 matchedReasons (Khớp danh mục, Giá phù hợp ngân sách, Khớp từ khóa, Cùng khu vực); bài HIDDEN và owner SUSPENDED không xuất hiện; bài SELL 500k ngoài ngân sách cùng danh mục xếp sau theo soft-scoring và không có nhãn phù hợp ngân sách (khớp thiết kế CMP-14 & EV-14).",
+    "new": "Tạo SELL (100k) và BUY_REQUEST (80k–120k) cùng TEXTBOOK, HCM: GET /posts/:id/matches hai chiều trả 200, cả hai chiều khớp nhau với đủ 4 matchedReasons (Khớp danh mục, Giá phù hợp ngân sách, Khớp từ khóa, Cùng khu vực); bài HIDDEN và owner SUSPENDED không xuất hiện; bài SELL 500k ngoài ngân sách cùng danh mục xếp sau theo soft-scoring và không có nhãn phù hợp ngân sách (khớp thiết kế CMP-14 & EV-14). | [LOCAL round2 17/12/2026 5838e92] Matching loại hidden/suspended; ngoài budget không có nhãn giá phù hợp theo soft-scoring, positivepair vẫnhiện. UAT-LOCAL-20261217-02"
+  },
+  {
+    "tab": "UAT_Plan",
+    "cell": "P15",
+    "old": "46372.0",
+    "new": "17/12/2026"
+  },
+  {
+    "tab": "UAT_Plan",
+    "cell": "Q15",
+    "old": "develop@efb0560 (campus-marketplace-uat)",
+    "new": "5838e92 / PostgreSQL LOCAL campus_uat_20261217:55437 / FE3301 BE3305 storage/tmp"
+  },
+  {
+    "tab": "UAT_Plan",
+    "cell": "S15",
+    "old": "EV-20; UAT-EV-008; UAT-LOCAL-20261217-01 (local; giới hạn từng bước tại REPORT.md)",
+    "new": "EV-20; UAT-EV-008; UAT-LOCAL-20261217-01 (local; giới hạn từng bước tại REPORT.md); UAT-LOCAL-20261217-02"
+  },
+  {
+    "tab": "UAT_Plan",
+    "cell": "O17",
+    "old": "Buyer reveal-phone=200 rồi gửi POST /reports (INAPPROPRIATE_CONTENT)=201 (WAITING_SELLER_RESPONSE). Admin xử lý sớm thiếu earlyReviewReason bị chặn 400 (EARLY_REVIEW_REASON_REQUIRED); gửi đủ resolutionNote + earlyReviewReason=200 (RESOLVED). Cả buyer và seller đều nhận notification tham chiếu reportId.",
+    "new": "Buyer reveal-phone=200 rồi gửi POST /reports (INAPPROPRIATE_CONTENT)=201 (WAITING_SELLER_RESPONSE). Admin xử lý sớm thiếu earlyReviewReason bị chặn 400 (EARLY_REVIEW_REASON_REQUIRED); gửi đủ resolutionNote + earlyReviewReason=200 (RESOLVED). Cả buyer và seller đều nhận notification tham chiếu reportId. | [LOCAL round2 17/12/2026 5838e92] Thông báo decision theo reportId có đúngBuyer+Seller. UAT-LOCAL-20261217-02"
+  },
+  {
+    "tab": "UAT_Plan",
+    "cell": "P17",
+    "old": "46373.0",
+    "new": "17/12/2026"
+  },
+  {
+    "tab": "UAT_Plan",
+    "cell": "Q17",
+    "old": "develop@639d48e (campus-marketplace-uat)",
+    "new": "5838e92 / PostgreSQL LOCAL campus_uat_20261217:55437 / FE3301 BE3305 storage/tmp"
+  },
+  {
+    "tab": "UAT_Plan",
+    "cell": "S17",
+    "old": "UAT-EV-002",
+    "new": "UAT-EV-002; UAT-LOCAL-20261217-02"
+  },
+  {
+    "tab": "UAT_Plan",
+    "cell": "O18",
+    "old": "Đã kiểm đủ luồng trên DB UAT thật: APPROVE/REJECT_VERIFICATION, POST_HIDE/ACTIVATE/MARK_SOLD/CLOSE, REPORT_CREATED/SELLER_RESPONDED, ADMIN_DISMISS_REPORT, ADMIN_SUSPEND_USER, VIEW_EVIDENCE; đối chiếu bảng audit_logs & API không lộ trường nhạy cảm.",
+    "new": "Đã kiểm đủ luồng trên DB UAT thật: APPROVE/REJECT_VERIFICATION, POST_HIDE/ACTIVATE/MARK_SOLD/CLOSE, REPORT_CREATED/SELLER_RESPONDED, ADMIN_DISMISS_REPORT, ADMIN_SUSPEND_USER, VIEW_EVIDENCE; đối chiếu bảng audit_logs & API không lộ trường nhạy cảm. | [LOCAL round2 17/12/2026 5838e92] Ràactor/target/time và required details cho mọi action phát sinh; phânbiệt view/download evidence. UAT-LOCAL-20261217-02"
+  },
+  {
+    "tab": "UAT_Plan",
+    "cell": "P18",
+    "old": "46372.0",
+    "new": "17/12/2026"
+  },
+  {
+    "tab": "UAT_Plan",
+    "cell": "Q18",
+    "old": "develop@ab456d4 (campus-marketplace-uat)",
+    "new": "5838e92 / PostgreSQL LOCAL campus_uat_20261217:55437 / FE3301 BE3305 storage/tmp"
+  },
+  {
+    "tab": "UAT_Plan",
+    "cell": "S18",
+    "old": "EV-18; EV-19",
+    "new": "EV-18; EV-19; UAT-LOCAL-20261217-02"
+  },
+  {
+    "tab": "UAT_Plan",
+    "cell": "O19",
+    "old": "Thực chạy DB UAT thật: Buyer tạo report=201, Seller nhận REPORT_CREATED đúng đối tượng; GET /me/notifications?isRead=false trả 200. Buyer đánh dấu đọc thông báo của Seller bị chặn 403 FORBIDDEN_RESOURCE; Seller PATCH read=200. Seller giải trình thành công, Admin nhận REPORT_SELLER_RESPONDED. Kiểm tra React/jsdom kết nối API thật: hiển thị thông báo, thao tác đánh dấu đã đọc và lọc chưa đọc thành công. Đối chiếu DB xác nhận cả hai thông báo is_read=true. Chưa kiểm tra riêng sự kiện đổi xác minh và quyết định xử lý report.",
+    "new": "Thực chạy DB UAT thật: Buyer tạo report=201, Seller nhận REPORT_CREATED đúng đối tượng; GET /me/notifications?isRead=false trả 200. Buyer đánh dấu đọc thông báo của Seller bị chặn 403 FORBIDDEN_RESOURCE; Seller PATCH read=200. Seller giải trình thành công, Admin nhận REPORT_SELLER_RESPONDED. Kiểm tra React/jsdom kết nối API thật: hiển thị thông báo, thao tác đánh dấu đã đọc và lọc chưa đọc thành công. Đối chiếu DB xác nhận cả hai thông báo is_read=true. Chưa kiểm tra riêng sự kiện đổi xác minh và quyết định xử lý report. | [LOCAL round2 17/12/2026 5838e92] Recipient mapping mọi event trongDBkhớp; API/UI2trang; UI mởđúngreportId; read/unread cóevidencevòng1. UAT-LOCAL-20261217-02"
+  },
+  {
+    "tab": "UAT_Plan",
+    "cell": "P19",
+    "old": "46373.0",
+    "new": "17/12/2026"
+  },
+  {
+    "tab": "UAT_Plan",
+    "cell": "Q19",
+    "old": "develop@a3777a4 / campus-marketplace-uat",
+    "new": "5838e92 / PostgreSQL LOCAL campus_uat_20261217:55437 / FE3301 BE3305 storage/tmp"
+  },
+  {
+    "tab": "UAT_Plan",
+    "cell": "S19",
+    "old": "UAT-EV-001; UAT-EV-002; UAT-EV-008",
+    "new": "UAT-EV-001; UAT-EV-002; UAT-EV-008; UAT-LOCAL-20261217-02"
+  },
+  {
+    "tab": "UAT_Plan",
+    "cell": "O20",
+    "old": "GET /admin/audit-logs: ADMIN=200 (lọc targetType=POST & targetId trả 3 bản ghi, phân trang OK), USER=403, Guest=401, SUSPENDED=403 (ACCOUNT_SUSPENDED).",
+    "new": "GET /admin/audit-logs: ADMIN=200 (lọc targetType=POST & targetId trả 3 bản ghi, phân trang OK), USER=403, Guest=401, SUSPENDED=403 (ACCOUNT_SUSPENDED). | [LOCAL round2 17/12/2026 5838e92] Audit lọctargetTypePOST+targetId và page1/2limit1 đúngtarget,kháclogID. UAT-LOCAL-20261217-02"
+  },
+  {
+    "tab": "UAT_Plan",
+    "cell": "P20",
+    "old": "46372.0",
+    "new": "17/12/2026"
+  },
+  {
+    "tab": "UAT_Plan",
+    "cell": "Q20",
+    "old": "develop@ab456d4 (campus-marketplace-uat)",
+    "new": "5838e92 / PostgreSQL LOCAL campus_uat_20261217:55437 / FE3301 BE3305 storage/tmp"
+  },
+  {
+    "tab": "UAT_Plan",
+    "cell": "S20",
+    "old": "EV-19",
+    "new": "EV-19; UAT-LOCAL-20261217-02"
+  },
+  {
+    "tab": "UAT_Plan",
+    "cell": "O21",
+    "old": "Sau khi chạy ReportDeadlineJob & ReputationEvaluationJob, kiểm tra DB audit_logs và GET /admin/audit-logs?targetType=REPUTATION_EVENT=200: có đủ 3 log REPORT_NO_RESPONSE_TIMEOUT (actor_type=SYSTEM, actor_id=NULL, target_type=REPORT) và 3 log REPUTATION_DEDUCTED (actor_type=SYSTEM, actor_id=NULL, target_type=REPUTATION_EVENT, details đầy đủ beforeScore/afterScore/delta/reportCycleKey), không gán nhầm user.",
+    "new": "Sau khi chạy ReportDeadlineJob & ReputationEvaluationJob, kiểm tra DB audit_logs và GET /admin/audit-logs?targetType=REPUTATION_EVENT=200: có đủ 3 log REPORT_NO_RESPONSE_TIMEOUT (actor_type=SYSTEM, actor_id=NULL, target_type=REPORT) và 3 log REPUTATION_DEDUCTED (actor_type=SYSTEM, actor_id=NULL, target_type=REPUTATION_EVENT, details đầy đủ beforeScore/afterScore/delta/reportCycleKey), không gán nhầm user. | [LOCAL round2 17/12/2026 5838e92] SYSTEM/nullactor, required details; before/after/delta/cycleKey khớpreputation_events. UAT-LOCAL-20261217-02"
+  },
+  {
+    "tab": "UAT_Plan",
+    "cell": "P21",
+    "old": "46372.0",
+    "new": "17/12/2026"
+  },
+  {
+    "tab": "UAT_Plan",
+    "cell": "Q21",
+    "old": "develop@ab456d4 (campus-marketplace-uat)",
+    "new": "5838e92 / PostgreSQL LOCAL campus_uat_20261217:55437 / FE3301 BE3305 storage/tmp"
+  },
+  {
+    "tab": "UAT_Plan",
+    "cell": "S21",
+    "old": "UAT-EV-002",
+    "new": "UAT-EV-002; UAT-LOCAL-20261217-02"
+  },
+  {
+    "tab": "UAT_Plan",
+    "cell": "O23",
+    "old": "Thực chạy DB UAT thật: Admin REJECTED có lý do=200 (/me/verification hiện lý do); user nộp lại=201 (PENDING, danh sách Admin gộp còn 1 dòng mới nhất, duyệt bản cũ trả 409 SUPERSEDED_VERIFICATION); APPROVE=200; /me ẩn cardImageRef & /me/verification ẩn cardImageUrl; PATCH /me sửa tên/tỉnh=200, sửa role/verificationStatus=400; user thường gọi API Admin/signed URL bị chặn 403, Admin tải ảnh qua signed URL=200.",
+    "new": "Thực chạy DB UAT thật: Admin REJECTED có lý do=200 (/me/verification hiện lý do); user nộp lại=201 (PENDING, danh sách Admin gộp còn 1 dòng mới nhất, duyệt bản cũ trả 409 SUPERSEDED_VERIFICATION); APPROVE=200; /me ẩn cardImageRef & /me/verification ẩn cardImageUrl; PATCH /me sửa tên/tỉnh=200, sửa role/verificationStatus=400; user thường gọi API Admin/signed URL bị chặn 403, Admin tải ảnh qua signed URL=200. | [LOCAL round2 17/12/2026 5838e92] Pendinglist chỉE2;E1review409;rejectE2 córeason,ownerAPI+UI/verification hiệnđúngreason. UAT-LOCAL-20261217-02"
+  },
+  {
+    "tab": "UAT_Plan",
+    "cell": "P23",
+    "old": "46373.0",
+    "new": "17/12/2026"
+  },
+  {
+    "tab": "UAT_Plan",
+    "cell": "Q23",
+    "old": "develop@639d48e (campus-marketplace-uat)",
+    "new": "5838e92 / PostgreSQL LOCAL campus_uat_20261217:55437 / FE3301 BE3305 storage/tmp"
+  },
+  {
+    "tab": "UAT_Plan",
+    "cell": "S23",
+    "old": "UAT-EV-002",
+    "new": "UAT-EV-002; UAT-LOCAL-20261217-02"
+  },
+  {
+    "tab": "UAT_Plan",
+    "cell": "O24",
+    "old": "Seller gửi giải trình cả JSON thuần (200, UNDER_REVIEW) lẫn multipart 5 tệp (PNG/JPEG/WEBP/PDF, 200, UNDER_REVIEW); thử gửi 6 tệp bị chặn 400; Admin GET /admin/reports/:id=200 trả đủ 5 mục sellerEvidences, tải GET /admin/reports/:id/evidences/0 (PNG inline) và /3 (PDF) đều 200 + ghi audit VIEW_REPORT_EVIDENCE; Buyer=403, Guest=401; khớp openapi.yaml. | [Retest LOCAL 17/12/2026] Tạo report mới sau tương tác; Seller JSON và multipart 5PNG hợp lệ=200. Admin UI thấy 5PNG, Xem decode ảnh1x1 trong modal; tải PDF từ UI đúng hash upload; API Buyer403/Guest401, audit VIEW_REPORT_EVIDENCE. PASS phạm vi này; chưa live toàn bộ MIME/size/max-file matrix.",
+    "new": "Seller gửi giải trình cả JSON thuần (200, UNDER_REVIEW) lẫn multipart 5 tệp (PNG/JPEG/WEBP/PDF, 200, UNDER_REVIEW); thử gửi 6 tệp bị chặn 400; Admin GET /admin/reports/:id=200 trả đủ 5 mục sellerEvidences, tải GET /admin/reports/:id/evidences/0 (PNG inline) và /3 (PDF) đều 200 + ghi audit VIEW_REPORT_EVIDENCE; Buyer=403, Guest=401; khớp openapi.yaml. | [Retest LOCAL 17/12/2026] Tạo report mới sau tương tác; Seller JSON và multipart 5PNG hợp lệ=200. Admin UI thấy 5PNG, Xem decode ảnh1x1 trong modal; tải PDF từ UI đúng hash upload; API Buyer403/Guest401, audit VIEW_REPORT_EVIDENCE. PASS phạm vi này; chưa live toàn bộ MIME/size/max-file matrix. | [LOCAL round2 17/12/2026 5838e92] 6file400,>5MiB413,ZIP415;5filePNG/JPEG/WebP/PDF+PNGđúng5MiB nhận200,tải5filekhớpbyte. UAT-LOCAL-20261217-02"
+  },
+  {
+    "tab": "UAT_Plan",
+    "cell": "P24",
+    "old": "46373.0",
+    "new": "17/12/2026"
+  },
+  {
+    "tab": "UAT_Plan",
+    "cell": "Q24",
+    "old": "5838e92 / PostgreSQL LOCAL campus_uat_20261217 :55437; FE3301 BE3305; storage /tmp/campus-uat-20261217",
+    "new": "5838e92 / PostgreSQL LOCAL campus_uat_20261217:55437 / FE3301 BE3305 storage/tmp"
+  },
+  {
+    "tab": "UAT_Plan",
+    "cell": "S24",
+    "old": "EV-21; UAT-EV-008; UAT-EV-009; UAT-LOCAL-20261217-01",
+    "new": "EV-21; UAT-EV-008; UAT-EV-009; UAT-LOCAL-20261217-01; UAT-LOCAL-20261217-02"
+  },
+  {
+    "tab": "Defect_Log",
+    "cell": "K13",
+    "old": "Ready Retest",
+    "new": "Closed"
+  },
+  {
+    "tab": "Defect_Log",
+    "cell": "S13",
+    "old": "17/12/2026 – UAT-EV-002: Đã chạy đủ AT-01..13 & SUP-01..06 trên Supabase UAT cô lập campus-marketplace-uat (develop@639d48e) và nghiệm thu Next.js UI cho GAP-01, GAP-02, CMP-13. Giữ Ready Retest chờ Phú xác nhận và xử lý nốt SUP-07 (GAP-06). | [LOCAL 17/12/2026 5838e92] Đã chạy bước live mới cho 20 ca trên PostgreSQL/storage LOCAL. Giữ Ready Retest: chưa hoàn tất mọi đối chứng matching, ordering/pagination, recipient/audit fields và regression toàn phạm vi; artifact local chưa publish. Không đồng nhất kết quả Supabase cũ. UAT-LOCAL-20261217-01",
+    "new": "17/12/2026 – UAT-EV-002: Đã chạy đủ AT-01..13 & SUP-01..06 trên Supabase UAT cô lập campus-marketplace-uat (develop@639d48e) và nghiệm thu Next.js UI cho GAP-01, GAP-02, CMP-13. Giữ Ready Retest chờ Phú xác nhận và xử lý nốt SUP-07 (GAP-06). | [LOCAL 17/12/2026 5838e92] Đã chạy bước live mới cho 20 ca trên PostgreSQL/storage LOCAL. Giữ Ready Retest: chưa hoàn tất mọi đối chứng matching, ordering/pagination, recipient/audit fields và regression toàn phạm vi; artifact local chưa publish. Không đồng nhất kết quả Supabase cũ. UAT-LOCAL-20261217-01 | [LOCAL round2 17/12/2026] Hoàn tất đối chứng còn thiếu theo REPORT.md; 13AT+7SUP cóevidencevòng1+2;52checksbổsungPass,E2E238Pass+CMP37an toàn6Pass/1cleanupSkip. Closed GAP09 trong phạmvi tíchhợp PostgreSQL/storage LOCAL tại5838e92; không chứng nhận Supabase,không BA/PMsignoff. UAT-LOCAL-20261217-02"
+  },
+  {
+    "tab": "Gate_G5",
+    "cell": "F12",
+    "old": "",
+    "new": " | Technical regression local hoàn tất tại5838e92:52checks mớiPass,E2E238Pass+CMP37an toàn6Pass/1cleanupSkip; evidence UAT-LOCAL-20261217-02 và docs/qa/UAT-2026-12-17/REPORT.md. C12 giữPending vì D12 yêu cầu BA xác nhận và review các lỗi cònmở; không ghi thay BA/PM."
+  }
+]

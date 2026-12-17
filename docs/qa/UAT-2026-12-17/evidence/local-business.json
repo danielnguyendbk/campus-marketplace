@@ -1,0 +1,329 @@
+{
+  "sha": "5838e92",
+  "environment": "local PostgreSQL :55437 / API :3305 / local storage",
+  "rows": [
+    {
+      "id": "AT-07",
+      "step": "Admin dismiss",
+      "expected": 200,
+      "actual": 200,
+      "status": "Pass",
+      "at": "2026-12-17T16:08:51.684Z"
+    },
+    {
+      "id": "AT-07",
+      "step": "dismiss audit",
+      "expected": 1,
+      "actual": 1,
+      "status": "Pass",
+      "at": "2026-12-17T16:08:51.687Z"
+    },
+    {
+      "id": "AT-12",
+      "step": "no interaction denied",
+      "expected": 422,
+      "actual": {
+        "status": 422,
+        "code": "INTERACTION_REQUIRED"
+      },
+      "status": "Pass",
+      "at": "2026-12-17T16:08:51.698Z"
+    },
+    {
+      "id": "AT-12",
+      "step": "phone interaction event",
+      "expected": 200,
+      "actual": 200,
+      "status": "Pass",
+      "at": "2026-12-17T16:08:51.701Z"
+    },
+    {
+      "id": "AT-12",
+      "step": "report after interaction",
+      "expected": 201,
+      "actual": 201,
+      "status": "Pass",
+      "at": "2026-12-17T16:08:51.705Z"
+    },
+    {
+      "id": "AT-12",
+      "step": "duplicate report denied",
+      "expected": 409,
+      "actual": 409,
+      "status": "Pass",
+      "at": "2026-12-17T16:08:51.708Z"
+    },
+    {
+      "id": "AT-13",
+      "step": "early reason required",
+      "expected": 400,
+      "actual": 400,
+      "status": "Pass",
+      "at": "2026-12-17T16:08:51.710Z"
+    },
+    {
+      "id": "AT-13",
+      "step": "early resolve with reason",
+      "expected": 200,
+      "actual": 200,
+      "status": "Pass",
+      "at": "2026-12-17T16:08:51.713Z"
+    },
+    {
+      "id": "AT-11",
+      "step": "bidirectional matching",
+      "expected": "both ids present",
+      "actual": {
+        "sell": [
+          {
+            "id": "19d187fc-479b-47ba-a1c4-aca48e94f55c",
+            "postType": "BUY_REQUEST",
+            "title": "UAT AT11 matching textbook 1797523731717",
+            "categoryId": "TEXTBOOK",
+            "province": "Hà Nội",
+            "status": "ACTIVE",
+            "price": null,
+            "budgetMin": 80000,
+            "budgetMax": 120000,
+            "thumbnailUrl": null,
+            "createdAt": "2026-12-17T16:08:51.719Z",
+            "matchedReasons": [
+              "Khớp danh mục",
+              "Giá phù hợp ngân sách",
+              "Khớp từ khóa",
+              "Cùng khu vực"
+            ]
+          }
+        ],
+        "buy": [
+          {
+            "id": "fa8ebc90-ba1e-451d-878c-1216a74a1ba3",
+            "postType": "SELL",
+            "title": "UAT AT11 matching textbook 1797523731713",
+            "categoryId": "TEXTBOOK",
+            "province": "Hà Nội",
+            "status": "ACTIVE",
+            "price": 100000,
+            "budgetMin": null,
+            "budgetMax": null,
+            "thumbnailUrl": "http://localhost:3305/uploads/posts/fa8ebc90-ba1e-451d-878c-1216a74a1ba3/0-d7caf4c8-769e-47ed-9df5-89ac28bd3a99.png",
+            "createdAt": "2026-12-17T16:08:51.715Z",
+            "matchedReasons": [
+              "Khớp danh mục",
+              "Giá phù hợp ngân sách",
+              "Khớp từ khóa",
+              "Cùng khu vực"
+            ]
+          },
+          {
+            "id": "05f5386c-62f4-4252-8c93-57b71703aec5",
+            "postType": "SELL",
+            "title": "UAT AT12 1797523731687",
+            "categoryId": "TEXTBOOK",
+            "province": "Hà Nội",
+            "status": "ACTIVE",
+            "price": 100000,
+            "budgetMin": null,
+            "budgetMax": null,
+            "thumbnailUrl": "http://localhost:3305/uploads/posts/05f5386c-62f4-4252-8c93-57b71703aec5/0-df46c3d0-4ade-46eb-a455-4d44459d052e.png",
+            "createdAt": "2026-12-17T16:08:51.691Z",
+            "matchedReasons": [
+              "Khớp danh mục",
+              "Giá phù hợp ngân sách",
+              "Khớp từ khóa",
+              "Cùng khu vực"
+            ]
+          },
+          {
+            "id": "8efe5e4f-f5b9-45fa-8d41-1dd1770234c6",
+            "postType": "SELL",
+            "title": "UAT AT08 fixture",
+            "categoryId": "TEXTBOOK",
+            "province": "Hà Nội",
+            "status": "ACTIVE",
+            "price": 100000,
+            "budgetMin": null,
+            "budgetMax": null,
+            "thumbnailUrl": null,
+            "createdAt": "2026-12-17T16:08:12.847Z",
+            "matchedReasons": [
+              "Khớp danh mục",
+              "Giá phù hợp ngân sách",
+              "Khớp từ khóa",
+              "Cùng khu vực"
+            ]
+          },
+          {
+            "id": "7b960cca-30be-4613-a349-02115949487f",
+            "postType": "SELL",
+            "title": "UAT AT08 fixture",
+            "categoryId": "TEXTBOOK",
+            "province": "Hà Nội",
+            "status": "ACTIVE",
+            "price": 100000,
+            "budgetMin": null,
+            "budgetMax": null,
+            "thumbnailUrl": null,
+            "createdAt": "2026-12-17T16:08:12.846Z",
+            "matchedReasons": [
+              "Khớp danh mục",
+              "Giá phù hợp ngân sách",
+              "Khớp từ khóa",
+              "Cùng khu vực"
+            ]
+          },
+          {
+            "id": "2f38b757-f389-4a93-8b61-ce7996c0744a",
+            "postType": "SELL",
+            "title": "UAT AT08 fixture",
+            "categoryId": "TEXTBOOK",
+            "province": "Hà Nội",
+            "status": "ACTIVE",
+            "price": 100000,
+            "budgetMin": null,
+            "budgetMax": null,
+            "thumbnailUrl": null,
+            "createdAt": "2026-12-17T16:08:12.844Z",
+            "matchedReasons": [
+              "Khớp danh mục",
+              "Giá phù hợp ngân sách",
+              "Khớp từ khóa",
+              "Cùng khu vực"
+            ]
+          },
+          {
+            "id": "e92ad6ba-b93d-4d83-a6f7-995808155e40",
+            "postType": "SELL",
+            "title": "UAT-SUP07-1797523132063",
+            "categoryId": "TEXTBOOK",
+            "province": "Hà Nội",
+            "status": "ACTIVE",
+            "price": 100000,
+            "budgetMin": null,
+            "budgetMax": null,
+            "thumbnailUrl": "http://localhost:3305/uploads/posts/e92ad6ba-b93d-4d83-a6f7-995808155e40/0-1b3c1ba3-05e9-4104-a1a0-8858830c4331.png",
+            "createdAt": "2026-12-17T15:58:52.067Z",
+            "matchedReasons": [
+              "Khớp danh mục",
+              "Giá phù hợp ngân sách",
+              "Khớp từ khóa",
+              "Cùng khu vực"
+            ]
+          },
+          {
+            "id": "3e07dcbe-0d89-4e0f-91e3-bae8e4ef1f5b",
+            "postType": "SELL",
+            "title": "UAT-SUP07-1797523115561",
+            "categoryId": "TEXTBOOK",
+            "province": "Hà Nội",
+            "status": "ACTIVE",
+            "price": 100000,
+            "budgetMin": null,
+            "budgetMax": null,
+            "thumbnailUrl": "http://localhost:3305/uploads/posts/3e07dcbe-0d89-4e0f-91e3-bae8e4ef1f5b/0-e6bb4a64-69bf-45f8-98c5-25beec2b40e9.png",
+            "createdAt": "2026-12-17T15:58:35.570Z",
+            "matchedReasons": [
+              "Khớp danh mục",
+              "Giá phù hợp ngân sách",
+              "Khớp từ khóa",
+              "Cùng khu vực"
+            ]
+          },
+          {
+            "id": "e1000000-0000-4000-8000-000000000001",
+            "postType": "SELL",
+            "title": "Giáo trình Cấu trúc dữ liệu & Giải thuật PTIT (UAT)",
+            "categoryId": "TEXTBOOK",
+            "province": "Hà Nội",
+            "status": "ACTIVE",
+            "price": 65000,
+            "budgetMin": null,
+            "budgetMax": null,
+            "thumbnailUrl": "http://localhost:3305/uploads/posts/e1000000-0000-4000-8000-000000000001/0-sample.png",
+            "createdAt": "2026-12-17T15:57:14.020Z",
+            "matchedReasons": [
+              "Khớp danh mục",
+              "Khớp từ khóa",
+              "Cùng khu vực"
+            ]
+          }
+        ]
+      },
+      "status": "Pass",
+      "at": "2026-12-17T16:08:51.727Z"
+    },
+    {
+      "id": "AT-06",
+      "step": "SOLD keeps message expiry",
+      "expected": "unchanged",
+      "actual": {
+        "before": {
+          "expires_at": "2027-03-17T16:08:51.735Z"
+        },
+        "after": {
+          "expires_at": "2027-03-17T16:08:51.735Z"
+        },
+        "status": 200
+      },
+      "status": "Pass",
+      "at": "2026-12-17T16:08:51.740Z"
+    },
+    {
+      "id": "AT-06",
+      "step": "new chat on SOLD denied",
+      "expected": 409,
+      "actual": 409,
+      "status": "Pass",
+      "at": "2026-12-17T16:08:51.742Z"
+    },
+    {
+      "id": "DEF-001",
+      "step": "UI status and feed DB verification",
+      "expected": "SOLD/CLOSED + endedAt + absent feed",
+      "actual": [
+        {
+          "id": "4aab60b5-5ec6-4801-a2b5-67bdff58d0c8",
+          "post_type": "SELL",
+          "title": "UAT UI SELL 1712 edited",
+          "status": "SOLD",
+          "ended_at": "2026-12-17T16:03:51.196Z",
+          "price": "135000.00",
+          "budget_max": null
+        },
+        {
+          "id": "80595cf5-aeed-45fd-ac4b-8a14995223d6",
+          "post_type": "BUY_REQUEST",
+          "title": "UAT UI BUY 1712 edited",
+          "status": "CLOSED",
+          "ended_at": "2026-12-17T16:04:52.464Z",
+          "price": null,
+          "budget_max": "180000.00"
+        }
+      ],
+      "status": "Pass",
+      "at": "2026-12-17T16:08:51.746Z"
+    },
+    {
+      "id": "SUP-07",
+      "step": "5 valid PNG metadata",
+      "expected": 5,
+      "actual": {
+        "status": 200,
+        "count": 5
+      },
+      "status": "Pass",
+      "at": "2026-12-17T16:08:51.764Z"
+    },
+    {
+      "id": "SUP-07",
+      "step": "inline PNG byte match",
+      "expected": 200,
+      "actual": {
+        "status": 200,
+        "bytes": 68
+      },
+      "status": "Pass",
+      "at": "2026-12-17T16:08:51.767Z"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+PASS test/cmp37-uat-safe.e2e-spec.ts
+  CMP-37 — atomic OTP ticket concurrency on an isolated PostgreSQL schema
+    ✓ grants exactly one otpTicket when five verify-otp transitions run concurrently (23 ms)
+    ✓ consumes a verified ticket exactly once when five register requests race (5 ms)
+    ✓ rejects replay of an already consumed ticket (1 ms)
+    ✓ revokes an unconsumed verified ticket when a newer OTP is requested (2 ms)
+    ✓ enforces the expires_at and attempts boundaries in SQL (2 ms)
+    ✓ creates exactly one user when five concurrent registrations insert the same email (15 ms)
+    ○ skipped leaves the isolated schema fully removed after the run
+
+Test Suites: 1 passed, 1 total
+Tests:       1 skipped, 6 passed, 7 total
+Snapshots:   0 total
+Time:        2.204 s, estimated 3 s
+Ran all test suites within paths "test/cmp37-uat-safe.e2e-spec.ts".

@@ -1,0 +1,17 @@
+{
+  "at": "2026-12-17T16:33:04.410Z",
+  "sha": "5838e92",
+  "environment": "Next production localhost3301, API3305, PostgreSQL55437",
+  "checks": [
+    {
+      "id": "SUP-02",
+      "status": "Pass",
+      "step": "Admin notifications page1 then page2, changed list and Trang 2/2; linked report detail opens correct reportId 0b3a2c26-ac0d-43fe-895e-eee88d52ac14"
+    },
+    {
+      "id": "SUP-06",
+      "status": "Pass",
+      "step": "New rejected synthetic user redirected to /verification; exact reject reason R2 synthetic reject reason for UI visible; old card image not shown"
+    }
+  ]
+}

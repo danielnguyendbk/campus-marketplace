@@ -4,6 +4,98 @@ Tài liệu này là kênh bàn giao trạng thái công việc giữa các AI A
 
 ---
 
+### Chuẩn bị xuất bản evidence và đối chiếu nguồn gốc — 2026-12-18
+
+- Theo yêu cầu người dùng, tìm trong docs/tasks cả ignored files, thư mục môn học cạnhrepo, workbook gốc, lịch sửGit, PR28–33/comments/reviews và Actions artifacts. Bảyartifact Supabase cũ chưa tìm được; BA trả lời “không có” link/vị trí lưu. Giữ chúng là hồ sơ lịch sử thiếu artifact, không tạo mới hoặc nhận local thay lần cũ.
+- Tìm được file gốc EV-09 DOCX v1.2 và EV-10 PDF8trang; copy nguyên byte vào sources/, lưu SHA256. Bảng13AT E/F khớp13/13; rubric trang4/6 xác nhận>=95%,0Sev1/2mở và runbook/rollback8–10phút.
+- GitHub CI/status thật cho PR31/32/33 đã lấy thành metadata; Vercel status success và KeepAlive2run success ghi rõ giới hạn, không thay UAT/runtime. EV22_DEPLOYMENT_CI_REFERENCE.md là hồ sơ thật cho tham chiếu EV-22.
+- Repository công khai; đã scan toàn bộ file publication với actual secrets/tokens và prohibited backup/env: không match, không raw dump/ảnh thẻ/private storage. Evidence UI là dữ liệu giả. Issue truy vết #34: https://github.com/danielnguyendbk/campus-marketplace/issues/34.
+- Nhánh publication hiện tại docs/uat-reconciliation-20261217; chuẩn bị draft PR về develop mới e29263c. Code test local được ghi nguyên5838e92, không đổi SHA kết quả theo basePR. Không merge/deploy. README.md của gói có index log/ảnh/source và giới hạn.
+
+---
+
+### Rà soát chất lượng Evidence_Log — 2026-12-18
+
+- Theo yêu cầu kiểm kỹ cột trạng thái, đã export Sheet và rà31ID hiện có; đọc40file/log/ảnh local, không thiếu/rỗng. Manifest SHA256 và kết quả parse ở evidence/evidence-log-file-verification.json. Đây là review, không chạy UAT mới.
+- Ba dòng chờ minh chứng UAT-EV-001/003/009 và4dòng từng ghi Hợp lệ EV-19/UAT-EV-002/EV-20/UAT-EV-008 đều chỉ linkcommit, chưa có artifact gốc độc lập trong phạm vi checkout. Đã ghi H=Chưa xác minh artifact gốc (lịch sử Supabase), giữ C/D/E/F và Fail/Pass lịch sử; G giữ trạng thái cũ và căn cứ. Không dùng log local xác nhận thay lần cũ.
+- Bốn gói local01/02/CLOSE/RECOVERY đã xác minh file thật; sửa các trạng thái chờ review/chờBA lỗi thời, ghi rõ chưapublish artifact. F chuẩn hóa thành tên file thật thay wildcard/đường dẫn mơ hồ.
+- SIGNOFF: thông tin dự án Phú cung cấp và GateF14 hiện tại là BA Phú, PM Châu xác nhận17/12/2026. Bổ sung đính chính vào hồ sơ ghi nhận, không gán Phú là PM; chưa có link biên bản nhóm/xác nhận độc lập từ Châu nên H ghi rõ thiếu link.
+- EV-09/10 chỉ tênfile, chưa có DOCX/PDF nguồn trong docs; UAT-EV-005 tạiEvidenceG18 và EV-22 tạiGateF13 chưa có dòng ID tương ứng. Đã ghi findings, không tạo dòng evidence rỗng hay đổi GateF13.
+- **Đã cập nhật và export đọc lại44/44ô đúng**, chỉ Evidence_Log; mọi công thức và UAT_Plan/Defect_Log/Gate_G5 giữ nguyên. Gate tổng thể vẫnPASS. Thêm REVIEW-EVIDENCE-20261218-01 dòng36, Sheet có32ID sau review.
+- Báo cáo EVIDENCE_LOG_REVIEW.md, evidence-log-review-changes.tsv và evidence/evidence-log-review-sheet-verification.json trong docs/qa/UAT-2026-12-17. Cần nhóm cung cấp7artifact Supabase cũ,2nguồn tài liệu, làm rõ2tham chiếu đứt, publish artifact local và dẫn nơi BA/PM xác nhận thật. Không sửa app/schema/merge/deploy.
+
+---
+
+### Phú xác nhận G5-08/G5-10; Gate G5 PASS — xác minh 2026-12-18
+
+- Người dùng Phú trực tiếp xác nhận: “có tôi xác nhận cả 2 đều pass”, sau câu hỏi chấp nhận G5-08 và vai trò/ủy quyền PM cho G5-10. Đã ghi nhận theo chỉ định người dùng, không tự ký hộ. Phạm vi UAT local5838e92 và các giới hạn kỹ thuật đã trình bày giữ nguyên, không phê duyệt production/deploy.
+- Ghi nhận lúc17/12/2026 23:59:46 UTC+07:00; export đọc lại lúc18/12/2026 00:00:25 UTC+07:00. Timestamp ghi nhận được phân biệt với timestamp gửi chat không có dữ liệu độc lập.
+- **Đã ghi/đọc lại12/12ô đúng**: G5-08C12/F12 và G5-10C14/F14, Evidence_Log dòng35 `UAT-LOCAL-20261217-SIGNOFF-01`. Cả10điều kiện đều Pass; **GateG5 tổng thể tự tính PASS**; mọi công thức giữ nguyên.
+- Biên bản tại `docs/qa/UAT-2026-12-17/SIGNOFF.md`; confirmation JSON, before/after snapshot và signoff-sheet-verification.json ở evidence/; từng ô tại signoff-sheet-changes.tsv. REPORT.md cập nhật trạng thái cuối, bản cũ lưu REPORT-before-signoff.md.
+- Không chạy thêm test/sửa app/schema/lockfile hoặc merge/deploy trong bước xác nhận này. Mọi giới hạn904test/153checks/14recoverychecks,1cleanupSkip, môi trường local và backup private ngoài repo vẫn giữ. Artifact báo cáo chưa commit/publish, các file /tmp cần được nhóm lưu giữ theo runbook.
+
+---
+
+### Môi trường, runbook và diễn tập phục hồi local — 2026-12-17
+
+- Source vẫn `5838e92`, không sửa app/schema/lockfile hoặc merge/deploy. Rà env BE3305 hiệu lực trỏ cluster UAT55437, storage local và cron tắt; FE3301 served client bundle API3305 khớp hash build. Không dùng Supabase/production. FE env không đọc được qua ps nên dùng bằng chứng bundle đang phục vụ.
+- Runbook mới `docs/operations/UAT_LOCAL_RECOVERY_RUNBOOK.md`: preflight, BAU, backup nhất quán, restore DB mới, rollback artifact/config/data, kiểm API/file/hash và lưu giữ backup. Runner ở `docs/qa/UAT-2026-12-17/runners/recovery-drill.cjs`.
+- Diễn tập **14/14 checks Pass**: snapshot19bảng public + toàn bộ public/private storage +463artifact files BE; restore DB/root mới khớp hash/count; BE phụ3315 login/read/write/upload/download được. Mô phỏng title/file hỏng và entrypoint thiếu trên bản sao; rollback DB/storage/artifact mới từ immutable backup, health/title/image khôi phục. Nguồn DB/files giữ nguyên; FE/BE nguồn vẫn200; BE phụ đã dừng. Không DROP/--clean/restore đè nguồn.
+- Đo local: pause572ms, restore→verifiedwrite1647ms, rollback→verifiedruntime1114ms, cảdrill9748ms; không phải SLA production. Giữ attempt restore đầu lỗi public schema exists; lần thành công TOC bỏ riêng CREATE public đã có.
+- Dump/env/private storage chỉ ở thư mục0700 ngoài repo dưới /tmp/campus-uat-20261217/recovery-*. Có password_hash/code_hash nên tuyệt đối không commit/upload backup; evidence chỉ metadata/hash. /tmp có thể bị dọn, nhóm cần chỉ định kho private lâu dài. DB/schema diễn tập được giữ, không xóa.
+- **Sheet13/13ô đã ghi/đọc lại đúng**. Evidence mới `UAT-LOCAL-20261217-RECOVERY-01` dòng34. **G5-07=Pass, G5-09=Pass (phạm vi UAT local); G5-08 vẫn Pending vì BA xác nhận; G5-10 nguyên trạng.** Công thức/sign-off giữ nguyên, G5 tổng thể CHƯA ĐẠT.
+- Xem REPORT.md, evidence/recovery-drill.json, gate-environment-review.json, recovery-sheet-verification.json và recovery-sheet-changes.tsv. Còn lại: Phú review/xác nhận G5-08 và BA/PM G5-10; rollback FE/khác SHA/down migration/production chưa được diễn tập, không suy ra từ BE local. Artifact báo cáo chưa commit/publish.
+
+---
+
+### Đóng 5 defect sau rà soát minh chứng — 2026-12-17
+
+- Theo yêu cầu người dùng, đã rà soát GAP-03/05/06/07 và DEF-001 dựa trên log/ảnh UI và API/DB retest thật ở SHA `5838e92`, môi trường local riêng. Không sửa app, không tạo UAT Pass mới từ việc review.
+- Đối chiếu read-only DB và hash hiện tại: dữ liệu sửa tin và trạng thái cuối, audit UI, một conversation/tin nhắn kiểm, 5 chứng cứ report/audit và hash tải đều khớp. Chi tiết tại `evidence/defect-closure-review.json`.
+- **Đã Closed cả5 lỗi trên Sheet; G5-02 tự tính Pass, không còn Sev1/2 chưa đóng.** Đã export đọc lại **19/19 ô đúng**, mọi công thức, G5-08 và BA/PM sign-off giữ nguyên. GateG5 tổng thể vẫn CHƯA ĐẠT.
+- Mã review mới `UAT-LOCAL-20261217-CLOSE-01` ở Evidence_Log dòng33; giữ nguyên Severity và toàn bộ lịch sử Fail. Không xác nhận Supabase/production hay SHA khác.
+- Báo cáo `docs/qa/UAT-2026-12-17/DEFECT_CLOSURE.md`; bảng ô `closure-sheet-changes.tsv`; biên bản `evidence/closure-sheet-verification.json`. REPORT.md đã cập nhật trạng thái mới nhất. Artifact vẫn local chưa commit/publish; không merge/deploy.
+- Còn lại: Phú xác nhận G5-08, kiểm tra/xác nhận môi trường G5-07, nhóm bổ sung backup/restore/rollback cho G5-09 và BA/PM sign-off G5-10. Không tự ghi xác nhận thay người có trách nhiệm.
+
+---
+
+### Regression / đối chứng round 2 — 2026-12-17
+
+- Source vẫn5838e92, nhánhdocs/uat-reconciliation-20261217. Kiểm lại identity DB local55437 và healthBE3305/FE3301; không dùngSupabase. K5 được khôi phục sautest, cron vẫn tắt.
+- Hoàn tất các mục còn thiếu trong REPORT vòng1: OTPexpired/replay; PendingFeed5keys; feedmatchedReasons/order/pages; matchinghidden/suspended/budget; K5; recipientsnotifications; auditfields/SYSTEMvalues; auditfilter/pages; supersededE1/E2; rejectreasonUI; MIME/size/filecount; UIpages/navigation. **52checks live bổ sung Pass**, tổng153checks qua2vòng; không cộng thành sốcaUAT.
+- **E2E20suites238Pass**. CMP37 original dùngDROPschema nên chạy bản sao guardlocal/schemamới, khôngDROP: **6business testsPass,1cleanupSkip**; source/log ởrunners/evidence. AttemptcleanupFail và auditrefassumptionFail giữ lại, đã giải thích/khắc phục harness; không bugapp. Bảntesttạm trongbackend/testđãgỡ. Tổng automated distinct có evidence904Pass (660unit/FE vòng1 +244E2E), không đếm lại39E2Ecũ.
+- Sheet đã ghi/đọc lại **63/63ô đúng**, formulas/signoff nguyên trạng. Mã mớiUAT-LOCAL-20261217-02 ởEvidence_Log dòng32; bổ sung Actual/date/build/evidence cho13ca cótestmới. **GAP09K13=Closed** theo phạmvilocal20ca. **G5-08C12giữPending** vìD12ghi “BA xác nhận”; F12 đã ghi technicalcomplete và evidence, không kýhộ. G5-10nguyêntrạng; G5tổng thể chưađạt.
+- Báocáo hiện tạiREPORT.md; báo cáo trước ởREPORT-before-round2.md; vòng1TSVgiữnguyên, vòng2TSVởround2-sheet-changes.tsv. Evidence/round2-sheet-verification.jsonghi từngô và xácnhận. Artifactvẫnlocal chưacommit/publish; khôngmerge/deploy/sửacodeapp.
+- Tiếp theo: PhúreviewvàxácnhậnG5-08; nhómreviewcácSev2cònReadyRetest (G5-02); PM/devcungcấpbackup/restore/rollbackchoG5-09 vàsignoffG5-10. Không dùngpnpmdevmặcđịnhtrỏ.envsharedmain.
+
+---
+
+### Retest UAT local thật & cập nhật Sheet — 2026-12-17
+
+- Nhánh `docs/uat-reconciliation-20261217`, source chạy `5838e9297e6dd662688ad8543cc9bab47b2c5c16` (PR #32 đã có). Không sửa app/schema/lockfile, không merge/deploy.
+- Dựng cluster PostgreSQL mới `/tmp/campus-uat-20261217/pgdata`, loopback55437, database riêng; storage public/private riêng trong cùng /tmp. Env mới không dùng giá trị `.env` shared main; launcher assert đích local, cron tắt; SMTP catcher3325. BE3305 và Next3301 đang chạy; secret/state/mail private0600 ngoài repo.
+- Dependencies khôi phục đúng pnpm10.14.0/lockfile, Node20.20.1. `pnpm test`: BE498 + FE162 Pass; hai suite E2E39 Pass; tổng699 (không cộng targeted17 trùng). Lint/typecheck/production build Pass. Full E2E chưa chạy.
+- 101 assertions live Pass theo chín log; UI thật: Admin thấy5PNG/xem ảnh modal decode1x1/tải PDF hashkhớp; SUP05 tạo/sửa/reload/login lại SELL+BUY, hide/reactivate/SOLD/CLOSED +DB/feed; chat hai tab khôngreload, UI11MiB gợi ýDrive và UI5MiB tải bytekhớp; searchpositive/negative, notifications read/unread. Jobs deadline/reputation/floor0/cleanup ACTIVE+SOLD/controls chạy trên local.
+- Báo cáo `docs/qa/UAT-2026-12-17/REPORT.md`, ảnh/log/manifest/env đã che bí mật ở evidence/, runner ghi lại ở runners/. Giữ attempt/harness Fail và báo cáo đầu phiên để truy vết, không coi thành lỗi sản phẩm.
+- Sheet có cập nhật đồng thời: EV20 đã có dòng27 nhưng chỉ linkcommit; GAP06/GAP07 đã ReadyRetest, GAP04Closed; đã giữ nguyên. Bổ sung `UAT-LOCAL-20261217-01` dòng31 và retestnotes/references. **30/30 ô đã export đọc lại đúng, công thức không đổi**; xem sheet-update-verification.json. Không cần nhập lại các ô saved_verified=true trong TSV.
+- Đủ đề xuất BA/PM review đóng GAP03/05/06/07/DEF001; không tự đổi trạng thái Closed hoặc kýsignoff. GAP09 giữReadyRetest do các giới hạn từng ca trong ma trận20; G5 vẫnCHƯAĐẠT (Sev2 chưađóng, regression/Must, backup/rollback và BA/PM).
+- Tiếp theo: review/xuất bản artifact local cho nhóm; hoàn tất các đối chứng/field/recipient/pagination còn thiếu ghi trong REPORT; tìm artifact EV20 gốc; PM/dev bổ sung runbook và logbackup/restore/rollback. Không dùng `pnpm dev` mặc định vì `.env` gốc vẫn trỏsharedmain. Lệnh chạy lại local có trong REPORT. /tmp có thể bị hệđiều hành dọn.
+
+---
+
+### Đối chiếu UAT / Gate G5 — 2026-12-17 (chưa live retest)
+
+- Branch: `docs/uat-reconciliation-20261217`; base `5838e9297e6dd662688ad8543cc9bab47b2c5c16`, trùng local develop/origin/develop (chưa fetch).
+- Đã đọc Sheet qua browser và xuất snapshot; chưa chỉnh Sheet. Báo cáo, bảng đề xuất từng ô và evidence tại `docs/qa/UAT-2026-12-17/`.
+- **Blocker:** backend `.env` trỏ project shared main bị bootstrap cấm, không phải UAT đã ghi; thiếu dedicated UAT env và storage riêng, FE/BE chưa chạy. Không seed/cleanup/start app hoặc kết nối DB/storage remote.
+- Hai suite unit hỗ trợ GAP-06 compile thất bại vì thiếu dependencies (@nestjs/websockets, socket.io, Express.Multer); 0 test chạy. Không dùng kết quả này kết luận UAT Fail.
+- GAP-06/DEF-001 đã có Sev 2 trong Sheet; SUP-07 ghi SHA ab456d4 không tương ứng code fix c138461 / PR #32. Handoff cũ kể API Pass nhưng chưa tìm log độc lập/UI live/byte match. Không đóng GAP-06. UAT-EV-001 Fail giữ nguyên.
+- EV-20 thiếu ở Evidence_Log và chưa tìm artifact repo; AT-06..12 còn thiếu chứng minh. SUP-05/07 thiếu S; đề xuất Blocked nghiệm thu trong TSV, không tạo evidence rỗng hoặc gán SHA mới cho lần chạy cũ.
+- Giữ GAP-03/05/09, DEF-001 Ready Retest; GAP-04/07 Candidate; Gate G5 CHƯA ĐẠT. Chưa BA/PM sign-off, chưa PR/commit/merge/deploy.
+- Tiếp theo: dev cấp đường dẫn cấu hình UAT riêng và dependencies; người chạy cũ cung cấp EV-20/log PR #32; Phú tự retest theo REPORT.md. PM cung cấp backup/rollback evidence và xử lý sign-off sau BA.
+
+---
+
 ### Cập nhật Full-stack (Contract + Backend + Frontend) — Sửa `GAP-06` (`SUP-07`: Admin xem/tải chứng cứ báo cáo) & Chuẩn hóa Responsive Toàn bộ Frontend (2026-12-17)
 
 - **Người thực hiện:** Huy / AI Agent (theo kế hoạch đã duyệt `gap06_admin_evidence_and_responsive_plan.md`).

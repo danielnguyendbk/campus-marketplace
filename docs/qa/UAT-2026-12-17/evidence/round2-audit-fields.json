@@ -1,0 +1,245 @@
+{
+  "sha": "5838e92",
+  "environment": "dedicated local DB/API/storage; audit values redacted, keys/validations only",
+  "rows": [
+    {
+      "id": "SUP-01",
+      "step": "audit fields POST_HIDE",
+      "expected": [
+        "previousStatus",
+        "newStatus",
+        "actorRole",
+        "postType"
+      ],
+      "actual": {
+        "records": 5,
+        "fieldsValid": true
+      },
+      "status": "Pass",
+      "at": "2026-12-17T16:31:35.323Z"
+    },
+    {
+      "id": "SUP-01",
+      "step": "audit fields POST_ACTIVATE",
+      "expected": [
+        "previousStatus",
+        "newStatus"
+      ],
+      "actual": {
+        "records": 4,
+        "fieldsValid": true
+      },
+      "status": "Pass",
+      "at": "2026-12-17T16:31:35.323Z"
+    },
+    {
+      "id": "SUP-01",
+      "step": "audit fields POST_MARK_SOLD",
+      "expected": [
+        "previousStatus",
+        "newStatus"
+      ],
+      "actual": {
+        "records": 4,
+        "fieldsValid": true
+      },
+      "status": "Pass",
+      "at": "2026-12-17T16:31:35.323Z"
+    },
+    {
+      "id": "SUP-01",
+      "step": "audit fields POST_CLOSE",
+      "expected": [
+        "previousStatus",
+        "newStatus",
+        "reason"
+      ],
+      "actual": {
+        "records": 2,
+        "fieldsValid": true
+      },
+      "status": "Pass",
+      "at": "2026-12-17T16:31:35.323Z"
+    },
+    {
+      "id": "SUP-01",
+      "step": "audit fields ADMIN_SUSPEND_USER",
+      "expected": [
+        "previousStatus",
+        "newStatus",
+        "reason"
+      ],
+      "actual": {
+        "records": 1,
+        "fieldsValid": true
+      },
+      "status": "Pass",
+      "at": "2026-12-17T16:31:35.323Z"
+    },
+    {
+      "id": "SUP-01",
+      "step": "audit fields APPROVE_VERIFICATION",
+      "expected": [
+        "previousStatus",
+        "newStatus",
+        "decision"
+      ],
+      "actual": {
+        "records": 1,
+        "fieldsValid": true
+      },
+      "status": "Pass",
+      "at": "2026-12-17T16:31:35.323Z"
+    },
+    {
+      "id": "SUP-01",
+      "step": "audit fields REJECT_VERIFICATION",
+      "expected": [
+        "previousStatus",
+        "newStatus",
+        "decision",
+        "reason"
+      ],
+      "actual": {
+        "records": 2,
+        "fieldsValid": true
+      },
+      "status": "Pass",
+      "at": "2026-12-17T16:31:35.323Z"
+    },
+    {
+      "id": "SUP-01",
+      "step": "audit fields REPORT_CREATED",
+      "expected": [
+        "postId",
+        "reasonCode",
+        "interactionEvidence"
+      ],
+      "actual": {
+        "records": 28,
+        "fieldsValid": true
+      },
+      "status": "Pass",
+      "at": "2026-12-17T16:31:35.323Z"
+    },
+    {
+      "id": "SUP-01",
+      "step": "audit fields REPORT_SELLER_RESPONDED",
+      "expected": [
+        "buyerId",
+        "postId",
+        "evidenceCount"
+      ],
+      "actual": {
+        "records": 27,
+        "fieldsValid": true
+      },
+      "status": "Pass",
+      "at": "2026-12-17T16:31:35.323Z"
+    },
+    {
+      "id": "SUP-01",
+      "step": "audit fields ADMIN_DISMISS_REPORT",
+      "expected": [
+        "previousStatus",
+        "decision",
+        "resolutionNote"
+      ],
+      "actual": {
+        "records": 1,
+        "fieldsValid": true
+      },
+      "status": "Pass",
+      "at": "2026-12-17T16:31:35.323Z"
+    },
+    {
+      "id": "SUP-01",
+      "step": "audit fields ADMIN_EARLY_RESOLVE_REPORT",
+      "expected": [
+        "previousStatus",
+        "decision",
+        "resolutionNote",
+        "earlyReviewReason"
+      ],
+      "actual": {
+        "records": 1,
+        "fieldsValid": true
+      },
+      "status": "Pass",
+      "at": "2026-12-17T16:31:35.323Z"
+    },
+    {
+      "id": "SUP-01",
+      "step": "audit fields VIEW_REPORT_EVIDENCE",
+      "expected": [
+        "index",
+        "fileName",
+        "mimeType",
+        "postId"
+      ],
+      "actual": {
+        "records": 10,
+        "fieldsValid": true
+      },
+      "status": "Pass",
+      "at": "2026-12-17T16:31:35.323Z"
+    },
+    {
+      "id": "SUP-01",
+      "step": "audit fields VIEW_EVIDENCE",
+      "expected": [],
+      "actual": {
+        "records": 2,
+        "fieldsValid": true
+      },
+      "status": "Pass",
+      "at": "2026-12-17T16:31:35.323Z"
+    },
+    {
+      "id": "SUP-04",
+      "step": "audit fields REPORT_NO_RESPONSE_TIMEOUT",
+      "expected": [
+        "sellerId",
+        "postId",
+        "responseDeadlineAt"
+      ],
+      "actual": {
+        "records": 3,
+        "fieldsValid": true
+      },
+      "status": "Pass",
+      "at": "2026-12-17T16:31:35.323Z"
+    },
+    {
+      "id": "SUP-04",
+      "step": "audit fields REPUTATION_DEDUCTED",
+      "expected": [
+        "beforeScore",
+        "afterScore",
+        "delta",
+        "reason",
+        "reportCycleKey",
+        "reportIds",
+        "sellerId",
+        "thresholdK"
+      ],
+      "actual": {
+        "records": 3,
+        "fieldsValid": true
+      },
+      "status": "Pass",
+      "at": "2026-12-17T16:31:35.323Z"
+    },
+    {
+      "id": "SUP-04",
+      "step": "SYSTEM scores match events",
+      "expected": "all exact",
+      "actual": {
+        "events": 3,
+        "exact": true
+      },
+      "status": "Pass",
+      "at": "2026-12-17T16:31:35.325Z"
+    }
+  ]
+}

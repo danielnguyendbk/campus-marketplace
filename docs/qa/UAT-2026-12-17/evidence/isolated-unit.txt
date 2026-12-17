@@ -1,0 +1,217 @@
+FAIL src/modules/admin/admin-reports.service.spec.ts
+  ● Test suite failed to run
+
+    src/modules/realtime/realtime.gateway.ts:17:8 - error TS2307: Cannot find module '@nestjs/websockets' or its corresponding type declarations.
+
+    17 } from '@nestjs/websockets';
+              ~~~~~~~~~~~~~~~~~~~~
+    src/modules/realtime/realtime.gateway.ts:18:24 - error TS2307: Cannot find module 'socket.io' or its corresponding type declarations.
+
+    18 import { Server } from 'socket.io';
+                              ~~~~~~~~~~~
+    src/modules/realtime/realtime.gateway.ts:92:16 - error TS2339: Property 'handshake' does not exist on type 'AuthenticatedSocket'.
+
+    92     if (client.handshake?.query?.token) {
+                      ~~~~~~~~~
+    src/modules/realtime/realtime.gateway.ts:94:92 - error TS2339: Property 'id' does not exist on type 'AuthenticatedSocket'.
+
+    94         `Socket connection rejected: token provided via query parameter [socketId=${client.id}]`,
+                                                                                                  ~~
+    src/modules/realtime/realtime.gateway.ts:96:14 - error TS2339: Property 'emit' does not exist on type 'AuthenticatedSocket'.
+
+    96       client.emit('error', {
+                    ~~~~
+    src/modules/realtime/realtime.gateway.ts:101:14 - error TS2339: Property 'disconnect' does not exist on type 'AuthenticatedSocket'.
+
+    101       client.disconnect(true);
+                     ~~~~~~~~~~
+    src/modules/realtime/realtime.gateway.ts:106:27 - error TS2339: Property 'handshake' does not exist on type 'AuthenticatedSocket'.
+
+    106     let rawToken = client.handshake?.auth?.token;
+                                  ~~~~~~~~~
+    src/modules/realtime/realtime.gateway.ts:107:29 - error TS2339: Property 'handshake' does not exist on type 'AuthenticatedSocket'.
+
+    107     if (!rawToken && client.handshake?.headers?.authorization) {
+                                    ~~~~~~~~~
+    src/modules/realtime/realtime.gateway.ts:108:25 - error TS2339: Property 'handshake' does not exist on type 'AuthenticatedSocket'.
+
+    108       rawToken = client.handshake.headers.authorization;
+                                ~~~~~~~~~
+    src/modules/realtime/realtime.gateway.ts:113:86 - error TS2339: Property 'id' does not exist on type 'AuthenticatedSocket'.
+
+    113         `Socket connection rejected: missing authentication token [socketId=${client.id}]`,
+                                                                                             ~~
+    src/modules/realtime/realtime.gateway.ts:115:14 - error TS2339: Property 'emit' does not exist on type 'AuthenticatedSocket'.
+
+    115       client.emit('error', {
+                     ~~~~
+    src/modules/realtime/realtime.gateway.ts:119:14 - error TS2339: Property 'disconnect' does not exist on type 'AuthenticatedSocket'.
+
+    119       client.disconnect(true);
+                     ~~~~~~~~~~
+    src/modules/realtime/realtime.gateway.ts:135:82 - error TS2339: Property 'id' does not exist on type 'AuthenticatedSocket'.
+
+    135         `Socket connection rejected: invalid or expired token [socketId=${client.id}]`,
+                                                                                         ~~
+    src/modules/realtime/realtime.gateway.ts:137:14 - error TS2339: Property 'emit' does not exist on type 'AuthenticatedSocket'.
+
+    137       client.emit('error', {
+                     ~~~~
+    src/modules/realtime/realtime.gateway.ts:141:14 - error TS2339: Property 'disconnect' does not exist on type 'AuthenticatedSocket'.
+
+    141       client.disconnect(true);
+                     ~~~~~~~~~~
+    src/modules/realtime/realtime.gateway.ts:150:14 - error TS2339: Property 'emit' does not exist on type 'AuthenticatedSocket'.
+
+    150       client.emit('error', {
+                     ~~~~
+    src/modules/realtime/realtime.gateway.ts:154:14 - error TS2339: Property 'disconnect' does not exist on type 'AuthenticatedSocket'.
+
+    154       client.disconnect(true);
+                     ~~~~~~~~~~
+    src/modules/realtime/realtime.gateway.ts:164:14 - error TS2339: Property 'emit' does not exist on type 'AuthenticatedSocket'.
+
+    164       client.emit('error', {
+                     ~~~~
+    src/modules/realtime/realtime.gateway.ts:168:14 - error TS2339: Property 'disconnect' does not exist on type 'AuthenticatedSocket'.
+
+    168       client.disconnect(true);
+                     ~~~~~~~~~~
+    src/modules/realtime/realtime.gateway.ts:183:14 - error TS2339: Property 'emit' does not exist on type 'AuthenticatedSocket'.
+
+    183       client.emit('error', {
+                     ~~~~
+    src/modules/realtime/realtime.gateway.ts:187:14 - error TS2339: Property 'disconnect' does not exist on type 'AuthenticatedSocket'.
+
+    187       client.disconnect(true);
+                     ~~~~~~~~~~
+    src/modules/realtime/realtime.gateway.ts:195:14 - error TS2339: Property 'emit' does not exist on type 'AuthenticatedSocket'.
+
+    195       client.emit('error', {
+                     ~~~~
+    src/modules/realtime/realtime.gateway.ts:199:14 - error TS2339: Property 'disconnect' does not exist on type 'AuthenticatedSocket'.
+
+    199       client.disconnect(true);
+                     ~~~~~~~~~~
+    src/modules/realtime/realtime.gateway.ts:207:14 - error TS2339: Property 'emit' does not exist on type 'AuthenticatedSocket'.
+
+    207       client.emit('error', {
+                     ~~~~
+    src/modules/realtime/realtime.gateway.ts:212:14 - error TS2339: Property 'disconnect' does not exist on type 'AuthenticatedSocket'.
+
+    212       client.disconnect(true);
+                     ~~~~~~~~~~
+    src/modules/realtime/realtime.gateway.ts:246:44 - error TS2339: Property 'id' does not exist on type 'AuthenticatedSocket'.
+
+    246         this.socketExpiryTimers.set(client.id, timer);
+                                                   ~~
+    src/modules/realtime/realtime.gateway.ts:251:18 - error TS2339: Property 'join' does not exist on type 'AuthenticatedSocket'.
+
+    251     await client.join(userRoom);
+                         ~~~~
+    src/modules/realtime/realtime.gateway.ts:254:35 - error TS2339: Property 'id' does not exist on type 'AuthenticatedSocket'.
+
+    254       `Socket connected: ${client.id} [userId=${authUser.id}, room=${userRoom}]`,
+                                          ~~
+    src/modules/realtime/realtime.gateway.ts:257:12 - error TS2339: Property 'emit' does not exist on type 'AuthenticatedSocket'.
+
+    257     client.emit('connected', {
+                   ~~~~
+    src/modules/realtime/realtime.gateway.ts:264:54 - error TS2339: Property 'id' does not exist on type 'AuthenticatedSocket'.
+
+    264     const timer = this.socketExpiryTimers.get(client.id);
+                                                             ~~
+    src/modules/realtime/realtime.gateway.ts:267:45 - error TS2339: Property 'id' does not exist on type 'AuthenticatedSocket'.
+
+    267       this.socketExpiryTimers.delete(client.id);
+                                                    ~~
+    src/modules/realtime/realtime.gateway.ts:288:38 - error TS2339: Property 'id' does not exist on type 'AuthenticatedSocket'.
+
+    288       `Socket disconnected: ${client.id} [userId=${userId ?? 'anonymous'}]`,
+                                             ~~
+    src/modules/realtime/realtime.gateway.ts:310:16 - error TS2339: Property 'rooms' does not exist on type 'AuthenticatedSocket'.
+
+    310     if (client.rooms && typeof client.leave === 'function') {
+                       ~~~~~
+    src/modules/realtime/realtime.gateway.ts:310:39 - error TS2339: Property 'leave' does not exist on type 'AuthenticatedSocket'.
+
+    310     if (client.rooms && typeof client.leave === 'function') {
+                                              ~~~~~
+    src/modules/realtime/realtime.gateway.ts:311:44 - error TS2339: Property 'rooms' does not exist on type 'AuthenticatedSocket'.
+
+    311       for (const room of Array.from(client.rooms)) {
+                                                   ~~~~~
+    src/modules/realtime/realtime.gateway.ts:312:29 - error TS2339: Property 'id' does not exist on type 'AuthenticatedSocket'.
+
+    312         if (room !== client.id) {
+                                    ~~
+    src/modules/realtime/realtime.gateway.ts:313:24 - error TS2339: Property 'leave' does not exist on type 'AuthenticatedSocket'.
+
+    313           await client.leave(room);
+                               ~~~~~
+    src/modules/realtime/realtime.gateway.ts:323:12 - error TS2339: Property 'emit' does not exist on type 'AuthenticatedSocket'.
+
+    323     client.emit('error', { code, message });
+                   ~~~~
+    src/modules/realtime/realtime.gateway.ts:324:12 - error TS2339: Property 'disconnect' does not exist on type 'AuthenticatedSocket'.
+
+    324     client.disconnect(true);
+                   ~~~~~~~~~~
+    src/modules/realtime/realtime.gateway.ts:336:14 - error TS2339: Property 'emit' does not exist on type 'AuthenticatedSocket'.
+
+    336       client.emit('error', {
+                     ~~~~
+    src/modules/realtime/realtime.gateway.ts:356:14 - error TS2339: Property 'emit' does not exist on type 'AuthenticatedSocket'.
+
+    356       client.emit('error', {
+                     ~~~~
+    src/modules/realtime/realtime.gateway.ts:367:14 - error TS2339: Property 'emit' does not exist on type 'AuthenticatedSocket'.
+
+    367       client.emit('error', {
+                     ~~~~
+    src/modules/realtime/realtime.gateway.ts:375:18 - error TS2339: Property 'join' does not exist on type 'AuthenticatedSocket'.
+
+    375     await client.join(room);
+                         ~~~~
+    src/modules/realtime/realtime.gateway.ts:378:81 - error TS2339: Property 'id' does not exist on type 'AuthenticatedSocket'.
+
+    378       `User ${authUser.id} joined conversation room: ${room} [socketId=${client.id}]`,
+                                                                                        ~~
+    src/modules/realtime/realtime.gateway.ts:386:12 - error TS2339: Property 'emit' does not exist on type 'AuthenticatedSocket'.
+
+    386     client.emit('joined_conversation', payload);
+                   ~~~~
+    src/modules/realtime/realtime.gateway.ts:399:14 - error TS2339: Property 'emit' does not exist on type 'AuthenticatedSocket'.
+
+    399       client.emit('error', {
+                     ~~~~
+    src/modules/realtime/realtime.gateway.ts:407:18 - error TS2339: Property 'leave' does not exist on type 'AuthenticatedSocket'.
+
+    407     await client.leave(room);
+                         ~~~~~
+    src/modules/realtime/realtime.gateway.ts:411:79 - error TS2339: Property 'id' does not exist on type 'AuthenticatedSocket'.
+
+    411       `User ${authUser.id} left conversation room: ${room} [socketId=${client.id}]`,
+                                                                                      ~~
+    src/modules/realtime/realtime.gateway.ts:419:12 - error TS2339: Property 'emit' does not exist on type 'AuthenticatedSocket'.
+
+    419     client.emit('left_conversation', payload);
+                   ~~~~
+
+FAIL src/modules/reports/services/report-evidence-storage.service.spec.ts
+  ● Test suite failed to run
+
+    src/modules/reports/services/report-evidence-storage.service.spec.ts:30:12 - error TS2694: Namespace 'global.Express' has no exported member 'Multer'.
+
+    30 ): Express.Multer.File => {
+                  ~~~~~~
+    src/modules/reports/services/report-evidence-storage.service.spec.ts:43:16 - error TS2694: Namespace 'global.Express' has no exported member 'Multer'.
+
+    43   } as Express.Multer.File;
+                      ~~~~~~
+
+Test Suites: 2 failed, 2 total
+Tests:       0 total
+Snapshots:   0 total
+Time:        8.835 s
+Ran all test suites matching /src\/modules\/admin\/admin-reports.service.spec.ts|src\/modules\/reports\/services\/report-evidence-storage.service.spec.ts/i.

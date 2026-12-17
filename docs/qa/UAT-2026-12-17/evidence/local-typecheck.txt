@@ -1,0 +1,11 @@
+
+> campus-marketplace@1.0.0 typecheck /Users/aphus/Documents/Education/Software Project Management/project/campus-marketplace
+> pnpm --filter "@campus/*" run typecheck
+
+Scope: 3 of 4 workspace projects
+apps/backend typecheck$ tsc --noEmit
+apps/frontend typecheck$ tsc --noEmit
+packages/api-contract typecheck$ tsc --noEmit
+packages/api-contract typecheck: Done
+apps/backend typecheck: Done
+apps/frontend typecheck: Done

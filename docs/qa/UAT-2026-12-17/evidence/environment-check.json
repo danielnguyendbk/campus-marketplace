@@ -1,0 +1,17 @@
+{
+  "checkedAt": "2026-12-17T15:51:01.997411+00:00",
+  "sha": "5838e9297e6dd662688ad8543cc9bab47b2c5c16",
+  "initialBranch": "feature/auth-bdd-testcase",
+  "initialWorktree": "clean",
+  "developAndOriginDevelop": "same SHA (local refs only; no fetch)",
+  "backendEnv": "development",
+  "databaseUrlConfigured": true,
+  "databaseMatchesDocumentedUatRef": false,
+  "databaseMatchesBootstrapForbiddenSharedRef": true,
+  "dedicatedUatEnvPresent": false,
+  "storageDriverExplicit": false,
+  "storageLocalDirExplicit": false,
+  "frontendApi": "http://localhost:3000/api/v1",
+  "listeners": "PostgreSQL localhost:5432 present; no FE/BE listeners on 3000/3001/3005/5173",
+  "action": "No app startup, DB connection, seed, cleanup or remote storage operation performed"
+}

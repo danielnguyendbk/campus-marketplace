@@ -1,0 +1,184 @@
+{
+  "sha": "5838e92",
+  "environment": "local DB :55437 API :3305 SMTP catcher :3325 private storage /tmp/campus-uat-20261217",
+  "rows": [
+    {
+      "id": "AT-01",
+      "step": "wrong OTP",
+      "expected": 400,
+      "actual": 400,
+      "status": "Pass",
+      "at": "2026-12-17T16:07:44.077Z"
+    },
+    {
+      "id": "AT-01",
+      "step": "correct OTP",
+      "expected": 200,
+      "actual": 200,
+      "status": "Pass",
+      "at": "2026-12-17T16:07:44.082Z"
+    },
+    {
+      "id": "AT-01",
+      "step": "register pending",
+      "expected": 201,
+      "actual": {
+        "status": 201,
+        "verification": "PENDING"
+      },
+      "status": "Pass",
+      "at": "2026-12-17T16:07:44.152Z"
+    },
+    {
+      "id": "AT-01",
+      "step": "submit synthetic card",
+      "expected": 201,
+      "actual": 201,
+      "status": "Pass",
+      "at": "2026-12-17T16:07:44.225Z"
+    },
+    {
+      "id": "AT-03",
+      "step": "PENDING /feed",
+      "expected": 200,
+      "actual": 200,
+      "status": "Pass",
+      "at": "2026-12-17T16:07:44.230Z"
+    },
+    {
+      "id": "AT-03",
+      "step": "PENDING /posts?q=UAT",
+      "expected": 403,
+      "actual": 403,
+      "status": "Pass",
+      "at": "2026-12-17T16:07:44.231Z"
+    },
+    {
+      "id": "AT-03",
+      "step": "PENDING /posts/e92ad6ba-b93d-4d83-a6f7-995808155e40",
+      "expected": 403,
+      "actual": 403,
+      "status": "Pass",
+      "at": "2026-12-17T16:07:44.232Z"
+    },
+    {
+      "id": "AT-03",
+      "step": "PENDING /conversations",
+      "expected": 403,
+      "actual": 403,
+      "status": "Pass",
+      "at": "2026-12-17T16:07:44.233Z"
+    },
+    {
+      "id": "AT-03",
+      "step": "Guest feed",
+      "expected": 401,
+      "actual": 401,
+      "status": "Pass",
+      "at": "2026-12-17T16:07:44.234Z"
+    },
+    {
+      "id": "SUP-06",
+      "step": "reject",
+      "expected": 200,
+      "actual": 200,
+      "status": "Pass",
+      "at": "2026-12-17T16:07:44.238Z"
+    },
+    {
+      "id": "SUP-06",
+      "step": "resubmit",
+      "expected": 201,
+      "actual": 201,
+      "status": "Pass",
+      "at": "2026-12-17T16:07:44.241Z"
+    },
+    {
+      "id": "AT-02",
+      "step": "approve",
+      "expected": 200,
+      "actual": 200,
+      "status": "Pass",
+      "at": "2026-12-17T16:07:44.244Z"
+    },
+    {
+      "id": "SUP-06",
+      "step": "privacy profile",
+      "expected": "no cardImageRef",
+      "actual": [
+        "id",
+        "schoolEmail",
+        "displayName",
+        "phoneNumber",
+        "role",
+        "verificationStatus",
+        "school",
+        "major",
+        "className",
+        "studentCode",
+        "cohort",
+        "province",
+        "reputationScore",
+        "createdAt"
+      ],
+      "status": "Pass",
+      "at": "2026-12-17T16:07:44.310Z"
+    },
+    {
+      "id": "SUP-06",
+      "step": "self role denied",
+      "expected": 400,
+      "actual": 400,
+      "status": "Pass",
+      "at": "2026-12-17T16:07:44.311Z"
+    },
+    {
+      "id": "AT-02",
+      "step": "preferences",
+      "expected": 200,
+      "actual": 200,
+      "status": "Pass",
+      "at": "2026-12-17T16:07:44.315Z"
+    },
+    {
+      "id": "AT-02",
+      "step": "approved feed",
+      "expected": 200,
+      "actual": 200,
+      "status": "Pass",
+      "at": "2026-12-17T16:07:44.319Z"
+    },
+    {
+      "id": "SUP-03",
+      "step": "Admin audit permission",
+      "expected": 200,
+      "actual": 200,
+      "status": "Pass",
+      "at": "2026-12-17T16:07:44.322Z"
+    },
+    {
+      "id": "SUP-03",
+      "step": "Buyer audit permission",
+      "expected": 403,
+      "actual": 403,
+      "status": "Pass",
+      "at": "2026-12-17T16:07:44.323Z"
+    },
+    {
+      "id": "SUP-03",
+      "step": "Guest audit permission",
+      "expected": 401,
+      "actual": 401,
+      "status": "Pass",
+      "at": "2026-12-17T16:07:44.324Z"
+    },
+    {
+      "id": "SUP-02",
+      "step": "seller notifications",
+      "expected": 200,
+      "actual": 200,
+      "status": "Pass",
+      "at": "2026-12-17T16:07:44.326Z"
+    }
+  ]
+}

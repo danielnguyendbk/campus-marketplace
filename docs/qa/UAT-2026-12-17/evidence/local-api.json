@@ -1,0 +1,275 @@
+[
+  {
+    "id": "PREFLIGHT",
+    "step": "DB identity",
+    "expected": "dedicated local cluster",
+    "actual": {
+      "db": "campus_uat_20261217",
+      "host": "127.0.0.1",
+      "port": 55437,
+      "directory": "/tmp/campus-uat-20261217/pgdata"
+    },
+    "status": "Pass",
+    "at": "2026-12-17T15:58:51.853Z",
+    "sha": "5838e9297e6dd662688ad8543cc9bab47b2c5c16",
+    "environment": "PostgreSQL local 127.0.0.1:55437/campus_uat_20261217; API :3305; local storage /tmp/campus-uat-20261217"
+  },
+  {
+    "id": "PREFLIGHT",
+    "step": "health",
+    "expected": 200,
+    "actual": 200,
+    "status": "Pass",
+    "at": "2026-12-17T15:58:51.861Z",
+    "sha": "5838e9297e6dd662688ad8543cc9bab47b2c5c16",
+    "environment": "PostgreSQL local 127.0.0.1:55437/campus_uat_20261217; API :3305; local storage /tmp/campus-uat-20261217"
+  },
+  {
+    "id": "SUP-07",
+    "step": "Buyer report",
+    "expected": 201,
+    "actual": 201,
+    "status": "Pass",
+    "at": "2026-12-17T15:58:52.083Z",
+    "sha": "5838e9297e6dd662688ad8543cc9bab47b2c5c16",
+    "environment": "PostgreSQL local 127.0.0.1:55437/campus_uat_20261217; API :3305; local storage /tmp/campus-uat-20261217"
+  },
+  {
+    "id": "SUP-07",
+    "step": "seller multipart",
+    "expected": 200,
+    "actual": 200,
+    "status": "Pass",
+    "at": "2026-12-17T15:58:52.088Z",
+    "sha": "5838e9297e6dd662688ad8543cc9bab47b2c5c16",
+    "environment": "PostgreSQL local 127.0.0.1:55437/campus_uat_20261217; API :3305; local storage /tmp/campus-uat-20261217"
+  },
+  {
+    "id": "SUP-07",
+    "step": "Admin list evidence",
+    "expected": "one metadata item",
+    "actual": {
+      "status": 200,
+      "count": 1
+    },
+    "status": "Pass",
+    "at": "2026-12-17T15:58:52.091Z",
+    "sha": "5838e9297e6dd662688ad8543cc9bab47b2c5c16",
+    "environment": "PostgreSQL local 127.0.0.1:55437/campus_uat_20261217; API :3305; local storage /tmp/campus-uat-20261217"
+  },
+  {
+    "id": "SUP-07",
+    "step": "Admin download exact bytes",
+    "expected": "200 + equal SHA256",
+    "actual": {
+      "status": 200,
+      "uploadHash": "79a97d2ee6efe138f5f2ab241c5256e4a650146bf38e63f192f88c881948c7d4",
+      "downloadHash": "79a97d2ee6efe138f5f2ab241c5256e4a650146bf38e63f192f88c881948c7d4"
+    },
+    "status": "Pass",
+    "at": "2026-12-17T15:58:52.101Z",
+    "sha": "5838e9297e6dd662688ad8543cc9bab47b2c5c16",
+    "environment": "PostgreSQL local 127.0.0.1:55437/campus_uat_20261217; API :3305; local storage /tmp/campus-uat-20261217"
+  },
+  {
+    "id": "SUP-07",
+    "step": "Buyer denied",
+    "expected": 403,
+    "actual": 403,
+    "status": "Pass",
+    "at": "2026-12-17T15:58:52.102Z",
+    "sha": "5838e9297e6dd662688ad8543cc9bab47b2c5c16",
+    "environment": "PostgreSQL local 127.0.0.1:55437/campus_uat_20261217; API :3305; local storage /tmp/campus-uat-20261217"
+  },
+  {
+    "id": "SUP-07",
+    "step": "Guest denied",
+    "expected": 401,
+    "actual": 401,
+    "status": "Pass",
+    "at": "2026-12-17T15:58:52.103Z",
+    "sha": "5838e9297e6dd662688ad8543cc9bab47b2c5c16",
+    "environment": "PostgreSQL local 127.0.0.1:55437/campus_uat_20261217; API :3305; local storage /tmp/campus-uat-20261217"
+  },
+  {
+    "id": "SUP-07",
+    "step": "audit",
+    "expected": "VIEW_REPORT_EVIDENCE",
+    "actual": [
+      {
+        "action": "VIEW_REPORT_EVIDENCE",
+        "target_id": "970b0abf-085d-4f9a-9cbb-0847019c599f"
+      }
+    ],
+    "status": "Pass",
+    "at": "2026-12-17T15:58:52.116Z",
+    "sha": "5838e9297e6dd662688ad8543cc9bab47b2c5c16",
+    "environment": "PostgreSQL local 127.0.0.1:55437/campus_uat_20261217; API :3305; local storage /tmp/campus-uat-20261217"
+  },
+  {
+    "id": "PREFLIGHT",
+    "step": "evidence storage",
+    "expected": "file in private local directory",
+    "actual": {
+      "exists": true
+    },
+    "status": "Pass",
+    "at": "2026-12-17T15:58:52.131Z",
+    "sha": "5838e9297e6dd662688ad8543cc9bab47b2c5c16",
+    "environment": "PostgreSQL local 127.0.0.1:55437/campus_uat_20261217; API :3305; local storage /tmp/campus-uat-20261217"
+  },
+  {
+    "id": "SUP-05",
+    "step": "API edit SELL",
+    "expected": 200,
+    "actual": 200,
+    "status": "Pass",
+    "at": "2026-12-17T15:58:52.141Z",
+    "sha": "5838e9297e6dd662688ad8543cc9bab47b2c5c16",
+    "environment": "PostgreSQL local 127.0.0.1:55437/campus_uat_20261217; API :3305; local storage /tmp/campus-uat-20261217"
+  },
+  {
+    "id": "SUP-05",
+    "step": "DB persisted SELL",
+    "expected": "UAT-SUP05-SELL-1797523132131 edited",
+    "actual": "UAT-SUP05-SELL-1797523132131 edited",
+    "status": "Pass",
+    "at": "2026-12-17T15:58:52.142Z",
+    "sha": "5838e9297e6dd662688ad8543cc9bab47b2c5c16",
+    "environment": "PostgreSQL local 127.0.0.1:55437/campus_uat_20261217; API :3305; local storage /tmp/campus-uat-20261217"
+  },
+  {
+    "id": "SUP-05",
+    "step": "other user edit SELL",
+    "expected": 403,
+    "actual": 403,
+    "status": "Pass",
+    "at": "2026-12-17T15:58:52.144Z",
+    "sha": "5838e9297e6dd662688ad8543cc9bab47b2c5c16",
+    "environment": "PostgreSQL local 127.0.0.1:55437/campus_uat_20261217; API :3305; local storage /tmp/campus-uat-20261217"
+  },
+  {
+    "id": "DEF-001",
+    "step": "SELL hide",
+    "expected": "200 + HIDDEN",
+    "actual": {
+      "http": 200,
+      "status": "HIDDEN",
+      "ended_at": null
+    },
+    "status": "Pass",
+    "at": "2026-12-17T15:58:52.147Z",
+    "sha": "5838e9297e6dd662688ad8543cc9bab47b2c5c16",
+    "environment": "PostgreSQL local 127.0.0.1:55437/campus_uat_20261217; API :3305; local storage /tmp/campus-uat-20261217"
+  },
+  {
+    "id": "DEF-001",
+    "step": "SELL activate",
+    "expected": "200 + ACTIVE",
+    "actual": {
+      "http": 200,
+      "status": "ACTIVE",
+      "ended_at": null
+    },
+    "status": "Pass",
+    "at": "2026-12-17T15:58:52.150Z",
+    "sha": "5838e9297e6dd662688ad8543cc9bab47b2c5c16",
+    "environment": "PostgreSQL local 127.0.0.1:55437/campus_uat_20261217; API :3305; local storage /tmp/campus-uat-20261217"
+  },
+  {
+    "id": "DEF-001",
+    "step": "SELL sold",
+    "expected": "200 + SOLD",
+    "actual": {
+      "http": 200,
+      "status": "SOLD",
+      "ended_at": "2026-12-17T15:58:52.152Z"
+    },
+    "status": "Pass",
+    "at": "2026-12-17T15:58:52.154Z",
+    "sha": "5838e9297e6dd662688ad8543cc9bab47b2c5c16",
+    "environment": "PostgreSQL local 127.0.0.1:55437/campus_uat_20261217; API :3305; local storage /tmp/campus-uat-20261217"
+  },
+  {
+    "id": "SUP-05",
+    "step": "API edit BUY_REQUEST",
+    "expected": 200,
+    "actual": 200,
+    "status": "Pass",
+    "at": "2026-12-17T15:58:52.160Z",
+    "sha": "5838e9297e6dd662688ad8543cc9bab47b2c5c16",
+    "environment": "PostgreSQL local 127.0.0.1:55437/campus_uat_20261217; API :3305; local storage /tmp/campus-uat-20261217"
+  },
+  {
+    "id": "SUP-05",
+    "step": "DB persisted BUY_REQUEST",
+    "expected": "UAT-SUP05-BUY_REQUEST-1797523132154 edited",
+    "actual": "UAT-SUP05-BUY_REQUEST-1797523132154 edited",
+    "status": "Pass",
+    "at": "2026-12-17T15:58:52.160Z",
+    "sha": "5838e9297e6dd662688ad8543cc9bab47b2c5c16",
+    "environment": "PostgreSQL local 127.0.0.1:55437/campus_uat_20261217; API :3305; local storage /tmp/campus-uat-20261217"
+  },
+  {
+    "id": "SUP-05",
+    "step": "other user edit BUY_REQUEST",
+    "expected": 403,
+    "actual": 403,
+    "status": "Pass",
+    "at": "2026-12-17T15:58:52.162Z",
+    "sha": "5838e9297e6dd662688ad8543cc9bab47b2c5c16",
+    "environment": "PostgreSQL local 127.0.0.1:55437/campus_uat_20261217; API :3305; local storage /tmp/campus-uat-20261217"
+  },
+  {
+    "id": "SUP-05",
+    "step": "BUY sold invalid",
+    "expected": 409,
+    "actual": 409,
+    "status": "Pass",
+    "at": "2026-12-17T15:58:52.163Z",
+    "sha": "5838e9297e6dd662688ad8543cc9bab47b2c5c16",
+    "environment": "PostgreSQL local 127.0.0.1:55437/campus_uat_20261217; API :3305; local storage /tmp/campus-uat-20261217"
+  },
+  {
+    "id": "DEF-001",
+    "step": "BUY_REQUEST hide",
+    "expected": "200 + HIDDEN",
+    "actual": {
+      "http": 200,
+      "status": "HIDDEN",
+      "ended_at": null
+    },
+    "status": "Pass",
+    "at": "2026-12-17T15:58:52.166Z",
+    "sha": "5838e9297e6dd662688ad8543cc9bab47b2c5c16",
+    "environment": "PostgreSQL local 127.0.0.1:55437/campus_uat_20261217; API :3305; local storage /tmp/campus-uat-20261217"
+  },
+  {
+    "id": "DEF-001",
+    "step": "BUY_REQUEST activate",
+    "expected": "200 + ACTIVE",
+    "actual": {
+      "http": 200,
+      "status": "ACTIVE",
+      "ended_at": null
+    },
+    "status": "Pass",
+    "at": "2026-12-17T15:58:52.168Z",
+    "sha": "5838e9297e6dd662688ad8543cc9bab47b2c5c16",
+    "environment": "PostgreSQL local 127.0.0.1:55437/campus_uat_20261217; API :3305; local storage /tmp/campus-uat-20261217"
+  },
+  {
+    "id": "DEF-001",
+    "step": "BUY_REQUEST close",
+    "expected": "200 + CLOSED",
+    "actual": {
+      "http": 200,
+      "status": "CLOSED",
+      "ended_at": "2026-12-17T15:58:52.169Z"
+    },
+    "status": "Pass",
+    "at": "2026-12-17T15:58:52.171Z",
+    "sha": "5838e9297e6dd662688ad8543cc9bab47b2c5c16",
+    "environment": "PostgreSQL local 127.0.0.1:55437/campus_uat_20261217; API :3305; local storage /tmp/campus-uat-20261217"
+  }
+]

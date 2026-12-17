@@ -1,0 +1,135 @@
+{
+  "sha": "5838e92",
+  "environment": "local UAT only; signed URL/token deliberately omitted",
+  "rows": [
+    {
+      "id": "AT-01",
+      "step": "register without OTP ticket",
+      "expected": 400,
+      "actual": 400,
+      "status": "Pass",
+      "at": "2026-12-17T16:16:06.426Z"
+    },
+    {
+      "id": "AT-02",
+      "step": "newly approved creates SELL",
+      "expected": "ACTIVE",
+      "actual": {
+        "id": "1f1f5310-d359-4836-a0e3-976ad5b308d8",
+        "status": "ACTIVE"
+      },
+      "status": "Pass",
+      "at": "2026-12-17T16:16:06.437Z"
+    },
+    {
+      "id": "SUP-06",
+      "step": "Admin signed synthetic image",
+      "expected": "200 + original PNG bytes",
+      "actual": {
+        "status": 200,
+        "bytes": 68
+      },
+      "status": "Pass",
+      "at": "2026-12-17T16:16:06.445Z"
+    },
+    {
+      "id": "SUP-06",
+      "step": "Buyer signed image denied",
+      "expected": 403,
+      "actual": 403,
+      "status": "Pass",
+      "at": "2026-12-17T16:16:06.446Z"
+    },
+    {
+      "id": "SUP-06",
+      "step": "profile update",
+      "expected": 200,
+      "actual": 200,
+      "status": "Pass",
+      "at": "2026-12-17T16:16:06.448Z"
+    },
+    {
+      "id": "SUP-06",
+      "step": "self status denied",
+      "expected": 400,
+      "actual": 400,
+      "status": "Pass",
+      "at": "2026-12-17T16:16:06.450Z"
+    },
+    {
+      "id": "AT-03",
+      "step": "PENDING POST /posts",
+      "expected": 403,
+      "actual": 403,
+      "status": "Pass",
+      "at": "2026-12-17T16:16:06.528Z"
+    },
+    {
+      "id": "AT-03",
+      "step": "PENDING POST /conversations",
+      "expected": 403,
+      "actual": 403,
+      "status": "Pass",
+      "at": "2026-12-17T16:16:06.529Z"
+    },
+    {
+      "id": "AT-03",
+      "step": "PENDING POST /reports",
+      "expected": 403,
+      "actual": 403,
+      "status": "Pass",
+      "at": "2026-12-17T16:16:06.530Z"
+    },
+    {
+      "id": "AT-03",
+      "step": "PENDING POST /posts/e92ad6ba-b93d-4d83-a6f7-995808155e40/reveal-phone",
+      "expected": 403,
+      "actual": 403,
+      "status": "Pass",
+      "at": "2026-12-17T16:16:06.531Z"
+    },
+    {
+      "id": "SUP-03",
+      "step": "Admin suspends synthetic account",
+      "expected": 200,
+      "actual": 200,
+      "status": "Pass",
+      "at": "2026-12-17T16:16:06.534Z"
+    },
+    {
+      "id": "SUP-03",
+      "step": "SUSPENDED audit denied",
+      "expected": 403,
+      "actual": 403,
+      "status": "Pass",
+      "at": "2026-12-17T16:16:06.536Z"
+    },
+    {
+      "id": "SUP-02",
+      "step": "verification and decision notifications exist",
+      "expected": "multiple verification/decision notifications",
+      "actual": {
+        "types": [
+          "VERIFICATION_RESULT",
+          "VERIFICATION_RESULT",
+          "REPORT_RESOLVED"
+        ],
+        "count": 3
+      },
+      "status": "Pass",
+      "at": "2026-12-17T16:16:06.536Z"
+    },
+    {
+      "id": "SUP-04",
+      "step": "SYSTEM reputation audit",
+      "expected": "SYSTEM null actor with details",
+      "actual": {
+        "count": 3,
+        "system": true,
+        "hasDetails": true
+      },
+      "status": "Pass",
+      "at": "2026-12-17T16:16:06.537Z"
+    }
+  ]
+}

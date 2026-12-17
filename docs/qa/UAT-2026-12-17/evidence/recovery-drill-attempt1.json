@@ -1,0 +1,60 @@
+{
+  "sha": "5838e9297e6dd662688ad8543cc9bab47b2c5c16",
+  "startedAt": "2026-12-17T16:46:09.781Z",
+  "finishedAt": "2026-12-17T16:46:11.283Z",
+  "elapsedMs": 1502,
+  "backupLocation": "/tmp/campus-uat-20261217/recovery-20261217164609",
+  "scope": "local public schema + local public/private storage + compiled BE artifact/config; no remote/production, no DROP or clean restore; private dump contains sensitive hashes and stays outside repository",
+  "results": [
+    {
+      "step": "effective config safety",
+      "expected": "dedicated source DB/local storage/cron off",
+      "actual": {
+        "dbHost": "127.0.0.1",
+        "port": "55437",
+        "storageDriver": "local",
+        "crons": [
+          "false",
+          "false",
+          "false"
+        ]
+      },
+      "status": "Pass",
+      "at": "2026-12-17T16:46:09.782Z"
+    },
+    {
+      "step": "source identity",
+      "expected": "dedicated UAT cluster",
+      "actual": {
+        "db": "campus_uat_20261217",
+        "host": "127.0.0.1",
+        "port": 55437,
+        "directory": "/tmp/campus-uat-20261217/pgdata"
+      },
+      "status": "Pass",
+      "at": "2026-12-17T16:46:09.787Z"
+    },
+    {
+      "step": "backup DB/storage/artifact",
+      "expected": "nonempty snapshot and byte-identical storage",
+      "actual": {
+        "snapshotAt": "2026-12-17T16:46:09.830Z",
+        "pauseMs": 1111,
+        "tableCount": 19,
+        "dumpBytes": 82649,
+        "dumpSha256": "2be578a0068e1929bd100d761f6dc9de7e3d610b98b7932ce3eb06e3259a1b09",
+        "publicFiles": 40,
+        "privateFiles": 27,
+        "artifactFiles": 463
+      },
+      "status": "Pass",
+      "at": "2026-12-17T16:46:10.961Z"
+    },
+    {
+      "status": "Fail",
+      "step": "drill stopped",
+      "message": "pg_restore failed; private diagnostics retained",
+      "at": "2026-12-17T16:46:11.283Z"
+    }
+  ]
+}

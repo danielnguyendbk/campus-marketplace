@@ -1,0 +1,12 @@
+
+> campus-marketplace@1.0.0 lint /Users/aphus/Documents/Education/Software Project Management/project/campus-marketplace
+> pnpm --filter "@campus/*" run lint
+
+Scope: 3 of 4 workspace projects
+apps/backend lint$ eslint "{src,apps,libs,test}/**/*.ts" --max-warnings 0
+apps/frontend lint$ eslint src --ext ts,tsx --report-unused-disable-directives --max-warnings 0
+packages/api-contract lint$ echo @campus/api-contract: no lint required
+packages/api-contract lint: @campus/api-contract: no lint required
+packages/api-contract lint: Done
+apps/frontend lint: Done
+apps/backend lint: Done

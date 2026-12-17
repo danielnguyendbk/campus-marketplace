@@ -1,0 +1,74 @@
+
+> campus-marketplace@1.0.0 build /Users/aphus/Documents/Education/Software Project Management/project/campus-marketplace
+> pnpm --filter "@campus/*" run build
+
+Scope: 3 of 4 workspace projects
+apps/backend build$ nest build
+apps/frontend build$ next build
+packages/api-contract build$ echo @campus/api-contract: ready
+packages/api-contract build: @campus/api-contract: ready
+packages/api-contract build: Done
+apps/frontend build:   ▲ Next.js 14.2.35
+apps/frontend build:   - Environments: .env.local
+apps/frontend build:    Creating an optimized production build ...
+apps/frontend build: <w> [webpack.cache.PackFileCacheStrategy] Skipped not serializable cache item 'Compilation/modules|javascript/auto|/Users/aphus/Documents/Education/Software Project Management/project/campus-marketplace/node_modules/.pnpm/next@14.2.35_@babel+core@7.29.7_react-dom@18.3.1_react@18.3.1__react@18.3.1/node_modules/next/dist/build/webpack/loaders/next-flight-css-loader.js??ruleSet[1].rules[14].oneOf[7].use[0]!/Users/aphus/Documents/Education/Software Project Management/project/campus-marketplace/node_modules/.pnpm/next@14.2.35_@babel+core@7.29.7_react-dom@18.3.1_react@18.3.1__react@18.3.1/node_modules/next/dist/build/webpack/loaders/css-loader/src/index.js??ruleSet[1].rules[14].oneOf[7].use[1]!/Users/aphus/Documents/Education/Software Project Management/project/campus-marketplace/node_modules/.pnpm/next@14.2.35_@babel+core@7.29.7_react-dom@18.3.1_react@18.3.1__react@18.3.1/node_modules/next/dist/build/webpack/loaders/postcss-loader/src/index.js??ruleSet[1].rules[14].oneOf[7].use[2]!/Users/aphus/Documents/Education/Software Project Management/project/campus-marketplace/apps/frontend/src/features/chat/components/chat.module.css|ssr': No serializer registered for Warning
+apps/frontend build: <w> while serializing webpack/lib/cache/PackFileCacheStrategy.PackContentItems -> webpack/lib/NormalModule -> Array { 1 items } -> webpack/lib/ModuleWarning -> Warning
+apps/frontend build:  ⚠ Compiled with warnings
+apps/frontend build: ./src/features/chat/components/chat.module.css
+apps/frontend build: Warning
+apps/frontend build: (538:3) autoprefixer: end value has mixed support, consider using flex-end instead
+apps/frontend build: Import trace for requested module:
+apps/frontend build: ./src/features/chat/components/chat.module.css
+apps/frontend build: ./src/features/chat/components/chat-overlay.tsx
+apps/backend build: Done
+apps/frontend build: <w> [webpack.cache.PackFileCacheStrategy] Skipped not serializable cache item 'Compilation/modules|/Users/aphus/Documents/Education/Software Project Management/project/campus-marketplace/node_modules/.pnpm/next@14.2.35_@babel+core@7.29.7_react-dom@18.3.1_react@18.3.1__react@18.3.1/node_modules/next/dist/build/webpack/loaders/css-loader/src/index.js??ruleSet[1].rules[14].oneOf[7].use[2]!/Users/aphus/Documents/Education/Software Project Management/project/campus-marketplace/node_modules/.pnpm/next@14.2.35_@babel+core@7.29.7_react-dom@18.3.1_react@18.3.1__react@18.3.1/node_modules/next/dist/build/webpack/loaders/postcss-loader/src/index.js??ruleSet[1].rules[14].oneOf[7].use[3]!/Users/aphus/Documents/Education/Software Project Management/project/campus-marketplace/apps/frontend/src/features/chat/components/chat.module.css': No serializer registered for Warning
+apps/frontend build: <w> while serializing webpack/lib/cache/PackFileCacheStrategy.PackContentItems -> webpack/lib/NormalModule -> Array { 1 items } -> webpack/lib/ModuleWarning -> Warning
+apps/frontend build:  ⚠ Compiled with warnings
+apps/frontend build: ./src/features/chat/components/chat.module.css.webpack[javascript/auto]!=!../../node_modules/.pnpm/next@14.2.35_@babel+core@7.29.7_react-dom@18.3.1_react@18.3.1__react@18.3.1/node_modules/next/dist/build/webpack/loaders/css-loader/src/index.js??ruleSet[1].rules[14].oneOf[7].use[2]!../../node_modules/.pnpm/next@14.2.35_@babel+core@7.29.7_react-dom@18.3.1_react@18.3.1__react@18.3.1/node_modules/next/dist/build/webpack/loaders/postcss-loader/src/index.js??ruleSet[1].rules[14].oneOf[7].use[3]!./src/features/chat/components/chat.module.css
+apps/frontend build: Warning
+apps/frontend build: (538:3) autoprefixer: end value has mixed support, consider using flex-end instead
+apps/frontend build: Import trace for requested module:
+apps/frontend build: ./src/features/chat/components/chat.module.css.webpack[javascript/auto]!=!../../node_modules/.pnpm/next@14.2.35_@babel+core@7.29.7_react-dom@18.3.1_react@18.3.1__react@18.3.1/node_modules/next/dist/build/webpack/loaders/css-loader/src/index.js??ruleSet[1].rules[14].oneOf[7].use[2]!../../node_modules/.pnpm/next@14.2.35_@babel+core@7.29.7_react-dom@18.3.1_react@18.3.1__react@18.3.1/node_modules/next/dist/build/webpack/loaders/postcss-loader/src/index.js??ruleSet[1].rules[14].oneOf[7].use[3]!./src/features/chat/components/chat.module.css
+apps/frontend build: ./src/features/chat/components/chat.module.css
+apps/frontend build: ./src/features/chat/components/chat-overlay.tsx
+apps/frontend build:  ✓ Compiled successfully
+apps/frontend build:    Linting and checking validity of types ...
+apps/frontend build:  ⚠ The Next.js plugin was not detected in your ESLint configuration. See https://nextjs.org/docs/basic-features/eslint#migrating-existing-config
+apps/frontend build:    Collecting page data ...
+apps/frontend build:    Generating static pages (0/21) ...
+apps/frontend build:    Generating static pages (5/21) 
+apps/frontend build:    Generating static pages (10/21) 
+apps/frontend build:    Generating static pages (15/21) 
+apps/frontend build:  ✓ Generating static pages (21/21)
+apps/frontend build:    Finalizing page optimization ...
+apps/frontend build:    Collecting build traces ...
+apps/frontend build: Route (app)                              Size     First Load JS
+apps/frontend build: ┌ ○ /                                    194 B           149 kB
+apps/frontend build: ├ ○ /_not-found                          870 B          88.1 kB
+apps/frontend build: ├ ○ /admin                               2.39 kB         147 kB
+apps/frontend build: ├ ○ /admin/audit-logs                    2.37 kB         147 kB
+apps/frontend build: ├ ƒ /admin/reports                       4.72 kB         150 kB
+apps/frontend build: ├ ○ /admin/reputation                    2.17 kB         147 kB
+apps/frontend build: ├ ○ /admin/users                         4.33 kB         149 kB
+apps/frontend build: ├ ○ /admin/verifications                 5.4 kB          150 kB
+apps/frontend build: ├ ○ /icon.svg                            0 B                0 B
+apps/frontend build: ├ ƒ /login                               3.4 kB          129 kB
+apps/frontend build: ├ ƒ /messages                            2.43 kB         147 kB
+apps/frontend build: ├ ○ /my-posts                            4.44 kB         149 kB
+apps/frontend build: ├ ○ /notifications                       2.53 kB         148 kB
+apps/frontend build: ├ ƒ /posts/[id]                          6.22 kB         155 kB
+apps/frontend build: ├ ƒ /posts/[id]/edit                     7.52 kB         153 kB
+apps/frontend build: ├ ○ /posts/new                           8.59 kB         154 kB
+apps/frontend build: ├ ƒ /profile                             6.89 kB         152 kB
+apps/frontend build: ├ ○ /register                            5.58 kB         131 kB
+apps/frontend build: ├ ƒ /reports                             2.72 kB         148 kB
+apps/frontend build: ├ ƒ /reports/[reportId]                  3.73 kB         149 kB
+apps/frontend build: ├ ƒ /search                              5.55 kB         154 kB
+apps/frontend build: └ ○ /verification                        3.27 kB         148 kB
+apps/frontend build: + First Load JS shared by all            87.3 kB
+apps/frontend build:   ├ chunks/336-5c47b1485343e93d.js       31.7 kB
+apps/frontend build:   ├ chunks/7f7c90a3-71680f6f4c8bbd41.js  53.6 kB
+apps/frontend build:   └ other shared chunks (total)          1.91 kB
+apps/frontend build: ○  (Static)   prerendered as static content
+apps/frontend build: ƒ  (Dynamic)  server-rendered on demand
+apps/frontend build: Done

@@ -1,0 +1,112 @@
+{
+  "sha": "5838e92",
+  "environment": "dedicated PostgreSQL :55437, storage /tmp/campus-uat-20261217; cron disabled, jobs invoked explicitly",
+  "rows": [
+    {
+      "id": "AT-08",
+      "step": "deadline reports",
+      "expected": "5 NO_RESPONSE unresolved",
+      "actual": {
+        "summary": {
+          "skippedDueToLock": false,
+          "reportsMarkedNoResponse": 5
+        },
+        "reports": [
+          {
+            "id": "9d749b2b-7c33-40d1-8b86-c8d4dbebf939",
+            "status": "NO_RESPONSE",
+            "resolved_at": null
+          },
+          {
+            "id": "fc6e2f9a-2991-4a8d-9d15-48a24f51896e",
+            "status": "NO_RESPONSE",
+            "resolved_at": null
+          },
+          {
+            "id": "396c5401-5f23-4429-826c-0c45af13d22e",
+            "status": "NO_RESPONSE",
+            "resolved_at": null
+          },
+          {
+            "id": "7f3ddb08-b87c-47e4-9165-c8a9edbb10d2",
+            "status": "NO_RESPONSE",
+            "resolved_at": null
+          },
+          {
+            "id": "d7d3e148-688f-471d-814e-05423c6ce362",
+            "status": "NO_RESPONSE",
+            "resolved_at": null
+          }
+        ]
+      },
+      "status": "Pass",
+      "at": "2026-12-17T16:32:03.616Z"
+    },
+    {
+      "id": "AT-08",
+      "step": "reputation -0.1",
+      "expected": "4.9",
+      "actual": {
+        "reputation_score": "4.9",
+        "summary": {
+          "skippedDueToLock": false,
+          "thresholdK": 5,
+          "sellersEvaluated": 1,
+          "eventsCreated": 1,
+          "reportsLinked": 5,
+          "cyclesSkippedIdempotent": 0,
+          "hasMoreCandidates": false
+        }
+      },
+      "status": "Pass",
+      "at": "2026-12-17T16:32:03.631Z"
+    },
+    {
+      "id": "AT-08",
+      "step": "replay idempotent",
+      "expected": 1,
+      "actual": 1,
+      "status": "Pass",
+      "at": "2026-12-17T16:32:03.632Z"
+    },
+    {
+      "id": "SUP-04",
+      "step": "SYSTEM deadline audit",
+      "expected": "5 SYSTEM with null actor",
+      "actual": [
+        {
+          "actor_type": "SYSTEM",
+          "actor_id": null,
+          "action": "REPORT_NO_RESPONSE_TIMEOUT"
+        },
+        {
+          "actor_type": "SYSTEM",
+          "actor_id": null,
+          "action": "REPORT_NO_RESPONSE_TIMEOUT"
+        },
+        {
+          "actor_type": "SYSTEM",
+          "actor_id": null,
+          "action": "REPORT_NO_RESPONSE_TIMEOUT"
+        },
+        {
+          "actor_type": "SYSTEM",
+          "actor_id": null,
+          "action": "REPORT_NO_RESPONSE_TIMEOUT"
+        },
+        {
+          "actor_type": "SYSTEM",
+          "actor_id": null,
+          "action": "REPORT_NO_RESPONSE_TIMEOUT"
+        },
+        {
+          "actor_type": "SYSTEM",
+          "actor_id": null,
+          "action": "REPUTATION_DEDUCTED"
+        }
+      ],
+      "status": "Pass",
+      "at": "2026-12-17T16:32:03.633Z"
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "sha": "5838e92",
+  "environment": "dedicated PostgreSQL local, explicit jobs only",
+  "rows": [
+    {
+      "id": "AT-10",
+      "step": "fresh user no preference negative controls",
+      "expected": "no HIDDEN/SOLD/CLOSED/suspended in feed",
+      "actual": {
+        "user": "5602589c-aae7-41cd-8da7-1135010f918b",
+        "invalidFixtures": 8,
+        "leaked": []
+      },
+      "status": "Pass",
+      "at": "2026-12-17T16:18:07.070Z"
+    },
+    {
+      "id": "AT-03",
+      "step": "PENDING WebSocket denied",
+      "expected": "ACCOUNT_NOT_VERIFIED",
+      "actual": "ACCOUNT_NOT_VERIFIED",
+      "status": "Pass",
+      "at": "2026-12-17T16:18:07.186Z"
+    },
+    {
+      "id": "SUP-06",
+      "step": "verification privacy",
+      "expected": "no cardImageRef/cardImageUrl",
+      "actual": [
+        "status",
+        "reason",
+        "submittedAt"
+      ],
+      "status": "Pass",
+      "at": "2026-12-17T16:18:07.189Z"
+    },
+    {
+      "id": "AT-09",
+      "step": "unexpired and unrelated storage controls",
+      "expected": "ACTIVE files kept; cards/posts unchanged",
+      "actual": {
+        "controls": [
+          {
+            "id": "64e3c0aa-5fe1-458c-9fbf-d9100f3546f5",
+            "status": "ACTIVE"
+          }
+        ],
+        "publicBefore": 15,
+        "publicAfter": 15,
+        "cardsBefore": 5,
+        "cardsAfter": 5
+      },
+      "status": "Pass",
+      "at": "2026-12-17T16:18:10.094Z"
+    }
+  ]
+}

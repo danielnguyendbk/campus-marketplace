@@ -1,0 +1,118 @@
+{
+  "at": "2026-12-17T17:23:11.458242+00:00",
+  "repository": "danielnguyendbk/campus-marketplace",
+  "pullRequests": [
+    {
+      "number": 28,
+      "url": "https://github.com/danielnguyendbk/campus-marketplace/pull/28",
+      "state": "closed",
+      "mergedAt": "2026-12-13T16:56:29Z",
+      "mergeSha": "5ed3075bcd339c5c4e7a6ed80c3dfffd1def947a",
+      "title": "chore(uat): isolate UAT storage, TLS config, and add UAT DB bootstrap script",
+      "commentCount": 0,
+      "evidenceMentions": [
+        {
+          "source": "PR body",
+          "mentionsEvidence": true,
+          "links": []
+        }
+      ]
+    },
+    {
+      "number": 29,
+      "url": "https://github.com/danielnguyendbk/campus-marketplace/pull/29",
+      "state": "closed",
+      "mergedAt": "2026-12-15T02:58:49Z",
+      "mergeSha": "ab456d473e15cfeadeeabd089c374e59d6bfb433",
+      "title": "fix(posts): fix DEF-001 SQL 500 on hide/activate/sold/close",
+      "commentCount": 0,
+      "evidenceMentions": [
+        {
+          "source": "PR body",
+          "mentionsEvidence": true,
+          "links": []
+        }
+      ]
+    },
+    {
+      "number": 30,
+      "url": "https://github.com/danielnguyendbk/campus-marketplace/pull/30",
+      "state": "closed",
+      "mergedAt": "2026-12-15T04:19:17Z",
+      "mergeSha": "efb05601e4939fc48ce10570c2b9857cbe4f735d",
+      "title": "fix(frontend): standardize Vietnamese font & fix multi-page layout alignments",
+      "commentCount": 0,
+      "evidenceMentions": [
+        {
+          "source": "PR body",
+          "mentionsEvidence": true,
+          "links": [
+            "http://localhost:3001\\",
+            "http://localhost:3001\\"
+          ]
+        }
+      ]
+    },
+    {
+      "number": 31,
+      "url": "https://github.com/danielnguyendbk/campus-marketplace/pull/31",
+      "state": "closed",
+      "mergedAt": "2026-12-17T07:50:05Z",
+      "mergeSha": "639d48e0a8791f934dff451eb717df7e4c3db70b",
+      "title": "Fix/fe preserve search category",
+      "commentCount": 1,
+      "evidenceMentions": [
+        {
+          "source": "PR body",
+          "mentionsEvidence": true,
+          "links": []
+        }
+      ]
+    },
+    {
+      "number": 32,
+      "url": "https://github.com/danielnguyendbk/campus-marketplace/pull/32",
+      "state": "closed",
+      "mergedAt": "2026-12-17T15:00:21Z",
+      "mergeSha": "5838e9297e6dd662688ad8543cc9bab47b2c5c16",
+      "title": "feat: complete GAP-06/SUP-07 admin report evidences and responsive fr…",
+      "commentCount": 1,
+      "evidenceMentions": []
+    },
+    {
+      "number": 33,
+      "url": "https://github.com/danielnguyendbk/campus-marketplace/pull/33",
+      "state": "closed",
+      "mergedAt": "2026-12-17T15:40:02Z",
+      "mergeSha": "e29263c867ff31dc9dad906375a6339c1507c48a",
+      "title": "test(backend): add CMP-42/DEF-001 post lifecycle regression tests and…",
+      "commentCount": 1,
+      "evidenceMentions": []
+    }
+  ],
+  "issueSearch": [],
+  "artifacts": [],
+  "artifactTotal": 0,
+  "additionalSearchScope": [
+    "Tracked/untracked and ignored docs/tasks QA files",
+    "Course project sibling folder: located business v1.2 and course handbook originals",
+    "Git history/all refs and fetched origin/develop e29263c",
+    "Original local UAT workbook: no embedded media or attachments",
+    "GitHub PR28–33 bodies/comments/reviews, Actions artifacts, issue searches by evidence IDs"
+  ],
+  "userResponse": {
+    "date": "18/12/2026",
+    "question": "Location/link of seven original Supabase artifact packages",
+    "answer": "không có",
+    "interpretation": "BA has no location/link to provide; no original run artifact found in searched sources. This does not assert artifacts never existed."
+  },
+  "missingHistoricalIds": [
+    "EV-19",
+    "EV-20",
+    "UAT-EV-001",
+    "UAT-EV-002",
+    "UAT-EV-003",
+    "UAT-EV-008",
+    "UAT-EV-009"
+  ]
+}

@@ -1,0 +1,92 @@
+{
+  "at": "2026-12-17T16:40:59.904Z",
+  "sha": "5838e9297e6dd662688ad8543cc9bab47b2c5c16",
+  "method": "read-only closure review; new DB queries and existing real retest artifacts, no new UAT pass invented",
+  "environment": "dedicated local PostgreSQL55437/storage/tmp",
+  "identity": {
+    "db": "campus_uat_20261217",
+    "port": 55437
+  },
+  "posts": [
+    {
+      "id": "4aab60b5-5ec6-4801-a2b5-67bdff58d0c8",
+      "title": "UAT UI SELL 1712 edited",
+      "status": "SOLD",
+      "ended_at": "2026-12-17T16:03:51.196Z",
+      "price": "135000.00",
+      "budget_max": null
+    },
+    {
+      "id": "80595cf5-aeed-45fd-ac4b-8a14995223d6",
+      "title": "UAT UI BUY 1712 edited",
+      "status": "CLOSED",
+      "ended_at": "2026-12-17T16:04:52.464Z",
+      "price": null,
+      "budget_max": "180000.00"
+    }
+  ],
+  "audit": [
+    {
+      "target_id": "4aab60b5-5ec6-4801-a2b5-67bdff58d0c8",
+      "action": "POST_HIDE",
+      "before": "ACTIVE",
+      "after": "HIDDEN"
+    },
+    {
+      "target_id": "4aab60b5-5ec6-4801-a2b5-67bdff58d0c8",
+      "action": "POST_ACTIVATE",
+      "before": "HIDDEN",
+      "after": "ACTIVE"
+    },
+    {
+      "target_id": "4aab60b5-5ec6-4801-a2b5-67bdff58d0c8",
+      "action": "POST_MARK_SOLD",
+      "before": "ACTIVE",
+      "after": "SOLD"
+    },
+    {
+      "target_id": "80595cf5-aeed-45fd-ac4b-8a14995223d6",
+      "action": "POST_HIDE",
+      "before": "ACTIVE",
+      "after": "HIDDEN"
+    },
+    {
+      "target_id": "80595cf5-aeed-45fd-ac4b-8a14995223d6",
+      "action": "POST_ACTIVATE",
+      "before": "HIDDEN",
+      "after": "ACTIVE"
+    },
+    {
+      "target_id": "80595cf5-aeed-45fd-ac4b-8a14995223d6",
+      "action": "POST_CLOSE",
+      "before": "ACTIVE",
+      "after": "CLOSED"
+    }
+  ],
+  "chat": {
+    "messages": [
+      {
+        "id": "265feed4-dc6b-49ea-a75e-cf4279d0a8c1",
+        "conversation_id": "52e74ecb-e7c4-4e40-9136-fc06756c55e8"
+      }
+    ],
+    "conversationCount": 1
+  },
+  "report": [
+    {
+      "id": "e79822e1-acac-4c42-a0ef-24d067658e14",
+      "evidence_count": 5
+    }
+  ],
+  "evidenceAudit": 2,
+  "hashes": {
+    "chatUiMatchesOriginal": true,
+    "reportUiMatchesApiUpload": true
+  },
+  "checks": {
+    "uiPostsFinalPersisted": true,
+    "chatMessageUnique": true,
+    "reportHasFiveFilesAndAudit": true,
+    "hashesMatch": true
+  }
+}

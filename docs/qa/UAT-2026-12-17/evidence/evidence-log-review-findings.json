@@ -1,0 +1,247 @@
+{
+  "reviewedAt": "2026-12-17T17:11:54.339876+00:00",
+  "reviewedIds": 31,
+  "fileCheckCount": 40,
+  "findings": [
+    {
+      "row": 5,
+      "id": "EV-01",
+      "oldStatus": "Đã rà soát; không dùng tính Pass",
+      "missingRequiredCells": [],
+      "category": "reference/source"
+    },
+    {
+      "row": 6,
+      "id": "EV-02",
+      "oldStatus": "Tham khảo",
+      "missingRequiredCells": [],
+      "category": "reference/source"
+    },
+    {
+      "row": 7,
+      "id": "EV-03",
+      "oldStatus": "Tham khảo",
+      "missingRequiredCells": [],
+      "category": "reference/source"
+    },
+    {
+      "row": 8,
+      "id": "EV-04",
+      "oldStatus": "Tham khảo",
+      "missingRequiredCells": [],
+      "category": "reference/source"
+    },
+    {
+      "row": 9,
+      "id": "EV-05",
+      "oldStatus": "Tham khảo",
+      "missingRequiredCells": [],
+      "category": "reference/source"
+    },
+    {
+      "row": 10,
+      "id": "EV-06",
+      "oldStatus": "Tham khảo",
+      "missingRequiredCells": [],
+      "category": "reference/source"
+    },
+    {
+      "row": 11,
+      "id": "EV-07",
+      "oldStatus": "Đã ghi",
+      "missingRequiredCells": [],
+      "category": "reference/source"
+    },
+    {
+      "row": 12,
+      "id": "EV-08",
+      "oldStatus": "Tham khảo",
+      "missingRequiredCells": [],
+      "category": "reference/source"
+    },
+    {
+      "row": 13,
+      "id": "EV-09",
+      "oldStatus": "Nguồn",
+      "missingRequiredCells": [],
+      "category": "reference/source"
+    },
+    {
+      "row": 14,
+      "id": "EV-10",
+      "oldStatus": "Nguồn",
+      "missingRequiredCells": [],
+      "category": "reference/source"
+    },
+    {
+      "row": 15,
+      "id": "EV-11",
+      "oldStatus": "Tham khảo",
+      "missingRequiredCells": [],
+      "category": "reference/source"
+    },
+    {
+      "row": 16,
+      "id": "EV-12",
+      "oldStatus": "Tham khảo",
+      "missingRequiredCells": [],
+      "category": "reference/source"
+    },
+    {
+      "row": 17,
+      "id": "EV-13",
+      "oldStatus": "Tham khảo",
+      "missingRequiredCells": [],
+      "category": "reference/source"
+    },
+    {
+      "row": 18,
+      "id": "EV-14",
+      "oldStatus": "Tham khảo",
+      "missingRequiredCells": [],
+      "category": "reference/source"
+    },
+    {
+      "row": 19,
+      "id": "EV-15",
+      "oldStatus": "Tham khảo",
+      "missingRequiredCells": [],
+      "category": "reference/source"
+    },
+    {
+      "row": 20,
+      "id": "EV-16",
+      "oldStatus": "Tham khảo",
+      "missingRequiredCells": [],
+      "category": "reference/source"
+    },
+    {
+      "row": 21,
+      "id": "EV-17",
+      "oldStatus": "Tham khảo",
+      "missingRequiredCells": [],
+      "category": "reference/source"
+    },
+    {
+      "row": 22,
+      "id": "EV-18",
+      "oldStatus": "Tham khảo",
+      "missingRequiredCells": [],
+      "category": "reference/source"
+    },
+    {
+      "row": 23,
+      "id": "EV-19",
+      "oldStatus": "Hợp lệ",
+      "missingRequiredCells": [],
+      "category": "historical UAT needs original artifact"
+    },
+    {
+      "row": 24,
+      "id": "UAT-EV-001",
+      "oldStatus": "Chờ xác nhận minh chứng",
+      "missingRequiredCells": [],
+      "category": "historical UAT needs original artifact"
+    },
+    {
+      "row": 25,
+      "id": "UAT-EV-002",
+      "oldStatus": "Hợp lệ",
+      "missingRequiredCells": [],
+      "category": "historical UAT needs original artifact"
+    },
+    {
+      "row": 26,
+      "id": "UAT-EV-003",
+      "oldStatus": "Chờ xác nhận minh chứng",
+      "missingRequiredCells": [],
+      "category": "historical UAT needs original artifact"
+    },
+    {
+      "row": 27,
+      "id": "EV-20",
+      "oldStatus": "Hợp lệ",
+      "missingRequiredCells": [],
+      "category": "historical UAT needs original artifact"
+    },
+    {
+      "row": 28,
+      "id": "EV-21",
+      "oldStatus": "Tham khảo",
+      "missingRequiredCells": [],
+      "category": "reference/source"
+    },
+    {
+      "row": 29,
+      "id": "UAT-EV-008",
+      "oldStatus": "Hợp lệ",
+      "missingRequiredCells": [],
+      "category": "historical UAT needs original artifact"
+    },
+    {
+      "row": 30,
+      "id": "UAT-EV-009",
+      "oldStatus": "Chờ xác nhận minh chứng",
+      "missingRequiredCells": [],
+      "category": "historical UAT needs original artifact"
+    },
+    {
+      "row": 31,
+      "id": "UAT-LOCAL-20261217-01",
+      "oldStatus": "Đã chạy local; chờ review/chia sẻ artifact",
+      "missingRequiredCells": [],
+      "category": "local evidence verified"
+    },
+    {
+      "row": 32,
+      "id": "UAT-LOCAL-20261217-02",
+      "oldStatus": "Đã thực chạy; technical regression Pass trong phạm vi ghi rõ",
+      "missingRequiredCells": [],
+      "category": "local evidence verified"
+    },
+    {
+      "row": 33,
+      "id": "UAT-LOCAL-20261217-CLOSE-01",
+      "oldStatus": "Đã đối chiếu; Closed theo evidence",
+      "missingRequiredCells": [],
+      "category": "local evidence verified"
+    },
+    {
+      "row": 34,
+      "id": "UAT-LOCAL-20261217-RECOVERY-01",
+      "oldStatus": "Pass kỹ thuật local; G5-08 chờ BA xác nhận",
+      "missingRequiredCells": [],
+      "category": "local evidence verified"
+    },
+    {
+      "row": 35,
+      "id": "UAT-LOCAL-20261217-SIGNOFF-01",
+      "oldStatus": "Phú đã xác nhận Pass",
+      "missingRequiredCells": [],
+      "category": "approval record lacks group minutes URL"
+    }
+  ],
+  "missingHistoricalArtifacts": [
+    "EV-19",
+    "UAT-EV-001",
+    "UAT-EV-002",
+    "UAT-EV-003",
+    "EV-20",
+    "UAT-EV-008",
+    "UAT-EV-009"
+  ],
+  "missingSourceDocuments": [
+    "EV-09",
+    "EV-10"
+  ],
+  "danglingReferences": {
+    "UAT-EV-005": [
+      "Evidence_Log!G18"
+    ],
+    "EV-22": [
+      "Gate_G5!F13"
+    ]
+  },
+  "signoffClarification": "BA Phú; PM Châu according to user-provided project information and Gate F14. No independent group minutes URL supplied.",
+  "unchangedScope": "No tests rerun, no UAT result/defect/Gate/signoff/formula changes; metadata review only"
+}

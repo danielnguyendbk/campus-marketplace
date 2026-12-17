@@ -1,0 +1,40 @@
+{
+  "checkedAt": "2026-12-17T17:31:57.458034+00:00",
+  "repositoryVisibility": "public",
+  "fileCount": 130,
+  "actualSecretMatches": [],
+  "jwtPatternMatches": [],
+  "prohibitedBackupOrEnvFiles": [],
+  "reviewedFalsePositiveMatches": [
+    {
+      "file": "docs/qa/UAT-2026-12-17/evidence/local-environment.json",
+      "key": "apps/backend/.env:PGPASSWORD",
+      "classification": "short DB/default term appears as module or database identifier, not a credential assignment"
+    },
+    {
+      "file": "docs/qa/UAT-2026-12-17/evidence/regression-e2e-round2.txt",
+      "key": "apps/backend/.env:PGPASSWORD",
+      "classification": "short DB/default term appears as module or database identifier, not a credential assignment"
+    },
+    {
+      "file": "docs/qa/UAT-2026-12-17/evidence/local-workspace-tests.txt",
+      "key": "apps/backend/.env:PGPASSWORD",
+      "classification": "short DB/default term appears as module or database identifier, not a credential assignment"
+    },
+    {
+      "file": "docs/qa/UAT-2026-12-17/runners/recovery-drill.cjs",
+      "key": "apps/backend/.env:PGPASSWORD",
+      "classification": "short DB/default term appears as module or database identifier, not a credential assignment"
+    },
+    {
+      "file": "docs/qa/UAT-2026-12-17/runners/cmp37-uat-safe.e2e-spec.ts",
+      "key": "apps/backend/.env:PGPASSWORD",
+      "classification": "short DB/default term appears as module or database identifier, not a credential assignment"
+    }
+  ],
+  "notes": [
+    "Error-envelope E2E log intentionally includes a simulated DB connection error with masked password; source test constructs the exception, it is not a real remote connection",
+    "No source DOCX embedded media/objects; source document text checked for emails/student IDs; originals copied unchanged"
+  ],
+  "result": "Pass"
+}

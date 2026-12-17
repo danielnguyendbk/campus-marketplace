@@ -1,0 +1,527 @@
+{
+  "at": "2026-12-17T17:10:25.578630+00:00",
+  "method": "Read repository evidence files, parse JSON, inspect test summaries and PNG headers; checksum every selected file. This is evidence review, not new UAT execution.",
+  "files": [
+    {
+      "group": "local01",
+      "file": "docs/qa/UAT-2026-12-17/evidence/local-api.json",
+      "exists": true,
+      "bytes": 9172,
+      "sha256": "3b42338d1d9ae0baabe37ea846bed3206e469833e00904f2f655f0fef3b9839c",
+      "checks": {
+        "validJson": true,
+        "statuses": {
+          "Pass": 23
+        },
+        "noFailOrStopped": true
+      }
+    },
+    {
+      "group": "local01",
+      "file": "docs/qa/UAT-2026-12-17/evidence/local-chat.json",
+      "exists": true,
+      "bytes": 4000,
+      "sha256": "6261b88fb920fad7728a2197b6c2e53e405d56870d2d8310178df1da884ccb7b",
+      "checks": {
+        "validJson": true,
+        "statuses": {
+          "Pass": 9
+        },
+        "noFailOrStopped": true
+      }
+    },
+    {
+      "group": "local01",
+      "file": "docs/qa/UAT-2026-12-17/evidence/local-auth.json",
+      "exists": true,
+      "bytes": 4043,
+      "sha256": "cbdddb64a8845670fad9ee4a3d9a619f83f58aae49f318d98a99859896cf37d4",
+      "checks": {
+        "validJson": true,
+        "statuses": {
+          "Pass": 20
+        },
+        "noFailOrStopped": true
+      }
+    },
+    {
+      "group": "local01",
+      "file": "docs/qa/UAT-2026-12-17/evidence/local-jobs.json",
+      "exists": true,
+      "bytes": 2932,
+      "sha256": "1ae166ef3bbe9821dc30cbb8fddc8dcea5603530b6b6c2bbdf2442a897468ae4",
+      "checks": {
+        "validJson": true,
+        "statuses": {
+          "Pass": 5
+        },
+        "noFailOrStopped": true
+      }
+    },
+    {
+      "group": "local01",
+      "file": "docs/qa/UAT-2026-12-17/evidence/local-business.json",
+      "exists": true,
+      "bytes": 10033,
+      "sha256": "bdbf874ffb027cc4c36f27b2cbd3bf388a8e4ba18d894269d3850fd9d6edaad6",
+      "checks": {
+        "validJson": true,
+        "statuses": {
+          "Pass": 14
+        },
+        "noFailOrStopped": true
+      }
+    },
+    {
+      "group": "local01",
+      "file": "docs/qa/UAT-2026-12-17/evidence/local-additional.json",
+      "exists": true,
+      "bytes": 3058,
+      "sha256": "c1a26fe663195c7ad65f0b301092e9e6da5de84fb2d2c1ae44f2f04809108fcd",
+      "checks": {
+        "validJson": true,
+        "statuses": {
+          "Pass": 8
+        },
+        "noFailOrStopped": true
+      }
+    },
+    {
+      "group": "local01",
+      "file": "docs/qa/UAT-2026-12-17/evidence/local-retention-floor.json",
+      "exists": true,
+      "bytes": 2384,
+      "sha256": "6b95b946099e10c94ba5ced429b93b17c5d3c8578843d4ba26ef3127ee068595",
+      "checks": {
+        "validJson": true,
+        "statuses": {
+          "Pass": 4
+        },
+        "noFailOrStopped": true
+      }
+    },
+    {
+      "group": "local01",
+      "file": "docs/qa/UAT-2026-12-17/evidence/local-controls.json",
+      "exists": true,
+      "bytes": 1444,
+      "sha256": "c421b775e903291815ad0c9199872ccf56851206818750677c8542f45072f57f",
+      "checks": {
+        "validJson": true,
+        "statuses": {
+          "Pass": 4
+        },
+        "noFailOrStopped": true
+      }
+    },
+    {
+      "group": "local01",
+      "file": "docs/qa/UAT-2026-12-17/evidence/local-security.json",
+      "exists": true,
+      "bytes": 3205,
+      "sha256": "c5c94f65542ad3a9889b4eda904af228a316adcd2125e9d9551093abd7e40d30",
+      "checks": {
+        "validJson": true,
+        "statuses": {
+          "Pass": 14
+        },
+        "noFailOrStopped": true
+      }
+    },
+    {
+      "group": "local01",
+      "file": "docs/qa/UAT-2026-12-17/evidence/ui-session-notes.json",
+      "exists": true,
+      "bytes": 1183,
+      "sha256": "d32fec838cb69dd12c1b78cacdf8d127ae5fb5e10ff038caa537347c1bb30f87",
+      "checks": {
+        "validJson": true
+      }
+    },
+    {
+      "group": "local01",
+      "file": "docs/qa/UAT-2026-12-17/evidence/sup07-ui-download.json",
+      "exists": true,
+      "bytes": 207,
+      "sha256": "35ce0f256df155bc7e4e7f72b3513048319c95bad06c8e39b456c92b9776dbc8",
+      "checks": {
+        "validJson": true
+      }
+    },
+    {
+      "group": "local01",
+      "file": "docs/qa/UAT-2026-12-17/evidence/sup07-png-ui.json",
+      "exists": true,
+      "bytes": 368,
+      "sha256": "6fee1361bc6d8eef3d777eb15f4cef2364d3bc5aa6a1e57aa54077fe837150be",
+      "checks": {
+        "validJson": true
+      }
+    },
+    {
+      "group": "local01",
+      "file": "docs/qa/UAT-2026-12-17/evidence/gap05-ui-download.json",
+      "exists": true,
+      "bytes": 364,
+      "sha256": "d073b455926477c9eba6f502afb530a834e1c7752a7a99c6748df5191d0e548b",
+      "checks": {
+        "validJson": true
+      }
+    },
+    {
+      "group": "local01",
+      "file": "docs/qa/UAT-2026-12-17/evidence/local-environment.json",
+      "exists": true,
+      "bytes": 1558,
+      "sha256": "f321f86418c74ce79b59c03b02d89970a63229411759b6fc10ea4bb92ac8bbe9",
+      "checks": {
+        "validJson": true
+      }
+    },
+    {
+      "group": "local01",
+      "file": "docs/qa/UAT-2026-12-17/evidence/local-workspace-tests.txt",
+      "exists": true,
+      "bytes": 17731,
+      "sha256": "95ee46459237955a73d11965a4130a7b4e574415a0a39885e58ae8c9da077e97",
+      "checks": {
+        "testSummary": [
+          "Test Suites: 66 passed, 66 total",
+          "Tests:       498 passed, 498 total",
+          "Tests  162 passed (162)"
+        ]
+      }
+    },
+    {
+      "group": "local01",
+      "file": "docs/qa/UAT-2026-12-17/evidence/local-e2e.txt",
+      "exists": true,
+      "bytes": 270,
+      "sha256": "8262a4c652526c59e1dc88211df3d5fb95e7d82abc7375690aceb1a559e4616b",
+      "checks": {
+        "testSummary": [
+          "Test Suites: 2 passed, 2 total",
+          "Tests:       39 passed, 39 total"
+        ]
+      }
+    },
+    {
+      "group": "local01",
+      "file": "docs/qa/UAT-2026-12-17/evidence/gap03-buyer-sent.png",
+      "exists": true,
+      "bytes": 48694,
+      "sha256": "3cedbf018a99b6e3c4590e56e42d30fd0d2682bb8cd6ca619df1d49dddfe7d99",
+      "checks": {
+        "pngSignature": false,
+        "dimensions": [
+          65536,
+          4292542531
+        ],
+        "pngHasIEND": false
+      }
+    },
+    {
+      "group": "local01",
+      "file": "docs/qa/UAT-2026-12-17/evidence/gap03-seller-received.png",
+      "exists": true,
+      "bytes": 39181,
+      "sha256": "0da066133daf7f30bb54fb19bfc46eeac2bd9cc75083e6beab212bec0334831c",
+      "checks": {
+        "pngSignature": false,
+        "dimensions": [
+          65536,
+          4292542531
+        ],
+        "pngHasIEND": false
+      }
+    },
+    {
+      "group": "local01",
+      "file": "docs/qa/UAT-2026-12-17/evidence/sup05-sell-reload.png",
+      "exists": true,
+      "bytes": 110759,
+      "sha256": "9a785a248ce36a5fa90a4c6d28e99e52ed569dd571aa35e5ee3f1aa67641be19",
+      "checks": {
+        "pngSignature": false,
+        "dimensions": [
+          65536,
+          4292542531
+        ],
+        "pngHasIEND": false
+      }
+    },
+    {
+      "group": "local01",
+      "file": "docs/qa/UAT-2026-12-17/evidence/sup05-buy-reload.png",
+      "exists": true,
+      "bytes": 110098,
+      "sha256": "1f06a871b8d6e065672f5eeda443aaef9513482441f344dae328be1f35d5b77a",
+      "checks": {
+        "pngSignature": false,
+        "dimensions": [
+          65536,
+          4292542531
+        ],
+        "pngHasIEND": false
+      }
+    },
+    {
+      "group": "local01",
+      "file": "docs/qa/UAT-2026-12-17/evidence/sup07-png-preview.png",
+      "exists": true,
+      "bytes": 94182,
+      "sha256": "ee26b507f0b902ce88a0502af3c7dbe81896b161930a44d7305d94c5485a136e",
+      "checks": {
+        "pngSignature": false,
+        "dimensions": [
+          65536,
+          4292542531
+        ],
+        "pngHasIEND": false
+      }
+    },
+    {
+      "group": "local01",
+      "file": "docs/qa/UAT-2026-12-17/evidence/gap05-received-ui.png",
+      "exists": true,
+      "bytes": 38475,
+      "sha256": "7aa48bff2615dfe5f19ca889ab05bf6979dbc5e088357726ae39553ffe4f4045",
+      "checks": {
+        "pngSignature": false,
+        "dimensions": [
+          65536,
+          4292542531
+        ],
+        "pngHasIEND": false
+      }
+    },
+    {
+      "group": "local02",
+      "file": "docs/qa/UAT-2026-12-17/evidence/round2-controls.json",
+      "exists": true,
+      "bytes": 5728,
+      "sha256": "ab776278cb3bc45635ab73d491417e7373c69d2acbdd1be00afb2b689fcaaef6",
+      "checks": {
+        "validJson": true,
+        "statuses": {
+          "Pass": 21
+        },
+        "noFailOrStopped": true
+      }
+    },
+    {
+      "group": "local02",
+      "file": "docs/qa/UAT-2026-12-17/evidence/round2-audit-notifications.json",
+      "exists": true,
+      "bytes": 3338,
+      "sha256": "d68d15c2447a182f2ea7b33e8a876156acb128e7e8b2598624200e3579101106",
+      "checks": {
+        "validJson": true,
+        "statuses": {
+          "Pass": 9
+        },
+        "noFailOrStopped": true
+      }
+    },
+    {
+      "group": "local02",
+      "file": "docs/qa/UAT-2026-12-17/evidence/round2-audit-fields.json",
+      "exists": true,
+      "bytes": 5231,
+      "sha256": "a908dd25e497a5c59e54e732583cbbd1961a85a9cc4bfc413e84572f48e9ab3f",
+      "checks": {
+        "validJson": true,
+        "statuses": {
+          "Pass": 16
+        },
+        "noFailOrStopped": true
+      }
+    },
+    {
+      "group": "local02",
+      "file": "docs/qa/UAT-2026-12-17/evidence/round2-k5.json",
+      "exists": true,
+      "bytes": 2910,
+      "sha256": "084fe14c626a6d9a4bf9cceb848c9dd561a77b078520be0c2b6421c13a3c2a72",
+      "checks": {
+        "validJson": true,
+        "statuses": {
+          "Pass": 4
+        },
+        "noFailOrStopped": true
+      }
+    },
+    {
+      "group": "local02",
+      "file": "docs/qa/UAT-2026-12-17/evidence/round2-ui.json",
+      "exists": true,
+      "bytes": 594,
+      "sha256": "a6288f5ff4980515830c17529a09264b09456f7db41e0c875979b4136c4c4ea5",
+      "checks": {
+        "validJson": true
+      }
+    },
+    {
+      "group": "local02",
+      "file": "docs/qa/UAT-2026-12-17/evidence/regression-e2e-round2.txt",
+      "exists": true,
+      "bytes": 12225,
+      "sha256": "e369bcab1fd8217f9c4535805aeef73cf9ac1b12f09caff6ac68420c05ef61d3",
+      "checks": {
+        "testSummary": [
+          "Test Suites: 20 passed, 20 total",
+          "Tests:       238 passed, 238 total"
+        ]
+      }
+    },
+    {
+      "group": "local02",
+      "file": "docs/qa/UAT-2026-12-17/evidence/regression-cmp37-safe-round2.txt",
+      "exists": true,
+      "bytes": 877,
+      "sha256": "1d103e631655796282c9be5b0dcab3b7b06daccf5510f3175d56cf1b69189194",
+      "checks": {
+        "testSummary": [
+          "Test Suites: 1 passed, 1 total",
+          "Tests:       1 skipped, 6 passed, 7 total"
+        ]
+      }
+    },
+    {
+      "group": "local02",
+      "file": "docs/qa/UAT-2026-12-17/evidence/round2-notifications-page1.png",
+      "exists": true,
+      "bytes": 459024,
+      "sha256": "19d758b87db627e2f8dd1794efdc7c4f0c09547040ac0e6965a4b9a155e697f4",
+      "checks": {
+        "pngSignature": false,
+        "dimensions": [
+          65536,
+          4292542531
+        ],
+        "pngHasIEND": false
+      }
+    },
+    {
+      "group": "local02",
+      "file": "docs/qa/UAT-2026-12-17/evidence/round2-notifications-page2.png",
+      "exists": true,
+      "bytes": 350857,
+      "sha256": "1b2502fe3866174d38cc7d64ac2a3d1515569f0c18aefbaf4a8d743be1caf4cb",
+      "checks": {
+        "pngSignature": false,
+        "dimensions": [
+          65536,
+          4292542531
+        ],
+        "pngHasIEND": false
+      }
+    },
+    {
+      "group": "local02",
+      "file": "docs/qa/UAT-2026-12-17/evidence/round2-notification-navigation.png",
+      "exists": true,
+      "bytes": 184042,
+      "sha256": "fe87c350ee4e72618aa13db152584ba46c777b0e6e16f8db7e1637a8daabb216",
+      "checks": {
+        "pngSignature": false,
+        "dimensions": [
+          65536,
+          4292542531
+        ],
+        "pngHasIEND": false
+      }
+    },
+    {
+      "group": "local02",
+      "file": "docs/qa/UAT-2026-12-17/evidence/round2-reject-reason-ui.png",
+      "exists": true,
+      "bytes": 84511,
+      "sha256": "fcf0fb94106bb8de86500231f5ae54ab5906ea2938c87b981947d1c98f98f291",
+      "checks": {
+        "pngSignature": false,
+        "dimensions": [
+          65536,
+          4292542531
+        ],
+        "pngHasIEND": false
+      }
+    },
+    {
+      "group": "closure",
+      "file": "docs/qa/UAT-2026-12-17/evidence/defect-closure-review.json",
+      "exists": true,
+      "bytes": 2334,
+      "sha256": "7dd40098cb6e3598208fe250d83b4da4c50596270a8f991a4e242056b98d1fd5",
+      "checks": {
+        "validJson": true
+      }
+    },
+    {
+      "group": "closure",
+      "file": "docs/qa/UAT-2026-12-17/evidence/closure-sheet-verification.json",
+      "exists": true,
+      "bytes": 19811,
+      "sha256": "5f5d61a0339c330048d1a719a6e4682a7a1989913fff8cc49f9ff08a70b45539",
+      "checks": {
+        "validJson": true
+      }
+    },
+    {
+      "group": "recovery",
+      "file": "docs/qa/UAT-2026-12-17/evidence/recovery-drill.json",
+      "exists": true,
+      "bytes": 24257,
+      "sha256": "28cbf1bf8237c5a00a8f0d4c2bec94e99a170fdd46727b7f58e753c719632cbf",
+      "checks": {
+        "validJson": true,
+        "statuses": {
+          "Pass": 14
+        },
+        "noFailOrStopped": true
+      }
+    },
+    {
+      "group": "recovery",
+      "file": "docs/qa/UAT-2026-12-17/evidence/gate-environment-review.json",
+      "exists": true,
+      "bytes": 2038,
+      "sha256": "8e485b7e73f7015f44f0972f76494397b290a1f964f17498f03293c62bd74d49",
+      "checks": {
+        "validJson": true
+      }
+    },
+    {
+      "group": "recovery",
+      "file": "docs/qa/UAT-2026-12-17/evidence/recovery-sheet-verification.json",
+      "exists": true,
+      "bytes": 9710,
+      "sha256": "ec5d30c04836e37b12dbfca783f9d48169cd009f6126b942c16c588edba35469",
+      "checks": {
+        "validJson": true
+      }
+    },
+    {
+      "group": "signoff",
+      "file": "docs/qa/UAT-2026-12-17/evidence/signoff-confirmation.json",
+      "exists": true,
+      "bytes": 1992,
+      "sha256": "a9badec673c02f67fabb1732643f99184922a5251635fc49df47e1fe0705b262",
+      "checks": {
+        "validJson": true
+      }
+    },
+    {
+      "group": "signoff",
+      "file": "docs/qa/UAT-2026-12-17/evidence/signoff-sheet-verification.json",
+      "exists": true,
+      "bytes": 7525,
+      "sha256": "9180e26ba8b00902961127d0e2e64534e26afd801b3e379c441c3c52234c831d",
+      "checks": {
+        "validJson": true
+      }
+    }
+  ],
+  "missingFiles": [],
+  "emptyFiles": []
+}

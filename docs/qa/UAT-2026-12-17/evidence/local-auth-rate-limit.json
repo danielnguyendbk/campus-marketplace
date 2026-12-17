@@ -1,0 +1,26 @@
+{
+  "sha": "5838e92",
+  "environment": "local DB :55437 API :3305 SMTP catcher :3325 private storage /tmp/campus-uat-20261217",
+  "rows": [
+    {
+      "id": "AT-01",
+      "step": "invalid domain",
+      "expected": 400,
+      "actual": 400,
+      "status": "Pass",
+      "at": "2026-12-17T16:07:29.646Z"
+    },
+    {
+      "id": "AT-01",
+      "step": "SMTP request",
+      "expected": 200,
+      "actual": 429,
+      "status": "Fail",
+      "at": "2026-12-17T16:07:29.649Z"
+    },
+    {
+      "status": "Runner stopped",
+      "message": "SMTP request"
+    }
+  ]
+}
