@@ -18,6 +18,7 @@ const iconPaths = {
   bell: 'M18 8a6 6 0 0 0-12 0c0 6-2 7-2 9h16c0-2-2-3-2-9zm-8 12h4',
   home: 'm3 10 9-7 9 7v10h-6v-6H9v6H3z',
   bag: 'M4 8h16l1 13H3L4 8zm4 0V6a4 4 0 0 1 8 0v2',
+  receipt: 'M6 3h12v18l-3-2-3 2-3-2-3 2V3zm3 5h6m-6 4h6m-6 4h3',
   list: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',
   person: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20v-2a8 5 0 0 1 16 0v2',
   down: 'm7 10 5 5 5-5',
@@ -64,15 +65,27 @@ export function MarketplaceShell({
   client?: AuthApi;
   isHome?: boolean;
   adminArea?: boolean;
-  section?: 'search' | 'SELL' | 'BUY_REQUEST' | 'profile' | 'verification' | 'messages' | 'reports' | 'my-posts' | 'notifications';
+  section?:
+    | 'search'
+    | 'SELL'
+    | 'BUY_REQUEST'
+    | 'profile'
+    | 'verification'
+    | 'messages'
+    | 'reports'
+    | 'my-posts'
+    | 'purchases'
+    | 'notifications';
   searchQuery?: string;
 }) {
   const session = useSession(client);
   const router = useRouter();
   const pathname = usePathname();
   useEffect(() => {
-    if (!session) router.replace('/login');
-  }, [session, router]);
+    // During hydration useSession reports the server snapshot (null) even when a session was
+    // restored from localStorage, so check the live session before bouncing to /login.
+    if (!session && !client.getSession()) router.replace('/login');
+  }, [session, router, client]);
   if (!session)
     return (
       <main className={styles.checking}>
@@ -305,6 +318,11 @@ export function MarketplaceShell({
               <span aria-disabled="true" title="Tin của tôi dành cho sinh viên đã xác thực trong chế độ live">
                 <HeaderIcon name="list" /> Tin của tôi
               </span>
+            )}
+            {canPublish && (
+              <Link href="/purchases" aria-current={section === 'purchases' ? 'page' : undefined}>
+                <HeaderIcon name="receipt" /> Đồ đã mua
+              </Link>
             )}
             {isAdmin ? (
               <Link href="/admin">

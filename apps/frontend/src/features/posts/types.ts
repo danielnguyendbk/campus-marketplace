@@ -14,9 +14,29 @@ export interface MyPost {
   budgetMax?: number | null;
 }
 
+/** A SELL post bought by the current user (`GET /me/purchases`), same shape as `/me/posts`. */
+export type PurchasedPost = MyPost;
+
 export type PostStatusChange =
-  | { action: 'hide' | 'activate' | 'sold' }
+  | { action: 'hide' | 'activate' }
+  /** Omit `buyerId` when the item was sold outside the platform. */
+  | { action: 'sold'; buyerId?: string }
   | { action: 'close'; reason: string };
+
+export type BuyerInteraction = 'CHAT' | 'PHONE_REVEAL' | 'BOTH';
+
+/** A user who chatted with the seller or revealed their phone (`GET /posts/{id}/buyer-candidates`). */
+export interface BuyerCandidate {
+  id: string;
+  displayName: string;
+  interaction: BuyerInteraction;
+  lastInteractionAt: string;
+}
+
+export interface PostBuyer {
+  id: string;
+  displayName: string;
+}
 
 export interface PostCategory {
   id: string;
@@ -57,6 +77,8 @@ export interface PostImage {
 export type PostDetail = PostFields & {
   id: string;
   owner?: { id: string; displayName: string; reputationScore?: number };
+  /** Assigned buyer of a SOLD SELL post; null when absent (the backend omits the key). */
+  buyer: PostBuyer | null;
   status: PostStatus;
   createdAt: string;
   images: PostImage[];

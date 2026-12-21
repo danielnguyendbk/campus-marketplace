@@ -4,6 +4,16 @@ Tài liệu này là kênh bàn giao trạng thái công việc giữa các AI A
 
 ---
 
+### 2026-12-21 · Full-stack · Gán người mua khi đã bán, giữ phiên khi F5, ô chat mất focus
+
+- Nhánh `fix/sold-buyer-session-chat`, xuất phát từ `develop@bc5713b`.
+- **Gán người mua:** migration `0004_post_buyer_assignment.sql` thêm `posts.buyer_id`, có FK, CHECK khác owner, CHECK chỉ khi SELL SOLD, và index. `POST /posts/{id}/sold` nhận body tùy chọn `{ buyerId }`. buyerId phải là người đã nhắn tin hoặc đã xem SĐT của tin, nếu không trả 422 `BUYER_NOT_ELIGIBLE`. Endpoint mới: `GET /posts/{id}/buyer-candidates` (owner/ADMIN) và `GET /me/purchases`. Người mua được gán vẫn `GET /posts/{id}` được tin SOLD. `PostDetail.buyer` chỉ có khi đã gán. Audit log `POST_MARK_SOLD` ghi `buyerId`. OpenAPI đã cập nhật.
+- **FE:** hộp "Đánh dấu đã bán" cho chọn người mua, hoặc chọn "Bán cho người ngoài hệ thống". Trang mới `/purchases` ("Đồ đã mua"). Trang chi tiết tin cho người mua được gán thấy "Bạn đã mua món này" và nút Báo cáo. Owner thấy tên người mua.
+- **Phiên:** token lưu `localStorage` (`campus-marketplace.session.v1`) theo quyết định của product owner, khôi phục khi F5 nếu còn hạn. Logout xoá key; các tab đồng bộ qua sự kiện `storage`.
+- **Chat:** textarea không còn bị `disabled` trong lúc gửi (dùng `readOnly`), nên giữ focus sau khi gửi. Nút "Gửi" không xuống dòng.
+- Local đạt lint, typecheck, build. Test: BE 522 unit và 253 E2E, FE 182.
+- E2E dùng fake DB nên không kiểm được SQL mới. SQL của candidates/purchases phải được kiểm trên DB thật sau khi chạy migration 0004.
+
 ### 2026-12-21 · Backend · Gửi OTP qua SendGrid Web API thay cho SMTP
 
 - Nhánh `fix/sendgrid-api-mail`, xuất phát từ `develop@c23c127`. Service `campus-marketplace-api` chạy gói Render free. Gói này chặn kết nối SMTP ra ngoài ở cổng 25/465/587, nên gửi OTP bằng nodemailer qua `smtp.sendgrid.net:587` không thành công.

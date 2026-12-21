@@ -5,12 +5,14 @@ import {
   Injectable,
   NotFoundException,
   Optional,
+  UnprocessableEntityException,
 } from '@nestjs/common';
 import { PoolClient } from 'pg';
 import { AuthenticatedUser } from '../../common/auth/authenticated-user.interface';
 import { PostgresService } from '../../database/postgres.service';
 import { ClosePostDto } from './dto/close-post.dto';
-import { PostDetailDto, PostStatus, PostType } from './posts.types';
+import { MarkPostSoldDto } from './dto/mark-sold.dto';
+import { BuyerCandidateDto, PostDetailDto, PostStatus, PostType } from './posts.types';
 import { PostsService } from './posts.service';
 import { PostRepository } from './repositories/post.repository';
 
@@ -39,6 +41,7 @@ export class PostLifecycleService {
     options?: {
       closeReason?: string | null;
       endedAt?: Date | null;
+      buyerId?: string | null;
     };
   }): Promise<void> {
     await this.runInTransaction(async (client) => {
@@ -65,6 +68,7 @@ export class PostLifecycleService {
             postType: params.postType,
             actorRole: params.user.role,
             ...(params.options?.closeReason ? { reason: params.options.closeReason } : {}),
+            ...(params.options?.buyerId ? { buyerId: params.options.buyerId } : {}),
           },
         },
         client,
@@ -160,7 +164,51 @@ export class PostLifecycleService {
     return this.postsService.mapPostDetailRow(updated!.post, updated!.images);
   }
 
-  async markPostSold(postId: string, user: AuthenticatedUser): Promise<PostDetailDto> {
+  async getBuyerCandidates(
+    postId: string,
+    user: AuthenticatedUser,
+  ): Promise<BuyerCandidateDto[]> {
+    const found = await this.postRepository.findPostDetailById(postId);
+    if (!found) {
+      throw new NotFoundException({
+        code: 'POST_NOT_FOUND',
+        message: 'Không tìm thấy bài đăng.',
+      });
+    }
+
+    const { post } = found;
+    if (post.owner_id !== user.id && user.role !== 'ADMIN') {
+      throw new ForbiddenException({
+        code: 'FORBIDDEN',
+        message: 'Bạn không có quyền xem người mua của bài đăng này.',
+      });
+    }
+
+    if (post.post_type !== 'SELL') {
+      throw new ConflictException({
+        code: 'INVALID_POST_TYPE',
+        message: 'Chỉ tin đăng bán (SELL) mới có người mua.',
+      });
+    }
+
+    const rows = await this.postRepository.findBuyerCandidates(post.id, post.owner_id);
+    return rows.map((row) => ({
+      id: row.user_id,
+      displayName: row.display_name,
+      interaction:
+        row.has_chat && row.has_phone_reveal ? 'BOTH' : row.has_chat ? 'CHAT' : 'PHONE_REVEAL',
+      lastInteractionAt:
+        row.last_interaction_at instanceof Date
+          ? row.last_interaction_at.toISOString()
+          : new Date(row.last_interaction_at).toISOString(),
+    }));
+  }
+
+  async markPostSold(
+    postId: string,
+    user: AuthenticatedUser,
+    dto: MarkPostSoldDto = {},
+  ): Promise<PostDetailDto> {
     const found = await this.postRepository.findPostDetailById(postId);
     if (!found) {
       throw new NotFoundException({
@@ -198,6 +246,18 @@ export class PostLifecycleService {
       });
     }
 
+    const buyerId = dto.buyerId ?? null;
+    if (buyerId) {
+      const candidates = await this.postRepository.findBuyerCandidates(post.id, post.owner_id);
+      if (!candidates.some((candidate) => candidate.user_id === buyerId)) {
+        throw new UnprocessableEntityException({
+          code: 'BUYER_NOT_ELIGIBLE',
+          message:
+            'Người mua phải là người đã nhắn tin hoặc đã xem số điện thoại của tin đăng này.',
+        });
+      }
+    }
+
     await this.applyStatusTransition({
       postId,
       user,
@@ -205,7 +265,7 @@ export class PostLifecycleService {
       previousStatus: post.status,
       newStatus: 'SOLD',
       postType: post.post_type,
-      options: { endedAt: new Date() },
+      options: buyerId ? { endedAt: new Date(), buyerId } : { endedAt: new Date() },
     });
 
     const updated = await this.postRepository.findPostDetailById(postId);

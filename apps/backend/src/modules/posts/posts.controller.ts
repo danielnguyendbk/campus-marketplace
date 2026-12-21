@@ -23,11 +23,17 @@ import { VerificationGuard } from '../../common/auth/verification.guard';
 import { PaginatedResult } from '../../common/interfaces/api-response.interface';
 import { ClosePostDto } from './dto/close-post.dto';
 import { CreatePostDto } from './dto/create-post.dto';
+import { MarkPostSoldDto } from './dto/mark-sold.dto';
 import { SearchPostsQueryDto } from './dto/search-posts-query.dto';
 import { UpdatePostDto } from './dto/update-post.dto';
 import { PostLifecycleService } from './post-lifecycle.service';
 import { PostsService } from './posts.service';
-import { PhoneRevealDto, PostDetailDto, PostSummaryDto } from './posts.types';
+import {
+  BuyerCandidateDto,
+  PhoneRevealDto,
+  PostDetailDto,
+  PostSummaryDto,
+} from './posts.types';
 
 const postIdUuidPipe = new ParseUUIDPipe({
   version: '4',
@@ -194,8 +200,30 @@ export class PostsController {
     )
     id: string,
     @Req() req: AuthenticatedRequest,
+    @Body() dto: MarkPostSoldDto = {},
   ): Promise<PostDetailDto> {
-    return this.postLifecycleService.markPostSold(id, req.user!);
+    return this.postLifecycleService.markPostSold(id, req.user!, dto ?? {});
+  }
+
+  @Get('posts/:id/buyer-candidates')
+  @UseGuards(JwtAuthGuard, VerificationGuard)
+  async getBuyerCandidates(
+    @Param('id', postIdUuidPipe) id: string,
+    @Req() req: AuthenticatedRequest,
+  ): Promise<BuyerCandidateDto[]> {
+    return this.postLifecycleService.getBuyerCandidates(id, req.user!);
+  }
+
+  @Get('me/purchases')
+  @UseGuards(JwtAuthGuard, VerificationGuard)
+  async getMyPurchases(
+    @Req() req: AuthenticatedRequest,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+  ): Promise<PaginatedResult<PostSummaryDto>> {
+    const parsedPage = page !== undefined ? Number(page) : undefined;
+    const parsedLimit = limit !== undefined ? Number(limit) : undefined;
+    return this.postsService.getMyPurchases(req.user!, parsedPage, parsedLimit);
   }
 
   @Post('posts/:id/close')

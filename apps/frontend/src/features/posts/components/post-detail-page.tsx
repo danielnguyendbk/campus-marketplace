@@ -165,11 +165,23 @@ function PostDetails({
     seller &&
     viewerId.toLowerCase() !== seller.id.toLowerCase();
   const sellerId = seller?.id;
-  const hasReportInteraction = useSyncExternalStore(
+  const viewerKey = viewerId?.toLowerCase();
+  const isOwner = Boolean(viewerKey && seller && seller.id.toLowerCase() === viewerKey);
+  // The assigned buyer of a SOLD post keeps access to it (backend returns it only to them),
+  // and counts as having interacted with the seller for reporting purposes.
+  const isAssignedBuyer = Boolean(
+    isSell &&
+      post.status === 'SOLD' &&
+      viewerKey &&
+      post.buyer &&
+      post.buyer.id.toLowerCase() === viewerKey,
+  );
+  const hasChatOrPhoneInteraction = useSyncExternalStore(
     client.subscribe,
     () => client.hasReportInteraction(post.id),
     () => false,
   );
+  const hasReportInteraction = hasChatOrPhoneInteraction || isAssignedBuyer;
 
   useEffect(() => () => pendingPhoneReveal.current?.abort(), []);
 
@@ -220,7 +232,41 @@ function PostDetails({
   if (phoneReveal.kind === 'revealed') phoneAction = 'Ẩn số điện thoại';
   if (phoneReveal.kind === 'error' && phoneReveal.canRetry) phoneAction = 'Thử lại xem số điện thoại';
 
-  const canReport = client.mode === 'live' && hasReportInteraction && !reportSent;
+  const canReport = client.mode === 'live' && hasReportInteraction && !isOwner && !reportSent;
+  const reportFeedback = (
+    <>
+      {reportSent && (
+        <p className={styles.contactNote} role="status">
+          Đã gửi báo cáo. <Link href="/reports">Xem Báo cáo của tôi</Link>
+        </p>
+      )}
+      {reportOpen && (
+        <ReportDialog
+          client={client}
+          postId={post.id}
+          postTitle={post.title}
+          onClose={() => setReportOpen(false)}
+          onSent={() => setReportSent(true)}
+        />
+      )}
+    </>
+  );
+  const purchase = isAssignedBuyer && !canContactSeller && (
+    <section className={`${styles.card} ${styles.contactCard}`} aria-labelledby="post-purchase-title">
+      <h2 id="post-purchase-title">Giao dịch của bạn</h2>
+      <p className={styles.contactNote}>
+        Người bán đã xác nhận bán món này cho bạn. Nếu giao dịch có vấn đề, bạn có thể gửi báo cáo.
+      </p>
+      {canReport && (
+        <div className={styles.contactActions}>
+          <button type="button" className={styles.secondaryAction} onClick={() => setReportOpen(true)}>
+            Báo cáo
+          </button>
+        </div>
+      )}
+      {reportFeedback}
+    </section>
+  );
   const contact = canContactSeller && (
     <section className={`${styles.card} ${styles.contactCard}`} aria-labelledby="post-contact-title">
       <h2 id="post-contact-title">Liên hệ người bán</h2>
@@ -285,20 +331,7 @@ function PostDetails({
       ) : (
         <p className={styles.contactNote}>Người bán không chia sẻ số điện thoại.</p>
       )}
-      {reportSent && (
-        <p className={styles.contactNote} role="status">
-          Đã gửi báo cáo. <Link href="/reports">Xem Báo cáo của tôi</Link>
-        </p>
-      )}
-      {reportOpen && (
-        <ReportDialog
-          client={client}
-          postId={post.id}
-          postTitle={post.title}
-          onClose={() => setReportOpen(false)}
-          onSent={() => setReportSent(true)}
-        />
-      )}
+      {reportFeedback}
     </section>
   );
 
@@ -344,11 +377,23 @@ function PostDetails({
               <dd>{post.sellDetail.condition}</dd>
             </div>
           )}
+          {isOwner && post.buyer && (
+            <div>
+              <dt>Người mua</dt>
+              <dd>{post.buyer.displayName}</dd>
+            </div>
+          )}
         </dl>
+        {isAssignedBuyer && (
+          <p className={styles.purchaseNote} role="note">
+            Bạn đã mua món này.
+          </p>
+        )}
       </section>
       {isSell && seller && (
         <aside className={styles.listingSidebar} aria-label="Người bán và liên hệ">
           {contact}
+          {purchase}
           <PostSeller seller={seller} />
         </aside>
       )}

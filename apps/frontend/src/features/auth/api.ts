@@ -24,16 +24,86 @@ import {
 export const AUTH_MODE: AuthMode =
   process.env.NEXT_PUBLIC_AUTH_API_MODE === 'mock' ? 'mock' : 'live';
 
+export const SESSION_STORAGE_KEY = 'campus-marketplace.session.v1';
+/** Stored sessions closer than this to expiry are discarded instead of restored. */
+const SESSION_RESTORE_MARGIN_MS = 5_000;
+const MAX_TIMEOUT_MS = 2_147_483_647;
+
+/** Subset of the Web Storage API used to persist the session (injectable for tests). */
+export type SessionStore = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
+
+interface StoredSession {
+  session: AuthSession;
+  expiresAt: number;
+}
+
+function defaultSessionStore(mode: AuthMode, transport?: ApiTransport): SessionStore | null {
+  if (mode !== 'live' || transport || typeof window === 'undefined') return null;
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+function readStoredSession(store: SessionStore | null): StoredSession | null {
+  if (!store) return null;
+  let raw: string | null;
+  try {
+    raw = store.getItem(SESSION_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+  if (!raw) return null;
+  try {
+    const value: unknown = JSON.parse(raw);
+    if (value && typeof value === 'object') {
+      const { session, expiresAt } = value as Record<string, unknown>;
+      if (
+        isAuthSession(session) &&
+        session.user.verificationStatus !== 'SUSPENDED' &&
+        typeof expiresAt === 'number' &&
+        Number.isFinite(expiresAt) &&
+        expiresAt - Date.now() > SESSION_RESTORE_MARGIN_MS
+      ) {
+        return { session, expiresAt };
+      }
+    }
+  } catch {
+    // Corrupted entry: fall through and discard it.
+  }
+  removeStoredSession(store);
+  return null;
+}
+
+function writeStoredSession(store: SessionStore | null, value: StoredSession) {
+  try {
+    store?.setItem(SESSION_STORAGE_KEY, JSON.stringify(value));
+  } catch {
+    // Private mode or quota exceeded: the session simply stays in memory.
+  }
+}
+
+function removeStoredSession(store: SessionStore | null) {
+  try {
+    store?.removeItem(SESSION_STORAGE_KEY);
+  } catch {
+    // Ignore storage access errors.
+  }
+}
+
 export function createAuthApi(
   mode: AuthMode = 'live',
   transport?: ApiTransport,
   realtimeFactory?: RealtimeSocketFactory,
+  sessionStore: SessionStore | null = defaultSessionStore(mode, transport),
 ) {
   const client =
     transport || mode === 'mock'
       ? new ApiClient(API_BASE_URL, transport ?? createAuthMockAdapter())
       : api;
   let currentSession: AuthSession | null = null;
+  let sessionExpiresAt = 0;
   let expiration: ReturnType<typeof setTimeout> | undefined;
   let sessionVersion = 0;
   const listeners = new Set<() => void>();
@@ -53,14 +123,57 @@ export function createAuthApi(
       clearSession();
     },
   });
-  function clearSession() {
+  function resetSessionState() {
     clearTimeout(expiration);
     sessionVersion += 1;
     currentSession = null;
     conversationPosts.clear();
     reportInteractions.clear();
     client.setToken(null);
+  }
+  function clearSession() {
+    resetSessionState();
+    removeStoredSession(sessionStore);
     realtime.syncSession(null);
+    notify();
+  }
+  function applySession(session: AuthSession, expiresAt: number) {
+    clearTimeout(expiration);
+    currentSession = session;
+    sessionExpiresAt = expiresAt;
+    client.setToken(session.accessToken);
+    realtime.syncSession(session);
+    expiration = setTimeout(
+      clearSession,
+      Math.min(Math.max(expiresAt - Date.now(), 0), MAX_TIMEOUT_MS),
+    );
+  }
+  /** Persist in-place changes (display name, verification status) of the current session. */
+  function persistCurrentSession() {
+    if (currentSession) {
+      writeStoredSession(sessionStore, { session: currentSession, expiresAt: sessionExpiresAt });
+    }
+  }
+  function syncFromStorage() {
+    const stored = readStoredSession(sessionStore);
+    if (!stored) {
+      if (currentSession) {
+        resetSessionState();
+        realtime.syncSession(null);
+        notify();
+      }
+      return;
+    }
+    if (currentSession?.accessToken === stored.session.accessToken) {
+      if (JSON.stringify(currentSession) === JSON.stringify(stored.session)) return;
+      currentSession = stored.session;
+      realtime.syncSession(stored.session);
+      notify();
+      return;
+    }
+    // Another tab signed in (possibly as a different user): drop per-session caches first.
+    if (currentSession) resetSessionState();
+    applySession(stored.session, stored.expiresAt);
     notify();
   }
   function isCurrentRequest(version: number, signal?: AbortSignal) {
@@ -122,13 +235,18 @@ export function createAuthApi(
     if (result.user.verificationStatus === 'SUSPENDED') {
       throw new ApiError('Tài khoản đang bị đình chỉ.', 403, 'ACCOUNT_SUSPENDED');
     }
-    clearTimeout(expiration);
-    currentSession = result;
-    client.setToken(result.accessToken);
-    realtime.syncSession(result);
-    expiration = setTimeout(clearSession, Math.min(result.expiresIn * 1000, 2_147_483_647));
+    const expiresAt = Date.now() + result.expiresIn * 1000;
+    applySession(result, expiresAt);
+    writeStoredSession(sessionStore, { session: result, expiresAt });
     notify();
     return result;
+  }
+  const restored = readStoredSession(sessionStore);
+  if (restored) applySession(restored.session, restored.expiresAt);
+  if (sessionStore && typeof window !== 'undefined') {
+    window.addEventListener('storage', (event) => {
+      if (event.key === null || event.key === SESSION_STORAGE_KEY) syncFromStorage();
+    });
   }
   return {
     mode,
@@ -185,6 +303,7 @@ export function createAuthApi(
           ...currentSession,
           user: { ...currentSession.user, displayName: profile.displayName },
         };
+        persistCurrentSession();
         notify();
       }
       return profile;
@@ -260,6 +379,18 @@ export function createAuthApi(
     async changePostStatus(...args: Parameters<typeof posts.changePostStatus>) {
       requirePublishingSession();
       return posts.changePostStatus(...args);
+    },
+    async markSold(...args: Parameters<typeof posts.markSold>) {
+      requirePublishingSession();
+      return posts.markSold(...args);
+    },
+    async listBuyerCandidates(...args: Parameters<typeof posts.listBuyerCandidates>) {
+      requirePublishingSession();
+      return posts.listBuyerCandidates(...args);
+    },
+    async listPurchases(...args: Parameters<typeof posts.listPurchases>) {
+      requirePublishingSession();
+      return posts.listPurchases(...args);
     },
     async revealSellerPhone(...args: Parameters<typeof posts.revealSellerPhone>) {
       requirePublishingSession();
@@ -382,6 +513,7 @@ export function createAuthApi(
             ...currentSession,
             user: { ...currentSession.user, verificationStatus: state.status },
           };
+          persistCurrentSession();
           realtime.syncSession(currentSession);
           notify();
         }
@@ -398,6 +530,7 @@ export function createAuthApi(
             ...currentSession,
             user: { ...currentSession.user, verificationStatus: state.status },
           };
+          persistCurrentSession();
           realtime.syncSession(currentSession);
           notify();
         }
