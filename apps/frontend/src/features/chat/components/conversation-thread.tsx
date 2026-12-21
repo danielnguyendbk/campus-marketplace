@@ -318,7 +318,10 @@ export function ConversationThread({
   const [sending, setSending] = useState(false);
   const [, refreshExpiration] = useState(0);
   const sendPending = useRef(false);
+  const restoreComposerFocus = useRef(false);
   const picker = useRef<HTMLInputElement>(null);
+  const composer = useRef<HTMLFormElement>(null);
+  const messageInput = useRef<HTMLTextAreaElement>(null);
   const attachButton = useRef<HTMLButtonElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const history = useRef<HTMLDivElement>(null);
@@ -327,7 +330,10 @@ export function ConversationThread({
   const { messages, participant } = conversation;
   const now = Date.now();
   const nextExpiration = nextMessageExpiration(messages, now);
-  const composerDisabled = !historyReady || archived || sending;
+  // Keep the textarea enabled while a send is in flight: disabling it would blur it and
+  // force the user to click back into the box after every message.
+  const composerLocked = !historyReady || archived;
+  const composerDisabled = composerLocked || sending;
   const canSend = !composerDisabled && Boolean(text.trim() || file);
   const firstMessageId = messages[0]?.id;
   const lastMessageId = messages.at(-1)?.id;
@@ -350,6 +356,8 @@ export function ConversationThread({
       updateDraft({ text: '' });
       return;
     }
+    const active = typeof document === 'undefined' ? null : document.activeElement;
+    restoreComposerFocus.current = Boolean(active && composer.current?.contains(active));
     sendPending.current = true;
     setSending(true);
     void result.finally(() => {
@@ -361,6 +369,18 @@ export function ConversationThread({
   useEffect(() => {
     title.current?.focus({ preventScroll: true });
   }, []);
+
+  useEffect(() => {
+    if (sending || !restoreComposerFocus.current) return;
+    restoreComposerFocus.current = false;
+    const input = messageInput.current;
+    if (!input || input.disabled) return;
+    const active = document.activeElement;
+    // Only pull focus back when the user has not moved it somewhere else meanwhile.
+    if (!active || active === document.body || composer.current?.contains(active)) {
+      input.focus({ preventScroll: true });
+    }
+  }, [sending]);
 
   useEffect(() => {
     if (!Number.isFinite(nextExpiration)) return;
@@ -494,7 +514,7 @@ export function ConversationThread({
             />
           </div>
         )}
-        <form className={styles.composer} onSubmit={submitDraft}>
+        <form ref={composer} className={styles.composer} onSubmit={submitDraft}>
           <input
             type="file"
             ref={picker}
@@ -535,12 +555,15 @@ export function ConversationThread({
             Đính kèm
           </button>
           <textarea
+            ref={messageInput}
             aria-label="Tin nhắn của bạn"
             rows={1}
             maxLength={messageLengthLimit}
             placeholder={archived ? 'Hội thoại đã khóa gửi tin' : 'Nhập tin nhắn…'}
             value={text}
-            disabled={composerDisabled}
+            disabled={composerLocked}
+            readOnly={sending}
+            aria-busy={sending}
             onChange={(event) => updateDraft({ text: event.target.value, file })}
             onKeyDown={(event) => {
               if (

@@ -1,9 +1,11 @@
 import { ApiClient, ApiError } from '../../services/api';
 import type {
+  BuyerCandidate,
   CreatePostInput,
   MyPost,
   MyPostFilter,
   PostCategory,
+  PostBuyer,
   PostDetail,
   PostImage,
   PostStatus,
@@ -53,6 +55,45 @@ function postImage(value: unknown): PostImage {
   return { id: value.id, url: value.url, sortOrder: value.sortOrder };
 }
 
+const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function postBuyer(value: unknown): PostBuyer | null {
+  if (value == null) return null;
+  if (
+    !isRecord(value) ||
+    typeof value.id !== 'string' ||
+    !value.id.trim() ||
+    typeof value.displayName !== 'string' ||
+    !value.displayName.trim()
+  ) {
+    throw invalidPost();
+  }
+  return { id: value.id, displayName: value.displayName };
+}
+
+function buyerCandidate(value: unknown): BuyerCandidate {
+  if (
+    !isRecord(value) ||
+    typeof value.id !== 'string' ||
+    !uuidPattern.test(value.id) ||
+    typeof value.displayName !== 'string' ||
+    !value.displayName.trim() ||
+    (value.interaction !== 'CHAT' &&
+      value.interaction !== 'PHONE_REVEAL' &&
+      value.interaction !== 'BOTH') ||
+    typeof value.lastInteractionAt !== 'string' ||
+    !Number.isFinite(Date.parse(value.lastInteractionAt))
+  ) {
+    throw new ApiError('Invalid buyer candidate response', 200, 'INVALID_RESPONSE_DATA');
+  }
+  return {
+    id: value.id,
+    displayName: value.displayName,
+    interaction: value.interaction,
+    lastInteractionAt: value.lastInteractionAt,
+  };
+}
+
 function postDetail(value: unknown): PostDetail {
   if (!isRecord(value)) throw invalidPost();
   const { id, title, description, categoryId, province, status, createdAt, images, owner } = value;
@@ -87,6 +128,7 @@ function postDetail(value: unknown): PostDetail {
               : {}),
           }
         : undefined,
+    buyer: postBuyer(value.buyer),
     title,
     description,
     categoryId,
@@ -136,7 +178,7 @@ function myPost(value: unknown): MyPost {
 }
 
 export function createPostsApi(client: ApiClient) {
-  return {
+  const postsApi = {
     async listPostCategories(signal?: AbortSignal): Promise<PostCategory[]> {
       const categories: PostCategory[] = [];
       for (let page = 1; ; page += 1) {
@@ -248,7 +290,12 @@ export function createPostsApi(client: ApiClient) {
       const detail = postDetail(
         await client.request<unknown>(`/posts/${id}/${change.action}`, {
           method: 'POST',
-          body: change.action === 'close' ? JSON.stringify({ reason: change.reason.trim() }) : undefined,
+          body:
+            change.action === 'close'
+              ? JSON.stringify({ reason: change.reason.trim() })
+              : change.action === 'sold'
+                ? JSON.stringify(change.buyerId ? { buyerId: change.buyerId } : {})
+                : undefined,
           signal,
         }),
       );
@@ -256,6 +303,42 @@ export function createPostsApi(client: ApiClient) {
         throw invalidPost();
       }
       return detail;
+    },
+    async markSold(id: string, buyerId?: string, signal?: AbortSignal): Promise<PostDetail> {
+      if (buyerId !== undefined && !uuidPattern.test(buyerId)) {
+        throw new ApiError('Invalid buyer ID', 400, 'VALIDATION_FAILED');
+      }
+      const detail = await postsApi.changePostStatus(id, { action: 'sold', buyerId }, signal);
+      if (buyerId && detail.buyer && detail.buyer.id.toLowerCase() !== buyerId.toLowerCase()) {
+        throw invalidPost();
+      }
+      return detail;
+    },
+    async listBuyerCandidates(id: string, signal?: AbortSignal): Promise<BuyerCandidate[]> {
+      if (!postIdPattern.test(id)) {
+        throw new ApiError('Invalid post ID', 400, 'VALIDATION_FAILED');
+      }
+      const data = await client.request<unknown>(`/posts/${id}/buyer-candidates`, {
+        method: 'GET',
+        cache: 'no-store',
+        signal,
+      });
+      if (!Array.isArray(data)) {
+        throw new ApiError('Invalid buyer candidate response', 200, 'INVALID_RESPONSE_DATA');
+      }
+      return data.map(buyerCandidate);
+    },
+    async listPurchases(
+      { page, limit = 20 }: { page: number; limit?: number },
+      signal?: AbortSignal,
+    ) {
+      const query = new URLSearchParams({ page: String(page), limit: String(limit) });
+      const result = await client.requestPaginated<unknown>(`/me/purchases?${query}`, {
+        method: 'GET',
+        cache: 'no-store',
+        signal,
+      });
+      return { ...result, data: result.data.map(myPost) };
     },
     async revealSellerPhone(
       id: string,
@@ -281,4 +364,5 @@ export function createPostsApi(client: ApiClient) {
       return { phoneNumber: phoneNumber?.trim() || null, revealedAt };
     },
   };
+  return postsApi;
 }

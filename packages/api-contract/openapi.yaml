@@ -1028,6 +1028,37 @@ paths:
                 $ref: '#/components/schemas/ErrorEnvelope'
       x-source: Proposed extension (UI-05)
       x-required-role: AUTHENTICATED (xem thêm quy tắc APPROVED/PENDING)
+  /me/purchases:
+    get:
+      tags:
+        - Posts & Search
+      summary: Các món tôi đã mua
+      operationId: getMyPurchases
+      description: Tin SELL ở trạng thái SOLD mà seller đã gán người gọi là người mua; mới nhất trước.
+      parameters:
+        - *id002
+        - *id003
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostPage'
+        '401':
+          description: Chưa đăng nhập hoặc token không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Không đủ quyền hoặc tài khoản chưa APPROVED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      x-source: Proposed extension (gán người mua)
+      x-required-role: AUTHENTICATED (xem thêm quy tắc APPROVED/PENDING)
   /posts/{id}/hide:
     post:
       tags:
@@ -1120,9 +1151,18 @@ paths:
         - Post Lifecycle
       summary: Đánh dấu đã bán
       operationId: markPostSold
-      description: Chỉ SELL ACTIVE; là trạng thái do seller xác nhận, không phải thanh toán.
+      description:
+        Chỉ SELL ACTIVE/HIDDEN; là trạng thái do seller xác nhận, không phải thanh toán. Seller có
+        thể gán buyerId là người đã chat (có tin nhắn) hoặc đã xem số điện thoại của tin; bỏ trống
+        khi bán ngoài hệ thống. Buyer được gán vẫn xem được tin SOLD và gửi báo cáo.
       parameters:
         - *id007
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MarkPostSoldBody'
       responses:
         '200':
           description: Thành công
@@ -1154,8 +1194,58 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
-      x-source: v1.2 §9.2
+        '422':
+          description: buyerId không thuộc danh sách người đã tương tác (BUYER_NOT_ELIGIBLE)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      x-source: v1.2 §9.2 + Proposed extension (gán người mua)
       x-required-role: AUTHENTICATED (xem thêm quy tắc APPROVED/PENDING)
+  /posts/{id}/buyer-candidates:
+    get:
+      tags:
+        - Post Lifecycle
+      summary: Người có thể được gán là người mua
+      operationId: getBuyerCandidates
+      description:
+        Chỉ owner hoặc ADMIN; tin SELL. Trả người đã chat (có tin nhắn) hoặc đã xem số điện thoại
+        của tin, mới tương tác nhất trước, tối đa 100.
+      parameters:
+        - *id007
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BuyerCandidateListResponse'
+        '401':
+          description: Chưa đăng nhập hoặc token không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Không đủ quyền hoặc tài khoản chưa APPROVED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '404':
+          description: Không tìm thấy tài nguyên được phép xem
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '409':
+          description: Tin không phải SELL (INVALID_POST_TYPE)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      x-source: Proposed extension (gán người mua)
+      x-required-role: AUTHENTICATED (owner hoặc ADMIN)
   /posts/{id}/close:
     post:
       tags:
@@ -3376,6 +3466,8 @@ components:
         closeReason:
           type: string
           nullable: true
+        buyer:
+          $ref: '#/components/schemas/PostBuyer'
       required:
         - id
         - owner
@@ -3397,6 +3489,69 @@ components:
           example: true
         data:
           $ref: '#/components/schemas/PostDetail'
+        timestamp:
+          type: string
+          format: date-time
+      required:
+        - success
+        - data
+        - timestamp
+      additionalProperties: false
+    PostBuyer:
+      type: object
+      description: Chỉ có trên tin SELL SOLD đã gán người mua; chỉ owner, ADMIN và chính buyer xem được.
+      properties:
+        id:
+          type: string
+          format: uuid
+        displayName:
+          type: string
+      required:
+        - id
+        - displayName
+      additionalProperties: false
+    MarkPostSoldBody:
+      type: object
+      properties:
+        buyerId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Bỏ trống khi bán ngoài hệ thống.
+      additionalProperties: false
+    BuyerCandidate:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        displayName:
+          type: string
+        interaction:
+          type: string
+          enum:
+            - CHAT
+            - PHONE_REVEAL
+            - BOTH
+        lastInteractionAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - displayName
+        - interaction
+        - lastInteractionAt
+      additionalProperties: false
+    BuyerCandidateListResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/BuyerCandidate'
         timestamp:
           type: string
           format: date-time

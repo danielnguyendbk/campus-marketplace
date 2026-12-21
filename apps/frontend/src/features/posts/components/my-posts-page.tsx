@@ -8,7 +8,15 @@ import { canPublishMarketplacePosts } from '../../auth/types';
 import { useSession } from '../../auth/use-session';
 import { marketplaceError } from '../../marketplace/api';
 import { MarketplaceShell } from '../../marketplace/components/marketplace-shell';
-import type { MyPost, MyPostFilter, PostStatus, PostStatusChange } from '../types';
+import type {
+  BuyerCandidate,
+  BuyerInteraction,
+  MyPost,
+  MyPostFilter,
+  PostDetail,
+  PostStatus,
+  PostStatusChange,
+} from '../types';
 import styles from './my-posts.module.css';
 
 type Load<T> =
@@ -49,9 +57,16 @@ const actionLabels: Record<PostAction, string> = {
 const actionHints: Record<PostAction, string> = {
   hide: 'Tin sẽ ngừng xuất hiện trên bảng tin.',
   activate: 'Tin sẽ xuất hiện lại trên bảng tin.',
-  sold: 'Tin sẽ chuyển sang Đã bán và kết thúc hiển thị trên bảng tin.',
+  sold: 'Tin sẽ chuyển sang Đã bán và kết thúc hiển thị trên bảng tin. Người mua bạn chọn vẫn xem được tin và có thể báo cáo nếu có vấn đề.',
   close: 'Tin tìm mua sẽ được đóng sau khi bạn xác nhận.',
 };
+const interactionLabels: Record<BuyerInteraction, string> = {
+  CHAT: 'Đã nhắn tin',
+  PHONE_REVEAL: 'Đã xem SĐT',
+  BOTH: 'Đã nhắn tin · Đã xem SĐT',
+};
+/** Radio value for "sold outside the platform" (no buyerId is sent). */
+const outsideBuyer = 'OUTSIDE';
 const pageSize = 6;
 const reasonLimit = 100;
 const currency = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' });
@@ -142,6 +157,93 @@ function PostRow({ post, onAction }: { post: MyPost; onAction: (selection: Selec
   );
 }
 
+function BuyerPicker({
+  candidates,
+  value,
+  disabled,
+  invalid,
+  onChange,
+  onRetry,
+}: {
+  candidates: Load<BuyerCandidate[]>;
+  value: string;
+  disabled: boolean;
+  invalid: boolean;
+  onChange: (value: string) => void;
+  onRetry: () => void;
+}) {
+  const name = useId();
+  const errorId = useId();
+  return (
+    <fieldset
+      className={styles.buyerPicker}
+      disabled={disabled}
+      aria-busy={candidates.kind === 'loading'}
+      aria-describedby={invalid ? errorId : undefined}
+    >
+      <legend>Bạn đã bán cho ai?</legend>
+      {candidates.kind === 'loading' && (
+        <p className={styles.buyerHint} role="status">Đang tải danh sách người đã liên hệ…</p>
+      )}
+      {candidates.kind === 'error' && (
+        <div className={styles.buyerHint}>
+          <p role="alert">Chưa tải được danh sách người mua. {candidates.message}</p>
+          <button type="button" className={styles.button} onClick={onRetry}>
+            Thử lại danh sách người mua
+          </button>
+        </div>
+      )}
+      {candidates.kind === 'ready' && candidates.data.length === 0 && (
+        <p className={styles.buyerHint}>
+          Chưa có ai nhắn tin hoặc xem số điện thoại của bạn cho tin này.
+        </p>
+      )}
+      {candidates.kind !== 'loading' && (
+        <ul className={styles.buyerOptions}>
+          {candidates.kind === 'ready' &&
+            candidates.data.map((candidate) => (
+              <li key={candidate.id}>
+                <label>
+                  <input
+                    type="radio"
+                    name={name}
+                    value={candidate.id}
+                    checked={value === candidate.id}
+                    onChange={() => onChange(candidate.id)}
+                  />
+                  <span>
+                    <strong>{candidate.displayName}</strong>
+                    <small>{interactionLabels[candidate.interaction]}</small>
+                  </span>
+                </label>
+              </li>
+            ))}
+          <li>
+            <label>
+              <input
+                type="radio"
+                name={name}
+                value={outsideBuyer}
+                checked={value === outsideBuyer}
+                onChange={() => onChange(outsideBuyer)}
+              />
+              <span>
+                <strong>Bán cho người ngoài hệ thống</strong>
+                <small>Không gán người mua cho tin này.</small>
+              </span>
+            </label>
+          </li>
+        </ul>
+      )}
+      {invalid && (
+        <p className={styles.error} id={errorId} role="alert">
+          Vui lòng chọn người mua hoặc “Bán cho người ngoài hệ thống”.
+        </p>
+      )}
+    </fieldset>
+  );
+}
+
 function PostActionDialog({
   client,
   selection,
@@ -163,6 +265,10 @@ function PostActionDialog({
   const [reasonError, setReasonError] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
+  const [candidates, setCandidates] = useState<Load<BuyerCandidate[]>>({ kind: 'loading' });
+  const [candidatesAttempt, setCandidatesAttempt] = useState(0);
+  const [buyerChoice, setBuyerChoice] = useState('');
+  const [buyerError, setBuyerError] = useState(false);
 
   useEffect(() => {
     const element = dialog.current;
@@ -170,6 +276,38 @@ function PostActionDialog({
     reasonInput.current?.focus();
     return () => request.current?.abort();
   }, []);
+
+  useEffect(() => {
+    if (action !== 'sold') return;
+    const controller = new AbortController();
+    void client.listBuyerCandidates(post.id, controller.signal).then(
+      (data) => {
+        if (controller.signal.aborted) return;
+        setCandidates({ kind: 'ready', data });
+        setBuyerChoice((current) =>
+          current && (current === outsideBuyer || data.some((item) => item.id === current))
+            ? current
+            : data.length === 0
+              ? outsideBuyer
+              : '',
+        );
+      },
+      (failure: unknown) => {
+        if (controller.signal.aborted) return;
+        if (failure instanceof ApiError && failure.status === 401) {
+          client.clearSession();
+          return;
+        }
+        setCandidates({ kind: 'error', message: marketplaceError(failure) });
+      },
+    );
+    return () => controller.abort();
+  }, [action, candidatesAttempt, client, post.id]);
+
+  function reloadCandidates() {
+    setCandidates({ kind: 'loading' });
+    setCandidatesAttempt((value) => value + 1);
+  }
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -180,13 +318,24 @@ function PostActionDialog({
       reasonInput.current?.focus();
       return;
     }
+    if (action === 'sold' && (candidates.kind === 'loading' || !buyerChoice)) {
+      if (candidates.kind !== 'loading') setBuyerError(true);
+      return;
+    }
     const controller = new AbortController();
     request.current = controller;
     setPending(true);
     setError('');
     try {
-      const change: PostStatusChange = action === 'close' ? { action, reason: trimmedReason } : { action };
-      const updated = await client.changePostStatus(post.id, change, controller.signal);
+      let updated: PostDetail;
+      if (action === 'sold') {
+        const buyerId = buyerChoice === outsideBuyer ? undefined : buyerChoice;
+        updated = await client.markSold(post.id, buyerId, controller.signal);
+      } else {
+        const change: PostStatusChange =
+          action === 'close' ? { action, reason: trimmedReason } : { action };
+        updated = await client.changePostStatus(post.id, change, controller.signal);
+      }
       if (controller.signal.aborted) return;
       onSaved(updated.status);
       dialog.current?.close();
@@ -194,6 +343,18 @@ function PostActionDialog({
       if (controller.signal.aborted) return;
       if (failure instanceof ApiError && failure.status === 401) {
         client.clearSession();
+        return;
+      }
+      if (
+        action === 'sold' &&
+        failure instanceof ApiError &&
+        (failure.code === 'BUYER_NOT_ELIGIBLE' || failure.status === 422)
+      ) {
+        setError(
+          'Người mua đã chọn chưa từng nhắn tin hoặc xem số điện thoại của bạn cho tin này. Vui lòng chọn lại.',
+        );
+        setBuyerChoice('');
+        reloadCandidates();
         return;
       }
       setError(marketplaceError(failure));
@@ -221,6 +382,19 @@ function PostActionDialog({
           <p className={styles.dialogTitle}>{post.title}</p>
         </header>
         <p>{actionHints[action]}</p>
+        {action === 'sold' && (
+          <BuyerPicker
+            candidates={candidates}
+            value={buyerChoice}
+            disabled={pending}
+            invalid={buyerError}
+            onRetry={reloadCandidates}
+            onChange={(value) => {
+              setBuyerChoice(value);
+              setBuyerError(false);
+            }}
+          />
+        )}
         {action === 'close' && (
           <div className={styles.field}>
             <label htmlFor={reasonId}>Lý do đóng tin</label>
@@ -251,7 +425,11 @@ function PostActionDialog({
           <button type="button" className={styles.button} disabled={pending} onClick={() => dialog.current?.close()}>
             Hủy
           </button>
-          <button type="submit" className={styles.primaryButton} disabled={pending}>
+          <button
+            type="submit"
+            className={styles.primaryButton}
+            disabled={pending || (action === 'sold' && candidates.kind === 'loading')}
+          >
             {pending ? 'Đang cập nhật…' : 'Xác nhận'}
           </button>
         </footer>

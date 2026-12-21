@@ -448,6 +448,70 @@
   font-size: 13px;
 }
 
+.buyerPicker {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.buyerPicker legend {
+  margin-bottom: 6px;
+  padding: 0;
+  font-weight: 750;
+}
+
+.buyerHint {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  color: var(--posts-muted);
+}
+
+.buyerOptions {
+  display: grid;
+  gap: 6px;
+  max-height: 260px;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.buyerOptions label {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 9px 10px;
+  border: 1px solid var(--posts-line);
+  border-radius: 9px;
+  cursor: pointer;
+}
+
+.buyerOptions label:has(input:checked) {
+  border-color: var(--posts-accent);
+  background: #f3fafb;
+}
+
+.buyerOptions input {
+  margin-top: 3px;
+  accent-color: var(--posts-accent);
+}
+
+.buyerOptions span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.buyerOptions small {
+  color: var(--posts-muted);
+  font-size: 12.5px;
+}
+
 .workspace :is(a, button, textarea):focus-visible {
   outline-color: var(--posts-accent);
 }

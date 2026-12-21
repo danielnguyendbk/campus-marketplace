@@ -231,10 +231,13 @@ export class PostsService {
     }
 
     const { post, images } = found;
+    const isAssignedBuyer =
+      post.status === 'SOLD' && Boolean(post.buyer_id) && post.buyer_id === viewer.id;
     if (
       (post.status !== 'ACTIVE' || post.owner_verification_status !== 'APPROVED') &&
       viewer.id !== post.owner_id &&
-      viewer.role !== 'ADMIN'
+      viewer.role !== 'ADMIN' &&
+      !isAssignedBuyer
     ) {
       throw new NotFoundException({
         code: 'POST_NOT_FOUND',
@@ -465,6 +468,37 @@ export class PostsService {
 
     return {
       data,
+      meta: {
+        page,
+        limit,
+        total,
+        totalPages: total === 0 ? 0 : Math.ceil(total / limit),
+      },
+    };
+  }
+
+  async getMyPurchases(
+    user: AuthenticatedUser,
+    rawPage?: number,
+    rawLimit?: number,
+  ): Promise<PaginatedResult<PostSummaryDto>> {
+    const page =
+      Number.isInteger(rawPage) && (rawPage as number) >= 1
+        ? (rawPage as number)
+        : 1;
+    const limit =
+      Number.isInteger(rawLimit) && (rawLimit as number) >= 1
+        ? Math.min(rawLimit as number, 100)
+        : 20;
+
+    const { rows, total } = await this.postRepository.findPurchasedPostsPaginated(
+      user.id,
+      page,
+      limit,
+    );
+
+    return {
+      data: rows.map((row) => this.mapPostSummaryRow(row)),
       meta: {
         page,
         limit,
@@ -782,6 +816,10 @@ export class PostsService {
 
     if (post.close_reason !== null) {
       detail.closeReason = post.close_reason;
+    }
+
+    if (post.buyer_id && post.buyer_display_name) {
+      detail.buyer = { id: post.buyer_id, displayName: post.buyer_display_name };
     }
 
     return detail;

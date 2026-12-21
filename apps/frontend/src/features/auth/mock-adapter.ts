@@ -110,6 +110,25 @@ export function createAuthMockAdapter(options: MockOptions = {}): ApiTransport {
       createdAt: new Date(now()).toISOString(),
     });
   }
+  // SOLD posts with an assigned buyer. They never appear in search/feed; GET /posts/{id}
+  // returns them only to their buyer (the demo seller cannot sign in).
+  const soldPosts: Array<
+    Omit<SearchPost, 'status'> & { status: 'SOLD'; buyer: { id: string; displayName: string } }
+  > = [];
+  if (!options.feedItems) {
+    soldPosts.push({
+      id: 'a23ef463-1a6b-4b2d-a330-0e47edff0217',
+      title: 'Máy tính Casio fx-580VN X đã qua sử dụng',
+      postType: 'SELL',
+      categoryId: 'ELECTRONICS',
+      province: 'Hà Nội',
+      status: 'SOLD',
+      price: 350000,
+      thumbnailUrl: null,
+      createdAt: new Date(now() - 3 * 86_400_000).toISOString(),
+      buyer: { id: '25c2d144-0282-4d6d-9aa0-4fce3d2094ae', displayName: 'Sinh viên đã duyệt' },
+    });
+  }
   async function hash(password: string): Promise<string> {
     const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(password));
     return Array.from(new Uint8Array(bytes), (byte) => byte.toString(16).padStart(2, '0')).join('');
@@ -176,6 +195,9 @@ export function createAuthMockAdapter(options: MockOptions = {}): ApiTransport {
     const route = parsedUrl.pathname.replace(/^\/api\/v1/, '');
     const readPost = init?.method === 'GET' && /^\/posts\/([^/]+)(\/matches)?$/.exec(route);
     const revealPhone = init?.method === 'POST' && /^\/posts\/([^/]+)\/reveal-phone$/.exec(route);
+    const buyerCandidates =
+      init?.method === 'GET' && /^\/posts\/([^/]+)\/buyer-candidates$/.exec(route);
+    const markSold = init?.method === 'POST' && /^\/posts\/([^/]+)\/sold$/.exec(route);
     if (
       [
         '/feed',
@@ -185,9 +207,12 @@ export function createAuthMockAdapter(options: MockOptions = {}): ApiTransport {
         '/me/evidence',
         '/posts',
         '/categories',
+        '/me/purchases',
       ].includes(route) ||
       readPost ||
-      revealPhone
+      revealPhone ||
+      buyerCandidates ||
+      markSold
     ) {
       const token = new Headers(init?.headers).get('Authorization')?.replace(/^Bearer /, '') ?? '';
       const authenticated = tokens.get(token);
@@ -207,6 +232,48 @@ export function createAuthMockAdapter(options: MockOptions = {}): ApiTransport {
           phoneNumber: demoListingsWithPhone.has(post.id) ? '0000000123' : null,
           revealedAt: new Date(now()).toISOString(),
         });
+      }
+      if (buyerCandidates || markSold || route === '/me/purchases') {
+        if (!canPublishMarketplacePosts(user))
+          return failure(403, 'ACCOUNT_NOT_VERIFIED', 'Tài khoản chưa được xác thực.');
+        if (route === '/me/purchases') {
+          if (init?.method !== 'GET')
+            return failure(405, 'METHOD_NOT_ALLOWED', 'Phương thức không hợp lệ.');
+          const purchases = soldPosts
+            .filter((post) => post.buyer.id === user.id)
+            .sort((first, second) => second.createdAt.localeCompare(first.createdAt))
+            .map((post) => ({
+              id: post.id,
+              title: post.title,
+              postType: post.postType,
+              status: post.status,
+              createdAt: post.createdAt,
+              thumbnailUrl: post.thumbnailUrl,
+              price: post.price,
+            }));
+          return paginated(purchases, parsedUrl.searchParams, 20);
+        }
+        const postId = (buyerCandidates || markSold || [])[1];
+        const post = [...searchItems, ...soldPosts].find(
+          (item) => encodeURIComponent(item.id) === postId,
+        );
+        if (!post) return failure(404, 'POST_NOT_FOUND', 'Không tìm thấy tin đăng.');
+        if (markSold) {
+          const body = init?.body == null ? {} : bodyObject(init.body);
+          if (
+            !body ||
+            Object.keys(body).some((key) => key !== 'buyerId') ||
+            (body.buyerId !== undefined && typeof body.buyerId !== 'string')
+          )
+            return failure(400, 'VALIDATION_FAILED', 'Người mua chưa hợp lệ.');
+        }
+        // Every demo post belongs to the demo seller, who has no mock account.
+        if (user.id !== demoSeller.id)
+          return failure(403, 'FORBIDDEN', 'Chỉ người đăng tin mới thực hiện được thao tác này.');
+        if (post.postType !== 'SELL')
+          return failure(409, 'INVALID_POST_TYPE', 'Chỉ tin bán mới có người mua.');
+        if (buyerCandidates) return response([]);
+        return failure(422, 'BUYER_NOT_ELIGIBLE', 'Người mua chưa tương tác với tin này.');
       }
       if (route === '/me' || route === '/me/preferences') {
         if (
@@ -299,7 +366,11 @@ export function createAuthMockAdapter(options: MockOptions = {}): ApiTransport {
           return failure(501, 'NOT_IMPLEMENTED', 'Chế độ mô phỏng chưa hỗ trợ đăng tin.');
         if (route === '/categories') return paginated(categories, parsedUrl.searchParams);
         if (readPost) {
-          const post = searchItems.find((item) => encodeURIComponent(item.id) === readPost[1]);
+          const soldPost = soldPosts.find(
+            (item) => encodeURIComponent(item.id) === readPost[1] && item.buyer.id === user.id,
+          );
+          const post =
+            searchItems.find((item) => encodeURIComponent(item.id) === readPost[1]) ?? soldPost;
           if (!post) return failure(404, 'POST_NOT_FOUND', 'Không tìm thấy tin đăng.');
           if (readPost[2]) {
             const counterpartId = options.feedItems ? undefined : demoMatches.get(post.id);
@@ -323,6 +394,7 @@ export function createAuthMockAdapter(options: MockOptions = {}): ApiTransport {
             status: post.status,
             createdAt: post.createdAt,
             owner: demoSeller,
+            ...(soldPost ? { buyer: soldPost.buyer } : {}),
             description: `Tin mô phỏng về ${post.title.toLocaleLowerCase('vi')}.`,
             images: [],
             ...(post.postType === 'SELL'

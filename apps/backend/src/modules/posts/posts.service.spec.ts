@@ -280,6 +280,60 @@ describe('PostsService', () => {
     );
   });
 
+  describe('SOLD post visibility for the assigned buyer', () => {
+    const soldPost = (buyerId: string | null) => ({
+      post: {
+        id: 'post-sold',
+        owner_id: 'other-user-uuid',
+        post_type: 'SELL',
+        title: 'Tai nghe cũ',
+        description: 'Mô tả hợp lệ',
+        category_id: 'ELECTRONICS',
+        province: 'Hà Nội',
+        status: 'SOLD',
+        close_reason: null,
+        ended_at: new Date('2026-11-18T06:00:00Z'),
+        created_at: new Date('2026-11-17T06:00:00Z'),
+        updated_at: new Date('2026-11-18T06:00:00Z'),
+        buyer_id: buyerId,
+        buyer_display_name: buyerId ? 'Người Mua' : null,
+        owner_display_name: 'Người Bán',
+        owner_verification_status: 'APPROVED',
+        owner_reputation_score: '5.0',
+        owner_province: 'Hà Nội',
+        price: '120000.00',
+        condition: 'Tốt',
+        allow_phone_reveal: true,
+        budget_min: null,
+        budget_max: null,
+      },
+      images: [],
+    });
+
+    it('returns the SOLD post with buyer to the assigned buyer', async () => {
+      findPostDetailByIdMock.mockResolvedValueOnce(soldPost(verifiedUser.id));
+      const detail = await service.getPostById('post-sold', verifiedUser);
+      expect(detail.status).toBe('SOLD');
+      expect(detail.buyer).toEqual({ id: verifiedUser.id, displayName: 'Người Mua' });
+    });
+
+    it('still hides the SOLD post from other users', async () => {
+      findPostDetailByIdMock.mockResolvedValueOnce(soldPost('someone-else'));
+      await expect(service.getPostById('post-sold', verifiedUser)).rejects.toThrow(
+        NotFoundException,
+      );
+    });
+
+    it('omits buyer when the post was sold outside the platform', async () => {
+      findPostDetailByIdMock.mockResolvedValueOnce(soldPost(null));
+      const detail = await service.getPostById('post-sold', {
+        ...verifiedUser,
+        id: 'other-user-uuid',
+      });
+      expect(detail).not.toHaveProperty('buyer');
+    });
+  });
+
   it('creates BUY_REQUEST post without images and returns buyRequestDetail without sellDetail', async () => {
     findActiveByIdMock.mockResolvedValueOnce({
       id: 'TEXTBOOK',

@@ -545,6 +545,16 @@
   max-width: 1520px;
 }
 
+.purchaseNote {
+  margin: 14px 0 0;
+  padding: 9px 12px;
+  border: 1px solid color-mix(in srgb, var(--campus-success) 30%, #fff);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--campus-success) 8%, #fff);
+  color: var(--campus-success);
+  font-weight: 700;
+}
+
 .listingBreadcrumb {
   display: flex;
   flex-wrap: wrap;

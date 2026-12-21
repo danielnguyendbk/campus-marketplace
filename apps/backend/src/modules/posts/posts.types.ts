@@ -53,6 +53,22 @@ export interface PostDetailDto {
   updatedAt: string;
   endedAt?: string;
   closeReason?: string | null;
+  /** Present only on SOLD SELL posts whose seller assigned a buyer. */
+  buyer?: PostBuyerDto;
+}
+
+export interface PostBuyerDto {
+  id: string;
+  displayName: string;
+}
+
+export type BuyerInteraction = 'CHAT' | 'PHONE_REVEAL' | 'BOTH';
+
+export interface BuyerCandidateDto {
+  id: string;
+  displayName: string;
+  interaction: BuyerInteraction;
+  lastInteractionAt: string;
 }
 
 export interface PostSummaryDto {

@@ -18,6 +18,7 @@ export interface PostRow {
   ended_at: Date | string | null;
   created_at: Date | string;
   updated_at: Date | string;
+  buyer_id?: string | null;
 }
 
 export interface SellDetailRow {
@@ -50,6 +51,15 @@ export interface PostDetailRow extends PostRow {
   allow_phone_reveal: boolean | null;
   budget_min: string | number | null;
   budget_max: string | number | null;
+  buyer_display_name?: string | null;
+}
+
+export interface BuyerCandidateRow {
+  user_id: string;
+  display_name: string;
+  has_chat: boolean;
+  has_phone_reveal: boolean;
+  last_interaction_at: Date | string;
 }
 
 export interface PostSummaryRow {
@@ -185,7 +195,8 @@ export class PostRepository extends BaseRepository<PostRow> {
       `SELECT
          p."id", p."owner_id", p."post_type", p."title", p."description",
          p."category_id", p."province", p."status", p."close_reason",
-         p."ended_at", p."created_at", p."updated_at",
+         p."ended_at", p."created_at", p."updated_at", p."buyer_id",
+         b."display_name" AS "buyer_display_name",
          u."display_name" AS "owner_display_name",
          u."verification_status" AS "owner_verification_status",
          u."reputation_score" AS "owner_reputation_score",
@@ -194,6 +205,7 @@ export class PostRepository extends BaseRepository<PostRow> {
          brd."budget_min", brd."budget_max"
        FROM "posts" p
        INNER JOIN "users" u ON u."id" = p."owner_id"
+       LEFT JOIN "users" b ON b."id" = p."buyer_id" AND b."deleted_at" IS NULL
        LEFT JOIN "sell_details" sd ON sd."post_id" = p."id"
        LEFT JOIN "buy_request_details" brd ON brd."post_id" = p."id"
        WHERE p."id" = $1
@@ -269,6 +281,90 @@ export class PostRepository extends BaseRepository<PostRow> {
     return { rows: rowsRes.rows, total };
   }
 
+  /**
+   * Users who interacted with a SELL post (a conversation with at least one message, or a phone
+   * reveal), excluding the seller and deleted users. Most recent interaction first.
+   */
+  async findBuyerCandidates(postId: string, sellerId: string): Promise<BuyerCandidateRow[]> {
+    const res = await this.executeQuery<BuyerCandidateRow>(
+      `WITH interactions AS (
+         SELECT
+           CASE WHEN c."member_low_id" = $2 THEN c."member_high_id" ELSE c."member_low_id" END AS "user_id",
+           'CHAT' AS "kind",
+           COALESCE(
+             c."last_message_at",
+             (SELECT MAX(m."created_at") FROM "messages" m WHERE m."conversation_id" = c."id")
+           ) AS "at"
+         FROM "conversations" c
+         WHERE c."post_id" = $1
+           AND $2 IN (c."member_low_id", c."member_high_id")
+           AND (
+             c."last_message_at" IS NOT NULL
+             OR EXISTS (SELECT 1 FROM "messages" m WHERE m."conversation_id" = c."id")
+           )
+         UNION ALL
+         SELECT pre."viewer_id" AS "user_id", 'PHONE_REVEAL' AS "kind", pre."revealed_at" AS "at"
+         FROM "phone_reveal_events" pre
+         WHERE pre."post_id" = $1 AND pre."seller_id" = $2
+       )
+       SELECT
+         i."user_id",
+         u."display_name",
+         BOOL_OR(i."kind" = 'CHAT') AS "has_chat",
+         BOOL_OR(i."kind" = 'PHONE_REVEAL') AS "has_phone_reveal",
+         MAX(i."at") AS "last_interaction_at"
+       FROM interactions i
+       INNER JOIN "users" u ON u."id" = i."user_id"
+       WHERE i."user_id" <> $2
+         AND u."deleted_at" IS NULL
+       GROUP BY i."user_id", u."display_name"
+       ORDER BY MAX(i."at") DESC NULLS LAST, i."user_id" ASC
+       LIMIT 100;`,
+      [postId, sellerId],
+    );
+    return res.rows;
+  }
+
+  async findPurchasedPostsPaginated(
+    buyerId: string,
+    page: number,
+    limit: number,
+  ): Promise<{ rows: PostSummaryRow[]; total: number }> {
+    const whereSql =
+      `p."buyer_id" = $1 AND p."status" = 'SOLD' AND p."post_type" = 'SELL'` +
+      ` AND p."deleted_at" IS NULL`;
+
+    const totalRes = await this.executeQuery<{ total: number }>(
+      `SELECT COUNT(*)::int AS total FROM "posts" p WHERE ${whereSql};`,
+      [buyerId],
+    );
+    const total = totalRes.rows[0]?.total ?? 0;
+    const offset = (page - 1) * limit;
+
+    const rowsRes = await this.executeQuery<PostSummaryRow>(
+      `SELECT
+         p."id", p."post_type", p."title", p."category_id", p."province", p."status", p."created_at",
+         sd."price",
+         NULL::numeric AS "budget_min", NULL::numeric AS "budget_max",
+         img."storage_key" AS "thumbnail_storage_key"
+       FROM "posts" p
+       LEFT JOIN "sell_details" sd ON sd."post_id" = p."id"
+       LEFT JOIN LATERAL (
+         SELECT pi."storage_key"
+         FROM "post_images" pi
+         WHERE pi."post_id" = p."id"
+         ORDER BY pi."sort_order" ASC, pi."id" ASC
+         LIMIT 1
+       ) img ON true
+       WHERE ${whereSql}
+       ORDER BY p."ended_at" DESC NULLS LAST, p."id" DESC
+       LIMIT $2 OFFSET $3;`,
+      [buyerId, limit, offset],
+    );
+
+    return { rows: rowsRes.rows, total };
+  }
+
   async findPostForPhoneReveal(postId: string): Promise<PostPhoneRevealRow | null> {
     const res = await this.executeQuery<PostPhoneRevealRow>(
       `SELECT
@@ -310,6 +406,7 @@ export class PostRepository extends BaseRepository<PostRow> {
     options?: {
       closeReason?: string | null;
       endedAt?: Date | null;
+      buyerId?: string | null;
     },
     client?: PoolClient,
   ): Promise<PostRow | null> {
@@ -324,6 +421,11 @@ export class PostRepository extends BaseRepository<PostRow> {
     if (options?.closeReason !== undefined) {
       params.push(options.closeReason);
       setSql += `, "close_reason" = $${params.length}`;
+    }
+
+    if (options?.buyerId !== undefined) {
+      params.push(options.buyerId);
+      setSql += `, "buyer_id" = $${params.length}`;
     }
 
     const res = await this.executeQuery<PostRow>(

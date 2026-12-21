@@ -562,7 +562,9 @@
 }
 
 .composer button {
+  flex-shrink: 0;
   min-width: 64px;
+  white-space: nowrap;
   min-height: 44px;
   padding: 0 14px;
   border: 0;

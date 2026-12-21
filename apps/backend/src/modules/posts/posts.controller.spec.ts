@@ -117,7 +117,7 @@ describe('PostsController', () => {
 
     const res = await controller.markPostSold('p1', req);
     expect(res).toEqual({ id: 'p1', status: 'SOLD' });
-    expect(lifecycleMock.markPostSold).toHaveBeenCalledWith('p1', user);
+    expect(lifecycleMock.markPostSold).toHaveBeenCalledWith('p1', user, {});
   });
 
   it('delegates searchPosts to service', async () => {
