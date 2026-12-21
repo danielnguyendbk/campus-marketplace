@@ -18,6 +18,7 @@ import {
 } from './auth.types';
 import { ConsoleMailService } from './mail/console-mail.service';
 import { MailService } from './mail/mail.service';
+import { SendgridMailService } from './mail/sendgrid-mail.service';
 import { SmtpMailService } from './mail/smtp-mail.service';
 import { OtpService } from './otp.service';
 import { OtpRepository } from './repositories/otp.repository';
@@ -56,10 +57,16 @@ import { UserRepository } from './repositories/user.repository';
     },
     {
       provide: MailService,
-      useFactory: (mailConfig: MailConfig): MailService =>
-        mailConfig.transport === 'smtp'
-          ? new SmtpMailService(mailConfig)
-          : new ConsoleMailService(),
+      useFactory: (mailConfig: MailConfig): MailService => {
+        switch (mailConfig.transport) {
+          case 'sendgrid':
+            return new SendgridMailService(mailConfig);
+          case 'smtp':
+            return new SmtpMailService(mailConfig);
+          default:
+            return new ConsoleMailService();
+        }
+      },
       inject: [MAIL_CONFIG],
     },
     OtpRepository,

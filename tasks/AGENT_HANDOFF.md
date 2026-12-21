@@ -4,6 +4,15 @@ Tài liệu này là kênh bàn giao trạng thái công việc giữa các AI A
 
 ---
 
+### 2026-12-21 · Backend · Gửi OTP qua SendGrid Web API thay cho SMTP
+
+- Nhánh `fix/sendgrid-api-mail`, xuất phát từ `develop@c23c127`. Service `campus-marketplace-api` chạy gói Render free. Gói này chặn kết nối SMTP ra ngoài ở cổng 25/465/587, nên gửi OTP bằng nodemailer qua `smtp.sendgrid.net:587` không thành công.
+- Thêm `MAIL_TRANSPORT=sendgrid`. `SendgridMailService` gọi `POST https://api.sendgrid.com/v3/mail/send` qua HTTPS bằng `fetch` của Node, không thêm dependency, timeout 10 giây. Ảnh inline vẫn nhúng bằng `cid:`. Khi SendGrid từ chối, lỗi ghi HTTP status và nội dung `errors`.
+- Nội dung email OTP (subject, text, HTML, ảnh inline) được tách sang `mail/otp-email.template.ts`, dùng chung cho SMTP và SendGrid. HTML giữ nguyên.
+- `render.yaml`: `MAIL_TRANSPORT=sendgrid` và thêm `SENDGRID_API_KEY` (`sync: false`). Các biến `SMTP_*` đã bỏ. `MAIL_FROM` phải là sender đã xác minh trong SendGrid.
+- Local đạt lint, typecheck, build và 513 unit test. Test mới gồm `sendgrid-mail.service.spec.ts` và `env.config.spec.ts`.
+- Việc tiếp theo: trên Render đặt `MAIL_TRANSPORT`, `SENDGRID_API_KEY` và `MAIL_FROM`. Sau khi merge thì deploy, gửi thử OTP và xem log có `via SendGrid API`.
+
 ### 2026-12-21 · Backend · Probe tại đường dẫn gốc trên Render (#37)
 
 - Nhánh `fix/render-root-probe`, xuất phát từ `develop@693dca0`. Deploy trước đó thành công nhưng hai request GET và HEAD đến `/` ghi WARN 404.
