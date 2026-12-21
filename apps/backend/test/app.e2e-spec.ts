@@ -5,6 +5,7 @@ import { AppModule } from '../src/app.module';
 import { TransformInterceptor } from '../src/common/interceptors/transform.interceptor';
 import { AllExceptionsFilter } from '../src/common/filters/http-exception.filter';
 import { PostgresService } from '../src/database/postgres.service';
+import { configureHttpRoutes } from '../src/config/http-routes';
 
 describe('AppController (e2e)', () => {
   let app: INestApplication;
@@ -23,9 +24,7 @@ describe('AppController (e2e)', () => {
       .compile();
 
     app = moduleFixture.createNestApplication();
-    app.setGlobalPrefix('api/v1', {
-      exclude: ['health', 'api/v1/health'],
-    });
+    configureHttpRoutes(app, '/api/v1');
     app.useGlobalInterceptors(new TransformInterceptor());
     app.useGlobalFilters(new AllExceptionsFilter());
 
@@ -34,6 +33,14 @@ describe('AppController (e2e)', () => {
 
   afterAll(async () => {
     await app.close();
+  });
+
+  it('answers GET and HEAD probes at the host root only', async () => {
+    const server = request(app.getHttpServer());
+    await server.get('/').expect(204).expect('');
+    await server.head('/').expect(204);
+    await server.post('/').expect(404);
+    await server.get('/missing').expect(404);
   });
 
   it('/health (GET) should return 200 with health data wrapped in success envelope', async () => {

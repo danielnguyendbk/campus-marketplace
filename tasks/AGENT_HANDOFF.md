@@ -4,6 +4,13 @@ Tài liệu này là kênh bàn giao trạng thái công việc giữa các AI A
 
 ---
 
+### 2026-12-21 · Backend · Probe tại đường dẫn gốc trên Render (#37)
+
+- Nhánh `fix/render-root-probe`, xuất phát từ `develop@693dca0`. Deploy trước đó thành công nhưng hai request GET và HEAD đến `/` ghi WARN 404.
+- `apps/backend/src/config/http-routes.ts` cấu hình đường dẫn gốc ở HTTP adapter trả 204 rỗng. `src/main.ts` và `test/app.e2e-spec.ts` của backend dùng chung cấu hình này. E2E kiểm tra GET/HEAD tại root, POST tại root, URL sai và hai đường dẫn health hiện có.
+- Local đạt lint, typecheck, test, test:e2e và build. Backend có 505 unit test và 253 E2E đạt, 5 E2E bỏ qua theo điều kiện fixture.
+- Sau khi PR được review và merge vào develop, kiểm tra GET/HEAD tại root trên deploy mới và đối chiếu log Render với issue #37.
+
 ### Đã xuất bản evidence và xác minh Evidence_Log — 2026-12-18
 
 - PR nháp#35: https://github.com/danielnguyendbk/campus-marketplace/pull/35, nhánh docs/uat-reconciliation-20261217; artifact commit cffbce26505afea7c7de59aade91b4a2aa0faa8c. Anonymous Git tree đủ132/132file khớp blobSHA. Không merge/deploy; source thực test giữ5838e92, basepublication đã đồng bộ develope29263c.

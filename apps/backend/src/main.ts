@@ -8,6 +8,7 @@ import { TransformInterceptor } from './common/interceptors/transform.intercepto
 import { SanitizedLoggerService } from './common/logging/sanitized-logger.service';
 import { createValidationPipe } from './common/pipes/validation.pipe';
 import { getAppConfig } from './config/env.config';
+import { configureHttpRoutes } from './config/http-routes';
 import { SocketIoAdapter } from './modules/realtime/adapters/socket-io.adapter';
 
 async function bootstrap() {
@@ -32,10 +33,7 @@ async function bootstrap() {
     credentials: true,
   });
 
-  // Global API Prefix (/api/v1) with explicit exclusions for direct health probe routes
-  app.setGlobalPrefix(config.apiPrefix.replace(/^\//, ''), {
-    exclude: ['health', 'api/v1/health'],
-  });
+  configureHttpRoutes(app, config.apiPrefix);
 
   // Global Validation, Interceptors & Filters
   app.useGlobalPipes(createValidationPipe());
