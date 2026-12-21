@@ -51,18 +51,11 @@ services:
         value: edu.vn
       - key: BCRYPT_SALT_ROUNDS
         value: "12"
+      # Render free web services block outbound SMTP (25/465/587): send via SendGrid Web API over HTTPS.
       - key: MAIL_TRANSPORT
-        value: smtp
+        value: sendgrid
       - key: MAIL_FROM
         sync: false
-      - key: SMTP_HOST
-        sync: false
-      - key: SMTP_PORT
-        value: "587"
-      - key: SMTP_SECURE
-        value: "false"
-      - key: SMTP_USER
-        sync: false
-      - key: SMTP_PASS
+      - key: SENDGRID_API_KEY
         sync: false
 

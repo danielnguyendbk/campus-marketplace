@@ -25,7 +25,7 @@ export interface AuthConfig {
   bcryptSaltRounds: number;
 }
 
-export type MailTransport = 'console' | 'smtp';
+export type MailTransport = 'console' | 'smtp' | 'sendgrid';
 
 export interface MailConfig {
   transport: MailTransport;
@@ -35,6 +35,7 @@ export interface MailConfig {
   smtpSecure: boolean;
   smtpUser?: string;
   smtpPass?: string;
+  sendgridApiKey?: string;
 }
 
 const isProduction = (): boolean => (process.env.NODE_ENV || 'development') === 'production';
@@ -83,8 +84,9 @@ export const getAuthConfig = (): AuthConfig => ({
 
 export const getMailConfig = (): MailConfig => {
   const requested = (process.env.MAIL_TRANSPORT || '').trim().toLowerCase();
-  let transport: MailTransport = requested === 'smtp' ? 'smtp' : 'console';
-  if (isProduction()) {
+  let transport: MailTransport =
+    requested === 'smtp' || requested === 'sendgrid' ? requested : 'console';
+  if (isProduction() && transport === 'console') {
     // Never print OTP codes to logs in production.
     transport = 'smtp';
   }
@@ -96,5 +98,6 @@ export const getMailConfig = (): MailConfig => {
     smtpSecure: (process.env.SMTP_SECURE || 'false').toLowerCase() === 'true',
     smtpUser: process.env.SMTP_USER,
     smtpPass: process.env.SMTP_PASS,
+    sendgridApiKey: process.env.SENDGRID_API_KEY?.trim() || undefined,
   };
 };
